@@ -34,17 +34,17 @@ export function VehicleCard({ vehicle, onSelect }) {
       <div className="p-5 flex-1 flex flex-col justify-between">
         <div>
           {/* Título & Versão */}
-          <div className="mb-3">
+          <div className="mb-3 min-w-0">
             {vehicle.destaque && <Badge size="xs" icon={Sparkles}>Destaque</Badge>}
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
-              <h3 className="min-w-[9rem] flex-1 font-heading font-bold text-lg text-white group-hover:text-blue-400 transition-colors">
-                {vehicle.nome}
-              </h3>
+            <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 min-w-0">
+              <div className="min-w-0 flex-[1_1_10rem]">
+                <h3 className="font-heading font-bold text-lg text-white group-hover:text-blue-400 transition-colors break-words">
+                  {vehicle.nome}
+                </h3>
+                <p className="text-xs text-slate-400 break-words">{vehicle.versao}</p>
+              </div>
               <VehicleCardYearMileage year={vehicle.ano} mileage={formatKm(vehicle.km)} />
             </div>
-            <p className="text-xs text-slate-400 line-clamp-1">
-              {vehicle.versao}
-            </p>
           </div>
 
           <VehicleCardFacts vehicle={vehicle} />
@@ -52,7 +52,7 @@ export function VehicleCard({ vehicle, onSelect }) {
 
         {/* Bloco de Preços & Ações */}
         <div className="pt-3 border-t border-slate-800/80">
-          <div className="flex items-baseline justify-between mb-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2 mb-3">
             <div>
               <span className="text-[11px] uppercase tracking-wider text-slate-400 font-medium block">
                 Valor à Vista
@@ -75,13 +75,13 @@ export function VehicleCard({ vehicle, onSelect }) {
           </div>
 
           {/* Botões de Ação */}
-          <div className="grid grid-cols-2 gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
               size="sm"
               icon={Eye}
               onClick={() => onSelect(vehicle)}
-              className="w-full !rounded-full !py-2.5"
+              className="min-w-[8rem] flex-1 !rounded-full !py-2.5"
             >
               Visualizar anúncio
             </Button>
@@ -92,7 +92,7 @@ export function VehicleCard({ vehicle, onSelect }) {
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full !rounded-full !py-2.5"
+              className="min-w-[8rem] flex-1 !rounded-full !py-2.5"
             >
               Tenho interesse
             </Button>
