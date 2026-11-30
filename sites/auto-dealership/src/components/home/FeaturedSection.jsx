@@ -22,7 +22,7 @@ export function FeaturedSection({ vehicle, onSelect }) {
           {/* Coluna Visual (Imagem do Carro) */}
           <div className="lg:col-span-7 space-y-4">
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-800/90 text-slate-300 border border-slate-700/60">
                 <Sparkles className="w-3.5 h-3.5" />
                 Destaque
               </span>
@@ -44,11 +44,13 @@ export function FeaturedSection({ vehicle, onSelect }) {
               <span className="text-xs font-semibold text-blue-400 uppercase tracking-wider">
                 Categoria {vehicle.categoria}
               </span>
-              <h2 className="font-heading text-3xl sm:text-4xl font-extrabold text-white mt-1">
-                {vehicle.nome}
-              </h2>
+              <div className="flex items-baseline gap-2 min-w-0 mt-1">
+                <h2 title={vehicle.nome} className="min-w-0 flex-1 truncate font-heading text-xl sm:text-2xl font-extrabold text-white">
+                  {vehicle.nome}
+                </h2>
+                <span className="shrink-0 whitespace-nowrap text-xs text-slate-400">{vehicle.ano} · {formatKm(vehicle.km)}</span>
+              </div>
               <p className="text-slate-400 text-sm mt-0.5">{vehicle.versao}</p>
-              <p className="text-slate-400 text-xs mt-1">{vehicle.ano} · {formatKm(vehicle.km)}</p>
             </div>
 
             {/* Checklist de Laudo Rápido */}

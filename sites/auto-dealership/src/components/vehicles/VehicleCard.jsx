@@ -34,14 +34,16 @@ export function VehicleCard({ vehicle, onSelect }) {
         <div>
           {/* Título & Versão */}
           <div className="mb-3">
-            {vehicle.destaque && <Badge variant="amber" size="xs" icon={Sparkles}>Destaque</Badge>}
-            <h3 className="font-heading font-bold text-lg text-white group-hover:text-blue-400 transition-colors line-clamp-1">
-              {vehicle.nome}
-            </h3>
+            {vehicle.destaque && <Badge size="xs" icon={Sparkles}>Destaque</Badge>}
+            <div className="flex items-baseline gap-2 min-w-0">
+              <h3 title={vehicle.nome} className="min-w-0 flex-1 truncate font-heading font-bold text-lg text-white group-hover:text-blue-400 transition-colors">
+                {vehicle.nome}
+              </h3>
+              <span className="shrink-0 whitespace-nowrap text-xs text-slate-400">{vehicle.ano} · {formatKm(vehicle.km)}</span>
+            </div>
             <p className="text-xs text-slate-400 line-clamp-1">
               {vehicle.versao}
             </p>
-            <p className="text-xs text-slate-400 mt-1">{vehicle.ano} · {formatKm(vehicle.km)}</p>
           </div>
 
           <VehicleCardFacts vehicle={vehicle} />

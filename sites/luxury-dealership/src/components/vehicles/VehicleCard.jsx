@@ -37,9 +37,11 @@ export function VehicleCard({ vehicle, onSelect, layout = 'grid', index, isFavor
             {onToggleFavorite && <button type="button" onClick={() => onToggleFavorite(vehicle.id)} aria-pressed={isFavorite} aria-label={isFavorite ? 'Remover dos favoritos' : 'Salvar nos favoritos'} className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-full border border-amber-500/40 text-amber-400"><Heart aria-hidden="true" className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} /></button>}
           </div>
 
-          <h3 className={`font-heading text-white group-hover:text-amber-300 transition-colors ${editorial ? 'text-2xl font-medium leading-tight' : 'text-xl font-bold'}`}><button type="button" onClick={() => onSelect(vehicle)} className="text-left focus-visible:outline focus-visible:outline-amber-300">{vehicle.nome}</button></h3>
+          <div className="flex items-baseline gap-2 min-w-0">
+            <h3 title={vehicle.nome} className={`min-w-0 flex-1 truncate font-heading text-white group-hover:text-amber-300 transition-colors ${editorial ? 'text-2xl font-medium leading-tight' : 'text-xl font-bold'}`}><button type="button" onClick={() => onSelect(vehicle)} className="max-w-full truncate text-left align-bottom focus-visible:outline focus-visible:outline-amber-300">{vehicle.nome}</button></h3>
+            <span className="shrink-0 whitespace-nowrap text-xs text-slate-400">{vehicle.ano} · {formatKm(vehicle.km)}</span>
+          </div>
           <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">{vehicle.versao}</p>
-          <p className="text-xs text-slate-400 mt-1">{vehicle.ano} · {formatKm(vehicle.km)}</p>
 
           <VehicleCardFacts vehicle={vehicle} />
         </div>

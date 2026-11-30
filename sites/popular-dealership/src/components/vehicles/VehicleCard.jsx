@@ -40,14 +40,17 @@ export function VehicleCard({
             </div>
           </div>
 
-          <h3 
-            onClick={() => onSelect(vehicle)}
-            className="font-heading text-lg font-bold text-white group-hover:text-cyan-300 transition-colors cursor-pointer line-clamp-1"
-          >
-            {vehicle.nome}
-          </h3>
+          <div className="flex items-baseline gap-2 min-w-0">
+            <h3
+              onClick={() => onSelect(vehicle)}
+              title={vehicle.nome}
+              className="min-w-0 flex-1 truncate font-heading text-lg font-bold text-white group-hover:text-cyan-300 transition-colors cursor-pointer"
+            >
+              {vehicle.nome}
+            </h3>
+            <span className="shrink-0 whitespace-nowrap text-xs text-slate-400">{vehicle.ano} · {formatKm(vehicle.km)}</span>
+          </div>
           <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">{vehicle.versao}</p>
-          <p className="text-xs text-slate-400 mt-1">{vehicle.ano} · {formatKm(vehicle.km)}</p>
 
           <VehicleCardFacts vehicle={vehicle} />
         </div>
