@@ -24,16 +24,16 @@
   --store-action: #8d560d;
 }
 [data-store-theme="workspace"], [data-account-theme="workspace"], [data-merchant-theme="workspace"] {
-  --store-page: #9EF7D2;
-  --store-surface: #f2fff8;
-  --store-header: #9EF7D2;
-  --store-feature: #baf8de;
-  --store-muted: #d2fbe9;
-  --store-border: #8fceb5;
-  --store-ink: #093d30;
-  --store-copy: #28594c;
-  --store-accent: #006f56;
-  --store-action: #087055;
+  --store-page: #C0CBD3;
+  --store-surface: #f6f8fa;
+  --store-header: #C0CBD3;
+  --store-feature: #d7e0e7;
+  --store-muted: #e7edf1;
+  --store-border: #a8b7c2;
+  --store-ink: #1d303e;
+  --store-copy: #405565;
+  --store-accent: #285a76;
+  --store-action: #285a76;
 }
 [data-store-theme] { background: var(--store-page); color: var(--store-ink); }
 [data-store-theme] > header { background: var(--store-surface); border-bottom: 1px solid var(--store-border); }
