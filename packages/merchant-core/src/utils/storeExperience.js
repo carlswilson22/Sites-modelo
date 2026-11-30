@@ -14,6 +14,15 @@ export function selectPublicVehicles(vehicles = [], random = Math.random) {
   return available.map(vehicle => ({ ...vehicle, destaque: featuredIds.has(String(vehicle.id)) }));
 }
 
+export function selectFixedPublicVehicles(vehicles = []) {
+  const available = vehicles.filter(isPublishedVehicle);
+  const featured = new Set([
+    ...available.filter(vehicle => vehicle.destaque),
+    ...available.filter(vehicle => !vehicle.destaque),
+  ].slice(0, 2));
+  return available.map(vehicle => ({ ...vehicle, destaque: featured.has(vehicle) }));
+}
+
 export function selectHomeVehicles(vehicles = []) {
   const available = vehicles.filter(isPublishedVehicle);
   return [...available.filter(vehicle => vehicle.destaque), ...available.filter(vehicle => !vehicle.destaque)].slice(0, 6);

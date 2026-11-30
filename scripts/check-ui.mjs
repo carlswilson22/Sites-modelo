@@ -86,6 +86,20 @@ for (const [name, Component, props] of [
   try {
     const html = renderToString(React.createElement(StoreAccessProvider, { storeKey: 'qa', storeName: 'Loja de teste' }, React.createElement(Component, props)));
     if (!html.length) throw new Error('Conteúdo vazio');
+    if (name === 'modelo-1') {
+      const originalRandom = Math.random;
+      let first, second;
+      try {
+        Math.random = () => 0;
+        first = renderToString(React.createElement(Component, props));
+        Math.random = () => 0.999;
+        second = renderToString(React.createElement(Component, props));
+      } finally {
+        Math.random = originalRandom;
+      }
+      const cardIds = value => (value.match(/data-vehicle-id="[^"]+"/g) || []).join(',');
+      if (cardIds(first) !== cardIds(second)) throw new Error('Vitrine do primeiro modelo muda entre acessos');
+    }
     if (name.startsWith('ficha-compacta-')) {
       const vehicle = props.vehicle;
       for (const value of [vehicle.motor, vehicle.potencia, vehicle.aceleracao, ...Object.values(vehicle.fichaTecnica || {})].filter(value => value != null && value !== '')) {

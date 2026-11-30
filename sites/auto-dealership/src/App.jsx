@@ -13,7 +13,7 @@ import { storeSync } from '../../../packages/merchant-core/src/services/storeSyn
 import { MerchantEntry } from '../../../packages/merchant-core/src/components/layout/MerchantEntry';
 import { PublicModalTransition } from '../../../packages/merchant-core/src/components/common/PublicModalTransition';
 import { BookingPage } from '../../../packages/merchant-core/src/components/common/BookingForm';
-import { selectPublicVehicles } from '../../../packages/merchant-core/src/utils/storeExperience';
+import { selectFixedPublicVehicles } from '../../../packages/merchant-core/src/utils/storeExperience';
 
 
 import { StoreAccessProvider, useStoreAccess } from '../../../packages/merchant-core/src/context/StoreAccessContext';
@@ -33,7 +33,7 @@ function StoreApp() {
   const [searchFilter, setSearchFilter] = useState({ term: '', category: 'todos' });
   const [vehicles, setVehicles] = useState(() => storeSync.getVehicles('autoelite', vehiclesData));
 
-  const publishedVehicles = React.useMemo(() => selectPublicVehicles(vehicles), [vehicles]);
+  const publishedVehicles = React.useMemo(() => selectFixedPublicVehicles(vehicles), [vehicles]);
 
   useEffect(() => {
     const unsub = storeSync.subscribe('autoelite', (detail) => {
