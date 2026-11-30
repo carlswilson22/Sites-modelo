@@ -101,6 +101,7 @@ export function VehicleCard({ vehicle, onSelect }) {
               variant="whatsapp"
               size="sm"
               icon={WhatsAppIcon}
+              iconClassName="w-5 h-5 shrink-0"
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"

@@ -71,7 +71,7 @@ export function VehicleCard({ vehicle, onSelect, layout = 'grid', index, isFavor
               rel="noopener noreferrer"
               className="px-3.5 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black text-xs font-bold transition-all shadow-md shadow-amber-500/20 flex items-center justify-center gap-1.5"
             >
-              <WhatsAppIcon className="w-4 h-4 shrink-0" />
+              <WhatsAppIcon className="w-5 h-5 shrink-0" />
               <span>Tenho interesse</span>
             </a>
           </div>

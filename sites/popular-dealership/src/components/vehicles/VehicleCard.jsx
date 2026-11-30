@@ -90,7 +90,7 @@ export function VehicleCard({
               rel="noopener noreferrer"
               className="px-3 py-2.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-emerald-400 text-black text-xs font-bold transition-all shadow-md shadow-emerald-500/20 flex items-center justify-center gap-1.5"
             >
-              <WhatsAppIcon className="w-4 h-4 shrink-0" />
+              <WhatsAppIcon className="w-5 h-5 shrink-0" />
               <span>Tenho interesse</span>
             </a>
           </div>

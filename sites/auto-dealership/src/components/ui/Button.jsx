@@ -6,6 +6,7 @@ export function Button({
   size = 'md',
   className = '',
   icon: Icon,
+  iconClassName = 'w-4 h-4 shrink-0',
   onClick,
   type = 'button',
   disabled = false,
@@ -34,7 +35,7 @@ export function Button({
   if (href) {
     return (
       <a href={href} target={target} rel={rel} className={combinedClasses} onClick={onClick}>
-        {Icon && <Icon className="w-4 h-4 shrink-0" />}
+        {Icon && <Icon className={iconClassName} />}
         <span>{children}</span>
       </a>
     );
@@ -42,7 +43,7 @@ export function Button({
 
   return (
     <button type={type} disabled={disabled} onClick={onClick} className={combinedClasses}>
-      {Icon && <Icon className="w-4 h-4 shrink-0" />}
+      {Icon && <Icon className={iconClassName} />}
       <span>{children}</span>
     </button>
   );
