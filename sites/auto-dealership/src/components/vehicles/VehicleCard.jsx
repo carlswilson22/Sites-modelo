@@ -34,8 +34,10 @@ export function VehicleCard({ vehicle, onSelect }) {
         <div>
           {/* Título & Versão */}
           <div className="mb-3 min-w-0">
-            {vehicle.destaque && <Badge size="xs" icon={Sparkles}>Destaque</Badge>}
-            <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 min-w-0">
+            <div className="flex h-6 items-start">
+              {vehicle.destaque && <Badge size="xs" icon={Sparkles}>Destaque</Badge>}
+            </div>
+            <div className="flex min-h-[3rem] flex-wrap items-baseline justify-between gap-x-3 gap-y-2 min-w-0">
               <div className="min-w-0 flex-[1_1_10rem]">
                 <h3 className="font-heading font-bold text-lg text-white group-hover:text-blue-400 transition-colors break-words">
                   {vehicle.nome}
