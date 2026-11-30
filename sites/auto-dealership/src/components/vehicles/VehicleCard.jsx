@@ -1,5 +1,6 @@
 import { WhatsAppIcon } from '../../../../../packages/merchant-core/src/components/common/WhatsAppIcon.jsx';
 import { VehicleCardFacts } from '../../../../../packages/merchant-core/src/components/common/VehicleCardFacts';
+import { VehicleCardYearMileage } from '../../../../../packages/merchant-core/src/components/common/VehicleCardYearMileage';
 import { VehicleImage } from '../../../../../packages/merchant-core/src/components/common/VehicleImage.jsx';
 import React, { useEffect, useState } from 'react';
 import { Eye, Sparkles } from 'lucide-react';
@@ -35,11 +36,11 @@ export function VehicleCard({ vehicle, onSelect }) {
           {/* Título & Versão */}
           <div className="mb-3">
             {vehicle.destaque && <Badge size="xs" icon={Sparkles}>Destaque</Badge>}
-            <div className="flex items-baseline gap-2 min-w-0">
-              <h3 title={vehicle.nome} className="min-w-0 flex-1 truncate font-heading font-bold text-lg text-white group-hover:text-blue-400 transition-colors">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+              <h3 className="min-w-[9rem] flex-1 font-heading font-bold text-lg text-white group-hover:text-blue-400 transition-colors">
                 {vehicle.nome}
               </h3>
-              <span className="shrink-0 whitespace-nowrap text-xs text-slate-400">{vehicle.ano} · {formatKm(vehicle.km)}</span>
+              <VehicleCardYearMileage year={vehicle.ano} mileage={formatKm(vehicle.km)} />
             </div>
             <p className="text-xs text-slate-400 line-clamp-1">
               {vehicle.versao}
@@ -56,7 +57,7 @@ export function VehicleCard({ vehicle, onSelect }) {
               <span className="text-[11px] uppercase tracking-wider text-slate-400 font-medium block">
                 Valor à Vista
               </span>
-              <span className="font-heading text-xl font-extrabold text-white">
+              <span className="font-heading text-xl font-extrabold text-blue-400">
                 {formatCurrency(vehicle.preco)}
               </span>
             </div>
@@ -80,7 +81,7 @@ export function VehicleCard({ vehicle, onSelect }) {
               size="sm"
               icon={Eye}
               onClick={() => onSelect(vehicle)}
-              className="w-full"
+              className="w-full !rounded-full !py-2.5"
             >
               Visualizar anúncio
             </Button>
@@ -91,7 +92,7 @@ export function VehicleCard({ vehicle, onSelect }) {
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full"
+              className="w-full !rounded-full !py-2.5"
             >
               Tenho interesse
             </Button>

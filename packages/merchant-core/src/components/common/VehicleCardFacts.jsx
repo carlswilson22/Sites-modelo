@@ -1,8 +1,17 @@
 import React from 'react';
+import { Cog, Fuel, Zap } from 'lucide-react';
 import { vehicleCardFacts } from '../../utils/storeExperience';
 
 export function VehicleCardFacts({ vehicle }) {
-  return <dl className="grid grid-cols-3 gap-3 mt-3 py-3 border-t border-slate-700/60 text-xs">
-    {vehicleCardFacts(vehicle).map(fact => <div key={fact.label} className="min-w-0 space-y-1"><dt className="text-slate-400">{fact.label}</dt><dd className="font-semibold text-slate-100 break-words">{fact.value}</dd></div>)}
+  const icons = [Fuel, Cog, Zap];
+  return <dl className="flex flex-wrap gap-1.5 mt-3 mb-4 text-xs">
+    {vehicleCardFacts(vehicle).map((fact, index) => {
+      if (fact.value === 'Não informado') return null;
+      const Icon = icons[index];
+      return <div key={fact.label} className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-slate-700/60 bg-slate-800/90 px-2.5 py-1.5 text-slate-300">
+        <Icon aria-hidden="true" className="h-3 w-3 shrink-0" />
+        <dt className="sr-only">{fact.label}</dt><dd className="break-words">{fact.value}</dd>
+      </div>;
+    })}
   </dl>;
 }

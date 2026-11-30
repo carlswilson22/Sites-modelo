@@ -1,5 +1,6 @@
 import { WhatsAppIcon } from '../../../../../packages/merchant-core/src/components/common/WhatsAppIcon.jsx';
 import { VehicleCardFacts } from '../../../../../packages/merchant-core/src/components/common/VehicleCardFacts';
+import { VehicleCardYearMileage } from '../../../../../packages/merchant-core/src/components/common/VehicleCardYearMileage';
 import { VehicleImage } from '../../../../../packages/merchant-core/src/components/common/VehicleImage.jsx';
 ﻿import React from 'react';
 import { ArrowRight, Heart } from 'lucide-react';
@@ -37,9 +38,9 @@ export function VehicleCard({ vehicle, onSelect, layout = 'grid', index, isFavor
             {onToggleFavorite && <button type="button" onClick={() => onToggleFavorite(vehicle.id)} aria-pressed={isFavorite} aria-label={isFavorite ? 'Remover dos favoritos' : 'Salvar nos favoritos'} className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-full border border-amber-500/40 text-amber-400"><Heart aria-hidden="true" className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} /></button>}
           </div>
 
-          <div className="flex items-baseline gap-2 min-w-0">
-            <h3 title={vehicle.nome} className={`min-w-0 flex-1 truncate font-heading text-white group-hover:text-amber-300 transition-colors ${editorial ? 'text-2xl font-medium leading-tight' : 'text-xl font-bold'}`}><button type="button" onClick={() => onSelect(vehicle)} className="max-w-full truncate text-left align-bottom focus-visible:outline focus-visible:outline-amber-300">{vehicle.nome}</button></h3>
-            <span className="shrink-0 whitespace-nowrap text-xs text-slate-400">{vehicle.ano} · {formatKm(vehicle.km)}</span>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+            <h3 className={`min-w-[9rem] flex-1 font-heading text-white group-hover:text-amber-300 transition-colors ${editorial ? 'text-2xl font-medium leading-tight' : 'text-xl font-bold'}`}><button type="button" onClick={() => onSelect(vehicle)} className="text-left focus-visible:outline focus-visible:outline-amber-300">{vehicle.nome}</button></h3>
+            <VehicleCardYearMileage year={vehicle.ano} mileage={formatKm(vehicle.km)} />
           </div>
           <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">{vehicle.versao}</p>
 
@@ -58,7 +59,7 @@ export function VehicleCard({ vehicle, onSelect, layout = 'grid', index, isFavor
           <div className={`grid gap-2 ${editorial ? 'grid-cols-1' : 'grid-cols-2'}`}>
             <button
               onClick={() => onSelect(vehicle)}
-              className="px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-white border border-white/10 text-xs font-semibold transition-all flex items-center justify-center gap-1.5 hover:border-amber-500/40"
+              className="px-3.5 py-2.5 rounded-full bg-white/5 hover:bg-white/10 text-white border border-white/10 text-xs font-semibold transition-all flex items-center justify-center gap-1.5 hover:border-amber-500/40"
             >
               <span>Visualizar anúncio</span>
               <ArrowRight className="w-3.5 h-3.5 text-amber-400" />
@@ -68,7 +69,7 @@ export function VehicleCard({ vehicle, onSelect, layout = 'grid', index, isFavor
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black text-xs font-bold transition-all shadow-md shadow-amber-500/20 flex items-center justify-center gap-1.5"
+              className="px-3.5 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black text-xs font-bold transition-all shadow-md shadow-amber-500/20 flex items-center justify-center gap-1.5"
             >
               <WhatsAppIcon className="w-4 h-4 shrink-0" />
               <span>Tenho interesse</span>

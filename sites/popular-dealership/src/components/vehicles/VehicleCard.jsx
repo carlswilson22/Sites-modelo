@@ -1,5 +1,6 @@
 import { WhatsAppIcon } from '../../../../../packages/merchant-core/src/components/common/WhatsAppIcon.jsx';
 import { VehicleCardFacts } from '../../../../../packages/merchant-core/src/components/common/VehicleCardFacts';
+import { VehicleCardYearMileage } from '../../../../../packages/merchant-core/src/components/common/VehicleCardYearMileage';
 import { VehicleImage } from '../../../../../packages/merchant-core/src/components/common/VehicleImage.jsx';
 ﻿import React from 'react';
 import { Heart, Scale, ArrowRight } from 'lucide-react';
@@ -40,15 +41,14 @@ export function VehicleCard({
             </div>
           </div>
 
-          <div className="flex items-baseline gap-2 min-w-0">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
             <h3
               onClick={() => onSelect(vehicle)}
-              title={vehicle.nome}
-              className="min-w-0 flex-1 truncate font-heading text-lg font-bold text-white group-hover:text-cyan-300 transition-colors cursor-pointer"
+              className="min-w-[9rem] flex-1 font-heading text-lg font-bold text-white group-hover:text-cyan-300 transition-colors cursor-pointer"
             >
               {vehicle.nome}
             </h3>
-            <span className="shrink-0 whitespace-nowrap text-xs text-slate-400">{vehicle.ano} · {formatKm(vehicle.km)}</span>
+            <VehicleCardYearMileage year={vehicle.ano} mileage={formatKm(vehicle.km)} />
           </div>
           <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">{vehicle.versao}</p>
 
@@ -64,7 +64,7 @@ export function VehicleCard({
                   {formatCurrency(vehicle.precoOriginal)}
                 </span>
               )}
-              <span className="font-heading text-2xl font-black text-white">
+              <span className="font-heading text-2xl font-black text-cyan-400">
                 {formatCurrency(vehicle.preco)}
               </span>
             </div>
@@ -78,7 +78,7 @@ export function VehicleCard({
           <div className="grid grid-cols-2 gap-2">
             <button
               onClick={() => onSelect(vehicle)}
-              className="px-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white border border-slate-700 text-xs font-semibold transition-all flex items-center justify-center gap-1.5 hover:border-cyan-500/40"
+              className="px-3 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white border border-slate-700 text-xs font-semibold transition-all flex items-center justify-center gap-1.5 hover:border-cyan-500/40"
             >
               <span>Visualizar anúncio</span>
               <ArrowRight className="w-3.5 h-3.5 text-cyan-400" />
@@ -88,7 +88,7 @@ export function VehicleCard({
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-3 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-black text-xs font-bold transition-all shadow-md shadow-emerald-500/20 flex items-center justify-center gap-1.5"
+              className="px-3 py-2.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-emerald-400 text-black text-xs font-bold transition-all shadow-md shadow-emerald-500/20 flex items-center justify-center gap-1.5"
             >
               <WhatsAppIcon className="w-4 h-4 shrink-0" />
               <span>Tenho interesse</span>
