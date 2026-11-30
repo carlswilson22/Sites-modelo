@@ -105,7 +105,8 @@ for (const [name, Component, props] of [
       if (whatsappLinks.length !== 0 || interestButtons.length !== 1) throw new Error('Formulário de contato sem ação única Tenho interesse');
     }
     if (name.startsWith('destaques-modelo-')) {
-      const expected = name === 'destaques-modelo-1' ? Math.max(1, props.vehicles.filter(vehicle => vehicle.destaque).length) : props.vehicles.filter(vehicle => vehicle.destaque).length;
+      const featuredCount = Math.min(2, props.vehicles.filter(vehicle => vehicle.destaque).length);
+      const expected = name === 'destaques-modelo-1' && props.vehicles.length ? Math.max(1, featuredCount) : featuredCount;
       if (whatsappLinks.length !== expected) throw new Error('Contato geral duplicado junto aos veículos em destaque');
     }
     if (name.startsWith('modelo-') && (html.includes('Voltar ao Topo') || html.includes('Auto-Dealership'))) throw new Error('Texto genérico ou atalho antigo presente');

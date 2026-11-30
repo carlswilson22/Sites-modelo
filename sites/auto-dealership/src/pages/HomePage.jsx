@@ -21,7 +21,7 @@ export function HomePage({ vehicles = [], onNavigate, onSelectVehicle }) {
         </div>
         {selection.length ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {selection.map(vehicle => <VehicleCard key={vehicle.id} vehicle={vehicle} onSelect={onSelectVehicle} show360Badge={false} />)}
+            {selection.map(vehicle => <VehicleCard key={vehicle.id} vehicle={vehicle} onSelect={onSelectVehicle} />)}
           </div>
         ) : (
           <p className="p-6 rounded-2xl border border-slate-800 bg-slate-900 text-slate-300">Novos veículos serão apresentados aqui em breve.</p>

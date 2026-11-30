@@ -22,7 +22,7 @@ import { storeSync } from '../../../packages/merchant-core/src/services/storeSyn
 import { MerchantEntry } from '../../../packages/merchant-core/src/components/layout/MerchantEntry';
 import { PublicModalTransition } from '../../../packages/merchant-core/src/components/common/PublicModalTransition';
 import { BookingPage } from '../../../packages/merchant-core/src/components/common/BookingForm';
-import { isPublishedVehicle } from '../../../packages/merchant-core/src/utils/vehicles';
+import { selectPublicVehicles } from '../../../packages/merchant-core/src/utils/storeExperience';
 import { StoreServicesPage } from '../../../packages/merchant-core/src/components/layout/StoreServicesPage';
 
 
@@ -41,7 +41,7 @@ function StoreApp() {
   const { user, authorizeNavigation } = useStoreAccess();
   const [vehicles, setVehicles] = useState(() => storeSync.getVehicles('apexluxury', vehiclesData));
   React.useEffect(() => storeSync.subscribe('apexluxury', detail => { if (detail.type === 'VEHICLES_UPDATED') setVehicles(detail.vehicles); }), []);
-  const publishedVehicles = vehicles.filter(isPublishedVehicle);
+  const publishedVehicles = React.useMemo(() => selectPublicVehicles(vehicles), [vehicles]);
   const [currentPage, setCurrentPage] = useStorePage();
   const [selectedVehicleForModal, setSelectedVehicleForModal] = useState(null);
   const [financingPreselectedVehicle, setFinancingPreselectedVehicle] = useState(null);

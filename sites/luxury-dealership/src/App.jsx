@@ -17,7 +17,7 @@ import { storeSync } from '../../../packages/merchant-core/src/services/storeSyn
 import { MerchantEntry } from '../../../packages/merchant-core/src/components/layout/MerchantEntry';
 import { PublicModalTransition } from '../../../packages/merchant-core/src/components/common/PublicModalTransition';
 import { BookingPage } from '../../../packages/merchant-core/src/components/common/BookingForm';
-import { isPublishedVehicle } from '../../../packages/merchant-core/src/utils/vehicles';
+import { selectPublicVehicles } from '../../../packages/merchant-core/src/utils/storeExperience';
 import { StoreServicesPage } from '../../../packages/merchant-core/src/components/layout/StoreServicesPage';
 
 
@@ -37,7 +37,7 @@ function StoreApp() {
   const [selectedVehicleForModal, setSelectedVehicleForModal] = useState(null);
   const [financingPreselectedVehicle, setFinancingPreselectedVehicle] = useState(null);
   const [vehicles, setVehicles] = useState(() => storeSync.getVehicles('drivenow', vehiclesData));
-  const publishedVehicles = vehicles.filter(isPublishedVehicle);
+  const publishedVehicles = React.useMemo(() => selectPublicVehicles(vehicles), [vehicles]);
   const { toggleFavorite, isFavorite, favoritesCount, favoriteVehicles } = useFavorites(publishedVehicles);
 
   React.useEffect(() => {

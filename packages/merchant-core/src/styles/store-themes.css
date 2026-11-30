@@ -24,11 +24,11 @@
   --store-action: #8d560d;
 }
 [data-store-theme="workspace"], [data-account-theme="workspace"], [data-merchant-theme="workspace"] {
-  --store-page: #d8f5e8;
+  --store-page: #9EF7D2;
   --store-surface: #f2fff8;
-  --store-header: #a6e3c9;
-  --store-feature: #c2eedc;
-  --store-muted: #c3edda;
+  --store-header: #9EF7D2;
+  --store-feature: #baf8de;
+  --store-muted: #d2fbe9;
   --store-border: #8fceb5;
   --store-ink: #093d30;
   --store-copy: #28594c;

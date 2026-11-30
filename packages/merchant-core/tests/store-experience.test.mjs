@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hasVehicle360, selectHomeVehicles, vehicleCardFacts } from '../src/utils/storeExperience.js';
+import { hasVehicle360, selectHomeVehicles, selectPublicVehicles, vehicleCardFacts } from '../src/utils/storeExperience.js';
 import { dealershipInfo as auto } from '../../../sites/auto-dealership/src/data/dealershipInfo.js';
 import { dealershipInfo as luxury } from '../../../sites/luxury-dealership/src/data/dealershipInfo.js';
 import { dealershipInfo as popular } from '../../../sites/popular-dealership/src/data/dealershipInfo.js';
@@ -31,4 +31,17 @@ test('seleção inicial omite vendidos e ocultos e respeita estoques menores', (
   const vehicles = [{ id: 1, destaque: true, status: 'vendido' }, { id: 2, destaque: true, is_published: 0 }, { id: 3 }, { id: 4, destaque: true }, { id: 5, is_published: '0' }];
   assert.deepEqual(selectHomeVehicles(vehicles).map(vehicle => vehicle.id), [4, 3]);
   assert.deepEqual(selectHomeVehicles(), []);
+});
+
+test('apenas dois veículos publicados são escolhidos como destaques sem alterar o estoque', () => {
+  const vehicles = [{ id: 1 }, { id: 2, destaque: true }, { id: 3 }, { id: 4, status: 'vendido' }, { id: 5, is_published: 0 }];
+  const original = structuredClone(vehicles);
+  const first = selectPublicVehicles(vehicles, () => 0);
+  const last = selectPublicVehicles(vehicles, () => 0.999);
+  assert.deepEqual(first.filter(vehicle => vehicle.destaque).map(vehicle => vehicle.id), [1, 2]);
+  assert.deepEqual(last.filter(vehicle => vehicle.destaque).map(vehicle => vehicle.id), [1, 3]);
+  assert.deepEqual(first.map(vehicle => vehicle.id), [1, 2, 3]);
+  assert.deepEqual(vehicles, original);
+  assert.deepEqual(selectPublicVehicles([], () => 0), []);
+  assert.equal(selectPublicVehicles([{ id: 1 }], () => 0)[0].destaque, true);
 });

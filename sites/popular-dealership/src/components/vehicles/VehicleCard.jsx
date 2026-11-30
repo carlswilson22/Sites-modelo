@@ -2,8 +2,8 @@ import { WhatsAppIcon } from '../../../../../packages/merchant-core/src/componen
 import { VehicleCardFacts } from '../../../../../packages/merchant-core/src/components/common/VehicleCardFacts';
 import { VehicleImage } from '../../../../../packages/merchant-core/src/components/common/VehicleImage.jsx';
 ﻿import React from 'react';
-import { Heart, Scale, ShieldCheck, Zap, ArrowRight, RotateCw, Bell } from 'lucide-react';
-import { formatCurrency, formatKm, calculateFipeDiff } from '../../utils/formatters';
+import { Heart, Scale, ArrowRight } from 'lucide-react';
+import { formatCurrency, formatKm } from '../../utils/formatters';
 import { buildVehicleWhatsappLink } from '../../utils/whatsapp';
 
 export function VehicleCard({ 
@@ -12,16 +12,14 @@ export function VehicleCard({
   isFavorite, 
   onToggleFavorite, 
   isComparing, 
-  onToggleCompare,
-  onOpenPriceAlert
+  onToggleCompare
 }) {
   const whatsappUrl = buildVehicleWhatsappLink(vehicle);
-  const fipe = calculateFipeDiff(vehicle.preco, vehicle.fipeReferencia);
 
   return (
     <div data-vehicle-id={vehicle.id} className="group rounded-3xl bg-[#090d16] border border-slate-800 hover:border-cyan-500/40 transition-all duration-300 flex flex-col overflow-hidden shadow-lg hover:shadow-2xl hover:shadow-cyan-950/20 relative">
       {/* Imagem com Overlay */}
-      <div data-preserve-dark className="relative aspect-[16/10] overflow-hidden bg-slate-950 cursor-pointer" onClick={() => onSelect(vehicle)}>
+      <button type="button" data-vehicle-photo data-preserve-dark aria-label={`Visualizar anúncio de ${vehicle.nome}`} className="relative aspect-[16/10] overflow-hidden bg-slate-950 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300 focus-visible:-outline-offset-4" onClick={() => onSelect(vehicle)}>
         <VehicleImage
           src={vehicle.imagemPrincipal}
           alt={vehicle.nome}
@@ -29,62 +27,17 @@ export function VehicleCard({
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
 
-        <div className="absolute inset-0 bg-gradient-to-t from-[#090d16] via-transparent to-black/30 pointer-events-none" />
-
-        {/* Badges Superiores */}
-        <div className="absolute top-3.5 inset-x-3.5 flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
-            {fipe && fipe.isBelow ? (
-              <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/90 text-black shadow-md">
-                {fipe.label}
-              </span>
-            ) : (
-              <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-950/80 backdrop-blur-md text-cyan-400 border border-cyan-500/30">
-                {vehicle.tag || vehicle.categoria}
-              </span>
-            )}
-          </div>
-
-          {/* Botões de Ação Rápida no Card: Favorito e Comparar */}
-          <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-            <button
-              onClick={() => onToggleCompare && onToggleCompare(vehicle.id)}
-              className={`w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md transition-all ${
-                isComparing
-                  ? 'bg-cyan-500 text-black shadow-md shadow-cyan-500/30'
-                  : 'bg-black/60 text-slate-300 hover:text-white border border-white/10'
-              }`}
-              title={isComparing ? 'Remover da comparação' : 'Comparar este veículo'}
-            >
-              <Scale className="w-4 h-4" />
-            </button>
-
-            <button
-              onClick={() => onToggleFavorite && onToggleFavorite(vehicle.id)}
-              className={`w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md transition-all ${
-                isFavorite
-                  ? 'bg-rose-500 text-white shadow-md shadow-rose-500/30'
-                  : 'bg-black/60 text-slate-300 hover:text-rose-400 border border-white/10'
-              }`}
-              title={isFavorite ? 'Remover dos favoritos' : 'Salvar nos favoritos'}
-            >
-              <Heart className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} />
-            </button>
-          </div>
-        </div>
-
-        {/* Rodapé da Foto com Ano e KM */}
-        <div className="absolute bottom-3 inset-x-4 flex justify-between items-center text-xs text-slate-300">
-          <span className="font-mono bg-black/70 px-2 py-0.5 rounded border border-slate-800">{vehicle.ano}</span>
-          <span className="bg-black/70 px-2 py-0.5 rounded border border-slate-800">{formatKm(vehicle.km)}</span>
-        </div>
-      </div>
+      </button>
 
       {/* Conteúdo do Card */}
       <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
         <div>
-          <div className="flex items-center justify-between text-xs mb-1">
-            <span className="text-cyan-400 uppercase tracking-wider font-semibold">{vehicle.marca}</span>
+          <div className="flex items-center justify-between gap-2 text-xs mb-1">
+            <span className="text-cyan-400 uppercase tracking-wider font-semibold">{vehicle.marca}{vehicle.destaque ? ' · Destaque' : ''}</span>
+            <div className="flex items-center gap-1">
+              {onToggleCompare && <button type="button" onClick={() => onToggleCompare(vehicle.id)} aria-pressed={Boolean(isComparing)} aria-label={isComparing ? 'Remover da comparação' : 'Comparar este veículo'} className="min-w-11 min-h-11 rounded-full inline-flex items-center justify-center border border-cyan-500/40 text-cyan-400"><Scale aria-hidden="true" className="w-4 h-4" /></button>}
+              {onToggleFavorite && <button type="button" onClick={() => onToggleFavorite(vehicle.id)} aria-pressed={Boolean(isFavorite)} aria-label={isFavorite ? 'Remover dos favoritos' : 'Salvar nos favoritos'} className="min-w-11 min-h-11 rounded-full inline-flex items-center justify-center border border-rose-500/40 text-rose-400"><Heart aria-hidden="true" className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} /></button>}
+            </div>
           </div>
 
           <h3 
@@ -94,6 +47,7 @@ export function VehicleCard({
             {vehicle.nome}
           </h3>
           <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">{vehicle.versao}</p>
+          <p className="text-xs text-slate-400 mt-1">{vehicle.ano} · {formatKm(vehicle.km)}</p>
 
           <VehicleCardFacts vehicle={vehicle} />
         </div>

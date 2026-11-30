@@ -4,7 +4,7 @@ import { Sparkles, Crown, ArrowLeft } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 
 export function FeaturedPage({ vehicles, onNavigate, onSelectVehicle, isFavorite, onToggleFavorite }) {
-  const featured = vehicles.filter(v => v.destaque);
+  const featured = vehicles.filter(v => v.destaque).slice(0, 2);
 
   return (
     <div className="pb-20 space-y-10">
@@ -13,13 +13,13 @@ export function FeaturedPage({ vehicles, onNavigate, onSelectVehicle, isFavorite
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 mb-2">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Seleção da Semana • Pronta Entrega</span>
+            <span>Seleção em destaque</span>
           </div>
           <h1 className="font-heading text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
             Acervo em Destaque VIP
           </h1>
           <p className="text-slate-400 text-sm sm:text-base max-w-2xl mt-2 font-light">
-            Veículos com condições de negociação exclusivas, revisões rigorosamente em dia e documentação liberada para transferência imediata.
+            Conheça dois veículos da nossa seleção e consulte os detalhes de cada anúncio.
           </p>
         </div>
       </div>

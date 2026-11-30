@@ -199,6 +199,15 @@ for (const [model, scenario] of scenarios) {
     }
     await wait(() => document.querySelector('[data-store-layout]'));
     assert(document.querySelector('#root h1'), `Página em branco: ${model}`);
+    if (scenario === 'normal') {
+      await wait(() => document.querySelectorAll('[data-vehicle-id] [data-vehicle-photo]').length >= 5);
+      const cards = [...document.querySelectorAll('[data-vehicle-id]')];
+      assert.equal(cards.filter(card => card.textContent.includes('Destaque')).length, 2, 'A vitrine deve apresentar dois destaques');
+      for (const photo of document.querySelectorAll('[data-vehicle-id] [data-vehicle-photo]')) {
+        assert(photo.querySelector('img') && !photo.textContent.trim(), 'Foto do cartão contém informações sobrepostas');
+        assert(!photo.querySelector('[aria-pressed]'), 'Ações rápidas devem ficar fora da foto');
+      }
+    }
     const mobileMenu = document.querySelector('button[aria-label="Abrir menu"]');
     assert(mobileMenu && mobileMenu.getAttribute('aria-expanded') === 'false', 'Menu móvel não iniciou fechado');
     mobileMenu.click();
@@ -287,6 +296,14 @@ for (const [model, scenario] of scenarios) {
       initialAdId = vehicleAd.dataset.vehicleId;
       const counter = mainGallery?.querySelector('[role="status"]')?.textContent;
       initialAdPhotos = Number(counter?.match(/de (\d+)/)?.[1] || 0);
+      const galleryPhoto = mainGallery?.querySelector('[data-gallery-photo]');
+      assert(galleryPhoto?.querySelector('img') && !galleryPhoto.textContent.trim() && !galleryPhoto.querySelector('button'), 'Foto principal contém informações ou controles sobrepostos');
+      if (initialAdPhotos > 1) {
+        mainGallery.querySelector('button[aria-label="Próxima foto"]').click();
+        await wait(() => mainGallery.querySelector('[role="status"]')?.textContent.includes('Foto 2 de'));
+        mainGallery.querySelector('button[aria-label="Foto anterior"]').click();
+        await wait(() => mainGallery.querySelector('[role="status"]')?.textContent.includes('Foto 1 de'));
+      }
       const tools = vehicleAd.querySelector('[data-vehicle-tools]');
       const services = vehicleAd.querySelector('[data-vehicle-services]');
       assert(mainGallery && tools && services, 'Anúncio sem galeria ou ferramentas');
@@ -629,7 +646,7 @@ for (const [model, scenario] of scenarios) {
       await wait(() => buttons().find(item => item.textContent.includes('Meus favoritos')));
       assert.equal(favoriteShortcut().dataset.favoritesCount, '0', 'Expert começou com favoritos');
       for (let index = 0; index < 2; index += 1) {
-        document.querySelector('button[title="Salvar nos favoritos"]').click();
+        document.querySelector('button[aria-label="Salvar nos favoritos"]').click();
         await wait(() => favoriteShortcut().dataset.favoritesCount === String(index + 1));
       }
       assert.equal(JSON.parse(window.localStorage.getItem(`customer_favorites_${storeKey}_visitante`)).length, 2, 'Favoritos do visitante não foram persistidos');
@@ -637,13 +654,13 @@ for (const [model, scenario] of scenarios) {
       await wait(() => document.querySelector('h1')?.textContent.includes('Meus Veículos Salvos'));
       const savedExpert = document.querySelectorAll('[data-vehicle-id]').length;
       assert.equal(savedExpert, 2, 'Favoritos do Expert não abriram os dois veículos salvos');
-      document.querySelector('button[title="Remover dos favoritos"]').click();
+      document.querySelector('button[aria-label="Remover dos favoritos"]').click();
       await wait(() => document.querySelectorAll('[data-vehicle-id]').length === savedExpert - 1);
       button('Estoque').click();
       await wait(() => buttons().find(item => item.textContent.includes('Meus favoritos')));
       assert.equal(favoriteShortcut().dataset.favoritesCount, '1', 'Atalho do cabeçalho não acompanha os favoritos do Expert');
       assert(buttons().find(item => item.textContent.includes('Meus favoritos')).textContent.endsWith('1'), 'Atalho do estoque não acompanha os favoritos do Expert');
-      document.querySelector('button[title="Remover dos favoritos"]').click();
+      document.querySelector('button[aria-label="Remover dos favoritos"]').click();
       await wait(() => favoriteShortcut().dataset.favoritesCount === '0');
       console.log('OK: DriveNow (favoritos: salvar, abrir, remover e contagem)');
     }
@@ -658,7 +675,7 @@ for (const [model, scenario] of scenarios) {
       button('Estoque').click();
       await wait(() => buttons().find(item => item.textContent.includes('Comparar escolhas')));
       for (let index = 0; index < 2; index += 1) {
-        document.querySelector('button[title="Salvar nos favoritos"]').click();
+        document.querySelector('button[aria-label="Salvar nos favoritos"]').click();
         await wait(() => favoriteShortcut().dataset.favoritesCount === String(index + 1));
       }
       assert.equal(JSON.parse(window.localStorage.getItem(`customer_favorites_${storeKey}_visitante`)).length, 2, 'Favoritos do visitante não foram persistidos');
@@ -666,7 +683,7 @@ for (const [model, scenario] of scenarios) {
       await wait(() => document.querySelector('h1')?.textContent.includes('Meus Veículos Salvos'));
       const saved = document.querySelectorAll('[data-vehicle-id]').length;
       assert(saved > 0, 'Atalho não abriu os veículos favoritos');
-      document.querySelector('button[title="Remover dos favoritos"]').click();
+      document.querySelector('button[aria-label="Remover dos favoritos"]').click();
       await wait(() => document.querySelectorAll('[data-vehicle-id]').length === saved - 1);
       button('Estoque').click();
       await wait(() => buttons().find(item => item.textContent.includes('Meus favoritos')));
@@ -688,12 +705,12 @@ for (const [model, scenario] of scenarios) {
       assert.equal(document.querySelectorAll('[data-vehicle-id]').length, 0);
       button('Limpar busca').click();
       await wait(() => document.querySelectorAll('[data-vehicle-id]').length === 6);
-      const compare = document.querySelector('button[title="Comparar este veículo"]') || document.querySelector('button[title="Remover da comparação"]');
+      const compare = document.querySelector('button[aria-label="Comparar este veículo"]') || document.querySelector('button[aria-label="Remover da comparação"]');
       const before = buttons().find(item => item.textContent.includes('Comparar escolhas')).textContent;
       compare.click();
       await wait(() => buttons().find(item => item.textContent.includes('Comparar escolhas')).textContent !== before);
       for (let index = 0; index < 3; index += 1) {
-        document.querySelector('button[title="Comparar este veículo"]').click();
+        document.querySelector('button[aria-label="Comparar este veículo"]').click();
         await new Promise(resolve => setTimeout(resolve, 20));
       }
       assert(buttons().find(item => item.textContent.includes('Comparar escolhas')).textContent.endsWith('3'), 'Limite de comparação foi ultrapassado');

@@ -3,6 +3,7 @@ import { VehicleAdFacts, VehicleTechnicalSheet, VehicleEquipmentList, VehicleIns
 import { VehicleAdTools } from '../../../../../packages/merchant-core/src/components/common/VehicleAdTools';
 import { VehicleExpandedGallery } from '../../../../../packages/merchant-core/src/components/common/VehicleExpandedGallery';
 import { VehicleThumbnails } from '../../../../../packages/merchant-core/src/components/common/VehicleThumbnails';
+import { VehicleGalleryControls } from '../../../../../packages/merchant-core/src/components/common/VehicleGalleryControls';
 import { VehicleAdServices } from '../../../../../packages/merchant-core/src/components/common/VehicleAdServices';
 import { hasVehicle360 } from '../../../../../packages/merchant-core/src/utils/storeExperience';
 import { dealershipInfo } from '../../data/dealershipInfo';
@@ -13,7 +14,7 @@ import { isTopDialog } from '../../../../../packages/merchant-core/src/utils/dia
 import { VehicleImage } from '../../../../../packages/merchant-core/src/components/common/VehicleImage.jsx';
 import { WhatsAppIcon } from '../../../../../packages/merchant-core/src/components/common/WhatsAppIcon.jsx';
 import React, { useState, useEffect, useMemo } from 'react';
-import { X, ClipboardList, ShieldCheck, CheckCircle2, ChevronLeft, ChevronRight, RotateCw, Camera } from 'lucide-react';
+import { X, ClipboardList, ShieldCheck, CheckCircle2, RotateCw, Camera } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { InspectionBadge } from './InspectionBadge';
@@ -115,7 +116,7 @@ export function VehicleDetailModal({ vehicle, onClose, initialFinancing = false 
 
           {/* Galeria principal */}
           <div data-vehicle-gallery className="space-y-1.5">
-            <div data-preserve-dark className="relative w-fit max-w-full mx-auto rounded-2xl overflow-hidden group">
+            <div data-gallery-photo data-preserve-dark className="relative w-fit max-w-full mx-auto rounded-2xl overflow-hidden group">
               <VehicleImage
                 src={currentImage}
                 fetchPriority="high"
@@ -123,31 +124,8 @@ export function VehicleDetailModal({ vehicle, onClose, initialFinancing = false 
                 className="block w-auto h-auto max-w-full max-h-[52dvh] object-contain"
               />
 
-              {/* Controles de Navegação Anterior / Próxima */}
-              {images.length > 1 && (
-                <>
-                  <button
-                    onClick={handlePrevImage}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-950/70 hover:bg-slate-900 text-white flex items-center justify-center border border-slate-700/60 shadow-lg opacity-80 group-hover:opacity-100 transition-all hover:scale-110"
-                    title="Foto anterior"
-                  >
-                    <ChevronLeft className="w-5 h-5" />
-                  </button>
-
-                  <button
-                    onClick={handleNextImage}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-950/70 hover:bg-slate-900 text-white flex items-center justify-center border border-slate-700/60 shadow-lg opacity-80 group-hover:opacity-100 transition-all hover:scale-110"
-                    title="Próxima foto"
-                  >
-                    <ChevronRight className="w-5 h-5" />
-                  </button>
-                </>
-              )}
-                <div role="status" aria-live="polite" className="absolute bottom-3 right-3 px-3 py-1 rounded-full bg-slate-950/80 border border-slate-700 text-xs font-semibold text-white">
-                  {images.length ? `Foto ${imageIndex + 1} de ${images.length}` : 'Sem fotos cadastradas'}
-                </div>
-
             </div>
+            <VehicleGalleryControls count={images.length} index={imageIndex} onPrevious={handlePrevImage} onNext={handleNextImage} />
 
             <VehiclePhotoCredit src={currentImage} />
 

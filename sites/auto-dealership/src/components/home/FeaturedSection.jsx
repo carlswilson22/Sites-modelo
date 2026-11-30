@@ -24,7 +24,7 @@ export function FeaturedSection({ vehicle, onSelect }) {
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
                 <Sparkles className="w-3.5 h-3.5" />
-                Destaque da Semana
+                Destaque
               </span>
               <InspectionBadge text="Laudo informado pela loja" compact={true} />
             </div>
@@ -35,15 +35,6 @@ export function FeaturedSection({ vehicle, onSelect }) {
                 alt={vehicle.nome}
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
-              <div className="absolute bottom-4 left-4 right-4 flex justify-between items-center text-xs text-white">
-                <span className="bg-slate-900/80 px-3 py-1.5 rounded-lg backdrop-blur-md border border-white/10 font-semibold">
-                  {vehicle.ano} • {formatKm(vehicle.km)}
-                </span>
-                <span className="bg-blue-600/90 px-3 py-1.5 rounded-lg backdrop-blur-md font-semibold">
-                  Clique para ver ficha completa
-                </span>
-              </div>
             </div>
           </div>
 
@@ -57,6 +48,7 @@ export function FeaturedSection({ vehicle, onSelect }) {
                 {vehicle.nome}
               </h2>
               <p className="text-slate-400 text-sm mt-0.5">{vehicle.versao}</p>
+              <p className="text-slate-400 text-xs mt-1">{vehicle.ano} · {formatKm(vehicle.km)}</p>
             </div>
 
             {/* Checklist de Laudo Rápido */}
