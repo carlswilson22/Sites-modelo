@@ -1,6 +1,5 @@
 import { WhatsAppIcon } from '../../../../../packages/merchant-core/src/components/common/WhatsAppIcon.jsx';
-import { VehicleCardFacts } from '../../../../../packages/merchant-core/src/components/common/VehicleCardFacts';
-import { VehicleCardYearMileage } from '../../../../../packages/merchant-core/src/components/common/VehicleCardYearMileage';
+import { vehicleCardFacts } from '../../../../../packages/merchant-core/src/utils/storeExperience';
 import { VehicleImage } from '../../../../../packages/merchant-core/src/components/common/VehicleImage.jsx';
 import React, { useEffect, useState } from 'react';
 import { Eye, Sparkles } from 'lucide-react';
@@ -43,11 +42,22 @@ export function VehicleCard({ vehicle, onSelect }) {
                 </h3>
                 <p className="text-xs text-slate-400 break-words">{vehicle.versao}</p>
               </div>
-              <VehicleCardYearMileage year={vehicle.ano} mileage={formatKm(vehicle.km)} />
+              <p className="text-xs text-slate-400 whitespace-nowrap">
+                <span className="sr-only">Ano: </span>{vehicle.ano || 'Não informado'}
+                <span aria-hidden="true"> · </span>
+                <span className="sr-only"> Quilometragem: </span>{vehicle.km == null ? 'Não informada' : formatKm(vehicle.km)}
+              </p>
             </div>
           </div>
 
-          <VehicleCardFacts vehicle={vehicle} />
+          <dl className="grid grid-cols-3 gap-2 mt-3 mb-4 text-xs">
+            {vehicleCardFacts(vehicle).filter(fact => fact.value !== 'Não informado').map(fact => (
+              <div key={fact.label} className="min-w-0">
+                <dt className="text-slate-400">{fact.label}</dt>
+                <dd className="mt-1 font-semibold text-slate-100 break-words">{fact.value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
 
         {/* Bloco de Preços & Ações */}
