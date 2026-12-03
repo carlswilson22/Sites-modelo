@@ -3,7 +3,7 @@ import { Heart, Menu, X } from 'lucide-react';
 import { SiteAccountControls } from './SiteAccountControls';
 import './storeInteractions.css';
 
-export function SiteHeader({ currentPage, onNavigate, links, name, Logo, variant = 'classic', favoritesEnabled = false, favoritesCount = 0, favoritesActive = false }) {
+export function SiteHeader({ currentPage, onNavigate, links, name, modelName, Logo, variant = 'classic', favoritesEnabled = false, favoritesCount = 0, favoritesActive = false }) {
   const [open, setOpen] = useState(false);
   const navigationId = useId();
   const editorial = variant === 'editorial';
@@ -21,8 +21,8 @@ export function SiteHeader({ currentPage, onNavigate, links, name, Logo, variant
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center gap-2 sm:gap-4 min-h-16 py-2">
         <a href="../" className="shrink-0 text-xs sm:text-sm text-slate-300 hover:text-white underline underline-offset-4 min-h-11 inline-flex items-center">Modelos</a>
-        <button type="button" aria-label={`${name}: início`} onClick={() => navigate('home')} className="min-w-0 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300">
-          {Logo ? <Logo size="sm" theme="dark" name={name} showIcon={false} /> : <span className="text-lg font-bold text-white">{name}</span>}
+        <button type="button" aria-label={`${name}${modelName ? ` Powered By ${modelName}` : ''}: início`} onClick={() => navigate('home')} className="min-w-0 max-w-full rounded-lg text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300">
+          {Logo ? <Logo size="sm" theme="dark" name={name} modelName={modelName} showIcon={false} /> : <span className="text-lg font-bold text-white">{name}{modelName && <span data-model-attribution className="ml-2 text-xs">Powered By {modelName}</span>}</span>}
         </button>
         <div className="ml-auto shrink-0"><SiteAccountControls onNavigate={navigate} editorial={editorial} /></div>
         <button type="button" aria-label={open ? 'Fechar menu' : 'Abrir menu'} aria-expanded={open} aria-controls={navigationId} onClick={() => setOpen(value => !value)} className="md:hidden min-w-11 min-h-11 inline-flex items-center justify-center rounded-xl text-white hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">

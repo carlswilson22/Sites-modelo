@@ -1,6 +1,7 @@
 export const dealershipInfo = {
   features: { vehicle360: false },
   nome: "DriveNow Multimarcas",
+  modelo: "DriveNow",
   slogan: "Experiência Digital Avançada, Financiamento e Trade-In Online",
   cnpj: "42.880.192/0001-90",
   telefone: "(61) 3344-9000",

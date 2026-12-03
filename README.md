@@ -16,6 +16,13 @@ A implantação de uma loja com dados reais precisa ter seu escopo definido.
 Para iniciar, instale as dependências com Node.js 22 e `npm install`, execute
 `npm run dev` e abra `http://localhost:5173/Sites-principal/`.
 
+## Identificação da loja e do modelo
+
+Nas demonstrações, o nome da loja (`nome`) e a identificação após **Powered By**
+(`modelo`) são definidos separadamente no arquivo `src/data/dealershipInfo.js`
+de cada site: `auto-dealership`, `luxury-dealership` e `popular-dealership`.
+Esses dados aparecem no cabeçalho da vitrine e no acesso e painel da equipe.
+
 ## Ver a loja completa rodando (stack Astro guardada)
 
 > Atenção: `npm run demo` ainda sobe os apps Astro (`sites/loja` e `sites/painel`), que estão guardados sem uso. A apresentação oficial são os protótipos: `npm run dev`. O `demo` será reescrito para servir os protótipos em modo real.

@@ -10,6 +10,7 @@ import { getAccountTheme } from '../common/accountThemes';
 export function MerchantShell({
   storeKey,
   storeName,
+  modelName,
   activeTab,
   onSelectTab,
   onExitToSite,
@@ -22,6 +23,7 @@ export function MerchantShell({
       {/* 1. Barra de Navegação Superior */}
       <MerchantNavbar
         storeName={storeName}
+        modelName={modelName}
         onToggleMobileMenu={() => setMobileMenuOpen(prev => !prev)}
         mobileMenuOpen={mobileMenuOpen}
         onExitToSite={onExitToSite}

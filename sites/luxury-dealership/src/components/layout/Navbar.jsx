@@ -13,5 +13,5 @@ export function Navbar({ currentPage = 'home', onNavigate, favoritesCount = 0, c
     { id: 'sobre-contato', label: 'Sobre Nós e Contato' }
   ];
   const activePage = ['simulador', 'troca'].includes(currentPage) ? 'servicos' : currentPage;
-  return <SiteHeader variant="editorial" currentPage={activePage} onNavigate={onNavigate} links={navLinks} name={dealershipInfo.nome} Logo={AutomatchLogo} favoritesEnabled favoritesCount={favoritesCount} favoritesActive={currentPage === 'favoritos'} />;
+  return <SiteHeader variant="editorial" currentPage={activePage} onNavigate={onNavigate} links={navLinks} name={dealershipInfo.nome} modelName={dealershipInfo.modelo} Logo={AutomatchLogo} favoritesEnabled favoritesCount={favoritesCount} favoritesActive={currentPage === 'favoritos'} />;
 }

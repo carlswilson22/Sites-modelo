@@ -52,12 +52,12 @@ export function MerchantPanel({ storeKey, dealership, defaultVehicles, onExitToS
     if (detail.type === 'LEADS_UPDATED') setLeads(detail.leads);
   }), [storeKey]);
   if (loading) return <p role="status" className="p-8 text-white bg-slate-950 min-h-screen">Carregando acesso ao painel…</p>;
-  if (!isStaff) return <LoginView storeKey={storeKey} storeName={dealership.nome} onLoginSuccess={() => setTab('dashboard')} onCancel={onExitToSite} />;
+  if (!isStaff) return <LoginView storeKey={storeKey} storeName={dealership.nome} modelName={dealership.modelo} onLoginSuccess={() => setTab('dashboard')} onCancel={onExitToSite} />;
   const allowed = canAccessMerchantRoute(tab, tier, role);
   const active = allowed ? tab : 'dashboard';
   const newSimulations = leads.filter(lead => lead.source === 'simulador_financiamento' && lead.status === 'novo');
   const newProposals = leads.filter(lead => lead.source === 'proposta_site' && lead.status === 'novo');
-  return <MerchantShell storeKey={storeKey} storeName={dealership.nome} activeTab={active} onSelectTab={setTab} onExitToSite={onExitToSite}>
+  return <MerchantShell storeKey={storeKey} storeName={dealership.nome} modelName={dealership.modelo} activeTab={active} onSelectTab={setTab} onExitToSite={onExitToSite}>
     {active !== 'leads' && newSimulations.length > 0 && <button type="button" onClick={() => setTab('leads')} className="mb-6 w-full rounded-2xl border border-blue-400/40 bg-blue-500/10 p-4 text-left text-sm text-blue-100 hover:bg-blue-500/20" aria-label={`${newSimulations.length} novas simulações de financiamento. Abrir contatos`}>
       <strong className="block text-white">{newSimulations.length === 1 ? 'Nova simulação de financiamento' : `${newSimulations.length} novas simulações de financiamento`}</strong>
       <span>Veja os dados do veículo e do contato em Contatos e propostas.</span>

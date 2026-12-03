@@ -1,6 +1,7 @@
 export const dealershipInfo = {
   features: { vehicle360: false },
   nome: "AutoElite Seminovos",
+  modelo: "AutoElite",
   slogan: "Seminovos selecionados com galeria de fotos e atendimento personalizado",
   cnpj: "12.345.678/0001-90",
   whatsapp: "5561999998888",

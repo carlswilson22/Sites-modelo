@@ -11,5 +11,5 @@ export function Navbar({ currentPage = 'home', onNavigate, favoritesCount = 0, c
     { id: 'agenda', label: 'Agenda' },
     { id: 'sobre-contato', label: 'Sobre Nós e Contato' }
   ];
-  return <SiteHeader currentPage={currentPage} onNavigate={onNavigate} links={navLinks} name={dealershipInfo.nome} Logo={AutomatchLogo} />;
+  return <SiteHeader currentPage={currentPage} onNavigate={onNavigate} links={navLinks} name={dealershipInfo.nome} modelName={dealershipInfo.modelo} Logo={AutomatchLogo} />;
 }
