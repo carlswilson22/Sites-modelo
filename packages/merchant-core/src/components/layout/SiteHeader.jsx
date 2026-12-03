@@ -21,7 +21,7 @@ export function SiteHeader({ currentPage, onNavigate, links, name, Logo, variant
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center gap-2 sm:gap-4 min-h-16 py-2">
         <a href="../" className="shrink-0 text-xs sm:text-sm text-slate-300 hover:text-white underline underline-offset-4 min-h-11 inline-flex items-center">Modelos</a>
-        <button type="button" aria-label={`${name}: início`} onClick={() => navigate('home')} className={`min-w-0 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300 ${editorial ? 'md:mx-auto' : ''}`}>
+        <button type="button" aria-label={`${name}: início`} onClick={() => navigate('home')} className="min-w-0 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300">
           {Logo ? <Logo size="sm" theme="dark" name={name} showIcon={false} /> : <span className="text-lg font-bold text-white">{name}</span>}
         </button>
         <div className="ml-auto shrink-0"><SiteAccountControls onNavigate={navigate} editorial={editorial} /></div>

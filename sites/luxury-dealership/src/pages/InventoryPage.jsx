@@ -1,6 +1,6 @@
 ﻿import React, { useState, useMemo } from 'react';
 import { VehicleCard } from '../components/vehicles/VehicleCard';
-import { Search, Filter, Shield, RotateCcw, Crown, Heart } from 'lucide-react';
+import { Search, RotateCcw, Crown, Heart } from 'lucide-react';
 
 export function InventoryPage({ vehicles, onSelectVehicle, isFavorite, onToggleFavorite, onNavigate, favoritesCount = 0 }) {
   const [searchTerm, setSearchTerm] = useState('');
@@ -55,7 +55,7 @@ export function InventoryPage({ vehicles, onSelectVehicle, isFavorite, onToggleF
             Acervo de Superesportivos & Exóticos
           </h1>
           <p className="text-slate-400 text-sm sm:text-base max-w-2xl mt-2 font-light">
-            Conheça nossa seleção de modelos raros, com galeria de fotos, ficha técnica e laudo cautelar informado pela loja em cada anúncio.
+            Conheça nossa seleção de modelos raros, com galeria de fotos, ficha técnica e proposta em cada anúncio.
           </p>
         </div>
       </div>
@@ -69,19 +69,21 @@ export function InventoryPage({ vehicles, onSelectVehicle, isFavorite, onToggleF
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
+                aria-label="Buscar por modelo, versão ou marca"
                 placeholder="Buscar por modelo, versão ou marca..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-black/60 border border-white/10 text-sm text-white focus:outline-none focus:border-amber-500 placeholder-slate-500"
+                className="editorial-inventory-control w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm"
               />
             </div>
 
             {/* Filtro Marca */}
             <div className="lg:col-span-3">
               <select
+                aria-label="Filtrar por marca"
                 value={selectedBrand}
                 onChange={(e) => setSelectedBrand(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-white/10 text-sm text-white focus:outline-none focus:border-amber-500"
+                className="editorial-inventory-control w-full px-3.5 py-2.5 rounded-xl border text-sm"
               >
                 <option value="todas">Todas as Marcas</option>
                 {brands.filter(b => b !== 'todas').map(b => (
@@ -93,9 +95,10 @@ export function InventoryPage({ vehicles, onSelectVehicle, isFavorite, onToggleF
             {/* Filtro Blindagem */}
             <div className="lg:col-span-3">
               <select
+                aria-label="Filtrar por blindagem"
                 value={selectedBlindado}
                 onChange={(e) => setSelectedBlindado(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-white/10 text-sm text-white focus:outline-none focus:border-amber-500"
+                className="editorial-inventory-control w-full px-3.5 py-2.5 rounded-xl border text-sm"
               >
                 <option value="todos">Blindagem (Todos)</option>
                 <option value="sim">Apenas Blindados Nível III-A</option>
@@ -106,9 +109,10 @@ export function InventoryPage({ vehicles, onSelectVehicle, isFavorite, onToggleF
             {/* Ordenação */}
             <div className="lg:col-span-2">
               <select
+                aria-label="Ordenar veículos"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-white/10 text-sm text-white focus:outline-none focus:border-amber-500"
+                className="editorial-inventory-control w-full px-3.5 py-2.5 rounded-xl border text-sm"
               >
                 <option value="preco-desc">Maior Preço</option>
                 <option value="preco-asc">Menor Preço</option>

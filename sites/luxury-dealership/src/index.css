@@ -10,3 +10,26 @@
     @apply bg-[#050508] text-slate-100;
   }
 }
+
+/* Os filtros acompanham o tema claro, inclusive nas opções nativas do navegador. */
+[data-store-theme="editorial"] .editorial-inventory-control {
+  background-color: #fffaf1;
+  border-color: #d8b678;
+  color: #342615;
+  color-scheme: light;
+}
+
+[data-store-theme="editorial"] .editorial-inventory-control::placeholder {
+  color: #665a4b;
+  opacity: 1;
+}
+
+[data-store-theme="editorial"] .editorial-inventory-control:focus-visible {
+  outline: 2px solid #8a4b0a;
+  outline-offset: 2px;
+}
+
+[data-store-theme="editorial"] .editorial-inventory-control option {
+  background-color: #fffaf1;
+  color: #342615;
+}
