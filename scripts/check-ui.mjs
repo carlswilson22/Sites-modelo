@@ -119,9 +119,7 @@ for (const [name, Component, props] of [
       if (whatsappLinks.length !== 0 || interestButtons.length !== 1) throw new Error('Formulário de contato sem ação única Tenho interesse');
     }
     if (name.startsWith('destaques-modelo-')) {
-      const featuredCount = Math.min(2, props.vehicles.filter(vehicle => vehicle.destaque).length);
-      const expected = name === 'destaques-modelo-1' && props.vehicles.length ? Math.max(1, featuredCount) : featuredCount;
-      if (whatsappLinks.length !== expected) throw new Error('Contato geral duplicado junto aos veículos em destaque');
+      if (whatsappLinks.length) throw new Error('Destaques ainda redirecionam para WhatsApp');
     }
     if (name.startsWith('modelo-') && (html.includes('Voltar ao Topo') || html.includes('Auto-Dealership'))) throw new Error('Texto genérico ou atalho antigo presente');
     if (name.startsWith('modelo-') && (html.match(/data-vehicle-id=/g) || []).length < 5) throw new Error('Página inicial com menos de cinco veículos');
@@ -142,12 +140,13 @@ for (const [name, Component, props] of [
       }
     }
     if (name.startsWith('card-modelo-')) {
-      if (html.split('href="https://wa.me/').length - 1 !== 1 || !html.includes('Tenho interesse')) throw new Error('Card sem contato único Tenho interesse');
+      if (whatsappLinks.length || !html.includes('Enviar proposta')) throw new Error('Card sem acesso à proposta no site');
       if (!html.includes('Visualizar anúncio') || !['Combustível', 'Motor', 'Potência'].every(label => html.includes(label))) throw new Error('Informações ou CTA do card incorretos');
       if (html.includes(props.vehicle.cambio)) throw new Error('Card ainda mostra transmissão abreviada');
     }
     if (name.startsWith('anuncio-')) {
-      if (html.split('href="https://wa.me/').length - 1 !== 1 || html.includes('Tirar dúvidas')) throw new Error('Contato duplicado no anúncio');
+      if (whatsappLinks.length || html.includes('Tirar dúvidas')) throw new Error('Contato externo permanece no anúncio');
+      if (html.includes('data-ad-tool="laudo"') || html.includes('data-ad-tool="galeria"')) throw new Error('Laudo ou galeria duplicada ainda aparecem no anúncio');
       const count = getVehicleGallery(props.vehicle).length;
       if (!html.includes(count ? 'Foto 1 de ' + count : 'Sem fotos cadastradas')) throw new Error('Contador da galeria incorreto');
       if (count > 1 && !html.includes('Ver foto ' + count + ' de ' + count)) throw new Error('Navegação de fotos incompleta');
@@ -162,10 +161,10 @@ for (const [name, Component, props] of [
       const gallery = html.indexOf('Foto 1 de ');
       const financing = html.indexOf('data-financing-vehicle=');
       if (gallery >= 0 && services <= gallery) throw new Error('Serviços não estão no final do anúncio');
-      if (services < 0 || !html.includes('Atendimento sobre este veículo') || !html.includes('Simular financiamento deste veículo')) throw new Error('Atendimento ou financiamento fora do final do anúncio');
+      if (services < 0 || !html.includes('Enviar proposta') || !html.includes('Simular financiamento deste veículo')) throw new Error('Proposta ou financiamento fora do final do anúncio');
       if (tools <= services || !html.includes('data-vehicle-gallery=')) throw new Error('Ferramentas fora do final do anúncio ou galeria principal ausente');
       if (html.includes('data-ad-tool=') && html.slice(tools).includes('aria-expanded="true"')) throw new Error('Ferramentas adicionais abertas antes do clique');
-      if (!html.includes('Tenho interesse')) throw new Error('CTA de interesse incorreto');
+      if (!html.includes('Enviar proposta')) throw new Error('CTA de proposta incorreto');
     }
     console.log('OK:', name);
   } catch (error) { console.error('FALHA:', name, error.message); process.exitCode = 1; }

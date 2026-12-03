@@ -1,7 +1,7 @@
 import { VehicleAdSections } from '../../../../../packages/merchant-core/src/components/common/VehicleAdSections';
-import { VehicleAdFacts, VehicleTechnicalSheet, VehicleEquipmentList, VehicleInspectionDetails } from '../../../../../packages/merchant-core/src/components/common/VehicleAdInformation';
+import { VehicleAdFacts, VehicleTechnicalSheet, VehicleEquipmentList } from '../../../../../packages/merchant-core/src/components/common/VehicleAdInformation';
 import { VehicleAdTools } from '../../../../../packages/merchant-core/src/components/common/VehicleAdTools';
-import { VehicleExpandedGallery } from '../../../../../packages/merchant-core/src/components/common/VehicleExpandedGallery';
+import { OtherVehicleAds } from '../../../../../packages/merchant-core/src/components/common/OtherVehicleAds';
 import { VehicleThumbnails } from '../../../../../packages/merchant-core/src/components/common/VehicleThumbnails';
 import { VehicleGalleryControls } from '../../../../../packages/merchant-core/src/components/common/VehicleGalleryControls';
 import { VehicleAdServices } from '../../../../../packages/merchant-core/src/components/common/VehicleAdServices';
@@ -12,20 +12,19 @@ import { getVehicleGallery, getVehicle360Images, galleryIndex } from '../../../.
 import { useDialog } from '../../../../../packages/merchant-core/src/components/common/useDialog';
 import { isTopDialog } from '../../../../../packages/merchant-core/src/utils/dialogActivity';
 import { VehicleImage } from '../../../../../packages/merchant-core/src/components/common/VehicleImage.jsx';
-import { WhatsAppIcon } from '../../../../../packages/merchant-core/src/components/common/WhatsAppIcon.jsx';
 import React, { useState, useEffect, useMemo } from 'react';
-import { X, ClipboardList, ShieldCheck, CheckCircle2, RotateCw, Camera } from 'lucide-react';
+import { X, MessageCircle, ClipboardList, CheckCircle2, RotateCw } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { Vehicle360Viewer } from './Vehicle360Viewer';
 import { formatCurrency, formatKm } from '../../utils/formatters';
-import { buildVehicleWhatsappLink } from '../../utils/whatsapp';
 
-export function VehicleDetailModal({ vehicle, onClose, initialFinancing = false }) {
+export function VehicleDetailModal({ vehicle, onClose, initialFinancing = false, vehicles = [], onSelectVehicle, initialProposal = false }) {
   const dialogRef = useDialog(onClose);
   const images = useMemo(() => getVehicleGallery(vehicle), [vehicle]);
   const orbitalImages = useMemo(() => hasVehicle360(dealershipInfo) ? getVehicle360Images(vehicle) : [], [vehicle]);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [proposalRequest, setProposalRequest] = useState(0);
   const imageIndex = galleryIndex(currentIndex, images.length);
 
   useEffect(() => {
@@ -59,7 +58,6 @@ export function VehicleDetailModal({ vehicle, onClose, initialFinancing = false 
     setCurrentIndex(previous => images.length ? (galleryIndex(previous, images.length) - 1 + images.length) % images.length : 0);
   };
 
-  const whatsappUrl = buildVehicleWhatsappLink(vehicle);
   const currentImage = images[imageIndex] || '/images/placeholder-carro.jpg';
 
   return (
@@ -77,7 +75,6 @@ export function VehicleDetailModal({ vehicle, onClose, initialFinancing = false 
             {vehicle.blindado && (
               <Badge variant="emerald" size="xs">Blindado Nível III-A</Badge>
             )}
-            <span className="text-xs text-slate-400 font-mono">Cód. {vehicle.laudoCautelar?.codigoLaudo || 'APX-VIP'}</span>
           </div>
           <button
             onClick={onClose}
@@ -130,19 +127,19 @@ export function VehicleDetailModal({ vehicle, onClose, initialFinancing = false 
             <VehicleThumbnails images={images} imageIndex={imageIndex} onSelect={setCurrentIndex} vehicleName={vehicle.nome} compact />
           </div>
 
+          <OtherVehicleAds vehicles={vehicles} vehicle={vehicle} onSelect={next => { onSelectVehicle?.(next); dialogRef.current?.querySelector('[data-vehicle-ad-scroll]')?.scrollTo({ top: 0 }); }} />
+
           <VehicleAdFacts items={[
             ['Ano/modelo', vehicle.ano], ['Quilometragem', formatKm(vehicle.km)],
             ['Transmissão', vehicle.cambio], ['Combustível', vehicle.combustivel],
           ]} />
 
           <VehicleAdSections key={vehicle.id}>
-            <VehicleAdServices key={vehicle.id} vehicle={vehicle} dealership={dealershipInfo} storeKey="drivenow" initialFinancing={initialFinancing} />
+            <VehicleAdServices key={vehicle.id} vehicle={vehicle} dealership={dealershipInfo} storeKey="drivenow" initialFinancing={initialFinancing} initialProposal={initialProposal} proposalRequest={proposalRequest} />
             <VehicleAdTools key={`tools-${vehicle.id}`} theme="amber" tools={[
               { id: 'ficha', label: 'Ficha Técnica Completa', icon: ClipboardList, content: <VehicleTechnicalSheet vehicle={vehicle} /> },
               { id: 'opcionais', label: 'Itens de Série & Opcionais', icon: CheckCircle2, content: <VehicleEquipmentList vehicle={vehicle} /> },
-              { id: 'laudo', label: 'Laudo Pericial Cautelar', icon: ShieldCheck, content: <VehicleInspectionDetails vehicle={vehicle} /> },
 
-              { id: 'galeria', label: `Galeria Expandida (${images.length})`, icon: Camera, content: <VehicleExpandedGallery images={images} vehicleName={vehicle.nome} /> },
               ...(hasVehicle360(dealershipInfo) ? [{ id: '360', label: 'Giro 360°', icon: RotateCw, feature: 'vehicle-360', content: orbitalImages.length ? <Vehicle360Viewer images={orbitalImages} autoRotate={true} /> : <p role="status" className="p-3 text-sm text-slate-300">Visualização 360° indisponível para este veículo. Consulte as fotos cadastradas na galeria.</p> }] : []),
             ]} />
 
@@ -152,17 +149,7 @@ export function VehicleDetailModal({ vehicle, onClose, initialFinancing = false 
         {/* Preço e contato sempre acessíveis */}
         <div data-ad-contact className="shrink-0 border-t border-slate-700 bg-slate-950 px-3 py-2 sm:px-4 flex flex-wrap items-center justify-between gap-2">
           <span className="text-base font-bold tabular-nums text-white">{formatCurrency(vehicle.preco)}</span>
-            <Button
-              variant="gold"
-              size="md"
-              icon={WhatsAppIcon}
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="shrink-0"
-            >
-              Tenho interesse
-            </Button>
+            <Button variant="gold" size="md" icon={MessageCircle} onClick={() => setProposalRequest(value => value + 1)} className="shrink-0">Enviar proposta</Button>
         </div>
       </div>
     </div>

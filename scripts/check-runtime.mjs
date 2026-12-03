@@ -101,7 +101,7 @@ for (const [model, scenario] of scenarios) {
   const loginForm = () => document.querySelector('form[aria-label="Login da loja"]');
   const favoriteShortcut = () => document.querySelector('button[aria-label="Ver carros favoritos"]');
   const changeField = async (field, value) => {
-    const prototype = field instanceof window.HTMLSelectElement ? window.HTMLSelectElement.prototype : window.HTMLInputElement.prototype;
+    const prototype = field instanceof window.HTMLSelectElement ? window.HTMLSelectElement.prototype : field instanceof window.HTMLTextAreaElement ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
     Object.getOwnPropertyDescriptor(prototype, 'value').set.call(field, value);
     field.dispatchEvent(new window.Event(field instanceof window.HTMLSelectElement ? 'change' : 'input', { bubbles: true }));
     await new Promise(resolve => setTimeout(resolve, 20));
@@ -274,10 +274,14 @@ for (const [model, scenario] of scenarios) {
     const ads = buttons().filter(item => item.textContent.includes('Visualizar anúncio'));
     assert(ads.length >= 5, `Vitrine incompleta: ${model}`);
     const cardWhatsappLinks = [...document.querySelectorAll('[data-vehicle-id] a[href*="wa.me"]')];
-    assert(cardWhatsappLinks.length >= 5, 'Vitrine sem contato dos veículos');
-    for (const link of cardWhatsappLinks) {
-      const icon = link.querySelector('svg');
-      assert(icon?.querySelector('[fill="#128c4f"]') && icon.querySelector('path[fill="#fff"]'), 'Cartão sem o símbolo verde e branco do WhatsApp');
+    assert.equal(cardWhatsappLinks.length, 0, 'Cartões ainda redirecionam para o WhatsApp');
+    assert(buttons().filter(item => item.textContent.trim() === 'Enviar proposta').length >= 5, 'Cartões sem acesso às propostas');
+    if (fullFlow) {
+      buttons().find(item => item.textContent.trim() === 'Enviar proposta').click();
+      await wait(() => document.querySelector('[data-vehicle-ad] [data-proposal-chat] textarea'));
+      assert(!loginForm(), 'Enviar proposta exigiu login');
+      document.querySelector('button[title="Fechar (Esc)"]').click();
+      await wait(() => !document.querySelector('[data-vehicle-ad]'));
     }
     ads[0].click();
     await wait(() => document.querySelector('[role="dialog"]'));
@@ -291,7 +295,18 @@ for (const [model, scenario] of scenarios) {
       window.matchMedia = originalMotionPreference;
       ads[0].click();
       await wait(() => document.querySelector('[role="dialog"]'));
-      const vehicleAd = document.querySelector('[role="dialog"]');
+      let vehicleAd = document.querySelector('[role="dialog"]');
+      const firstId = vehicleAd.dataset.vehicleId;
+      const otherVehicle = vehicleAd.querySelector('[data-other-vehicle-id]');
+      assert(otherVehicle, 'Outros anúncios não estão disponíveis');
+      const otherId = otherVehicle.dataset.otherVehicleId;
+      otherVehicle.click();
+      await wait(() => document.querySelector('[data-vehicle-ad]')?.dataset.vehicleId === otherId);
+      vehicleAd = document.querySelector('[data-vehicle-ad]');
+      vehicleAd.querySelector(`[data-other-vehicle-id="${firstId}"]`).click();
+      await wait(() => document.querySelector('[data-vehicle-ad]')?.dataset.vehicleId === firstId);
+      vehicleAd = document.querySelector('[data-vehicle-ad]');
+      elementScrollCalls.length = 0;
       const mainGallery = vehicleAd.querySelector('[data-vehicle-gallery]');
       initialAdId = vehicleAd.dataset.vehicleId;
       const counter = mainGallery?.querySelector('[role="status"]')?.textContent;
@@ -325,9 +340,9 @@ for (const [model, scenario] of scenarios) {
         assert.equal(control.nextElementSibling, panelFor(control), 'Painel não está logo abaixo da sua linha vertical');
       }
       assert.equal(vehicleAd.querySelectorAll('[data-ad-facts] > div').length, 4, 'Resumo inicial sem as quatro informações essenciais');
-      assert(vehicleAd.querySelector('[data-ad-contact] a[href*="wa.me"]'), 'Contato não está no rodapé fixo');
-      const whatsappIcon = vehicleAd.querySelector('[data-ad-contact] a[href*="wa.me"] svg');
-      assert(whatsappIcon?.querySelector('[fill="#128c4f"]') && whatsappIcon.querySelector('path[fill="#fff"]'), 'Ícone do WhatsApp sem a marca em verde e branco');
+      assert(vehicleAd.querySelector('[data-ad-contact] button')?.textContent.includes('Enviar proposta'), 'Ação de proposta ausente no rodapé');
+      assert(!vehicleAd.querySelector('[data-ad-contact] a[href*="wa.me"]'), 'Anúncio ainda redireciona ao WhatsApp');
+      assert(!vehicleAd.querySelector('[data-ad-tool="laudo"], [data-ad-tool="galeria"]'), 'Laudo ou galeria duplicada continuam no anúncio');
       assert(controls.length > 0 && controls.every(control => control.getAttribute('aria-expanded') === 'false' && panelFor(control).hidden && !panelFor(control).childElementCount), 'Ferramentas carregadas antes do clique');
       for (const control of controls) {
         const panel = panelFor(control);
@@ -337,7 +352,6 @@ for (const [model, scenario] of scenarios) {
         assert.equal(elementScrollCalls.at(-1).element, scroller, 'Ferramenta rolou fora do anúncio');
         assert.equal(elementScrollCalls.at(-1).behavior, 'auto', 'Rolagem ignorou movimento reduzido');
         assert(mainGallery.isConnected && mainGallery.querySelector('img'), 'Ferramenta substituiu as fotos principais');
-        if (control.dataset.adTool === 'galeria') assert.equal(panel.querySelectorAll('figure').length, mainGallery.querySelectorAll('[data-photo-index]').length, 'Galeria expandida perdeu fotos');
         if (control.dataset.adTool === 'tco') {
           await changeField(panel.querySelector('input[type="range"]'), '1800');
           await wait(() => panel.textContent.includes('1800 km/mês'));
@@ -380,34 +394,28 @@ for (const [model, scenario] of scenarios) {
       }
       assert(!loginForm(), 'Ferramenta pública do anúncio exigiu login');
       console.log(`OK: ${model} (ferramentas, rolagem ao abrir e fechar, foco e movimento reduzido)`);
-      button('Atendimento sobre este veículo').click();
-      await wait(() => document.querySelector('[data-concierge-vehicle] textarea'));
-      assert(!loginForm(), 'Atendimento público exigiu login');
       const ad = document.querySelector('[role="dialog"]');
-      const assertSingleWhatsapp = () => {
+      const assertNoWhatsapp = () => {
         const contacts = [...ad.querySelectorAll('a[href]')].filter(link => ['wa.me', 'api.whatsapp.com', 'web.whatsapp.com'].includes(new URL(link.href).hostname));
-        assert.equal(contacts.length, 1, 'Anúncio com contatos de WhatsApp duplicados');
-        assert.equal(contacts[0].textContent.trim(), 'Tenho interesse');
-        assert(new URL(contacts[0].href).searchParams.get('text').includes(ad.getAttribute('aria-label')), 'Contato perdeu o contexto do veículo');
-        assert(!button('Tirar dúvidas'), 'Atalho duplicado de atendimento permanece no anúncio');
+        assert.equal(contacts.length, 0, 'Anúncio ainda contém WhatsApp');
       };
-      assertSingleWhatsapp();
-      assert(!button('Visitar a loja'), 'O chat ainda mostra atalhos de frases prontas');
-      for (let visit = 0; visit < 3; visit += 1) {
-        const log = ad.querySelector('[role="log"]');
-        const count = log.children.length;
-        const input = ad.querySelector('[data-concierge-vehicle] textarea');
-        Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set.call(input, 'Quero visitar a loja');
-        input.dispatchEvent(new window.Event('input', { bubbles: true }));
-        await new Promise(resolve => setTimeout(resolve, 20));
-        input.form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
-        await wait(() => log.children.length > count);
-        assertSingleWhatsapp();
-      }
+      assertNoWhatsapp();
+      ad.querySelector('[data-ad-service="chat"]').click();
+      await wait(() => ad.querySelector('[data-proposal-chat] textarea'));
+      assert(!loginForm(), 'Proposta pública exigiu login');
+      const proposal = ad.querySelector('[data-proposal-chat]');
+      await changeField(proposal.querySelector('input'), 'Cliente Teste');
+      await changeField(proposal.querySelector('textarea'), 'Minha proposta de teste');
+      proposal.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+      await wait(() => proposal.textContent.includes('Minha proposta de teste'));
+      const storedProposal = JSON.parse(window.localStorage.getItem(`store_leads_${storeKey}`)).find(lead => lead.source === 'proposta_site');
+      assert.equal(String(storedProposal.vehicle_id), ad.dataset.vehicleId);
+      assert.equal(storedProposal.messages[0].text, 'Minha proposta de teste');
+      assertNoWhatsapp();
       button('Simular financiamento deste veículo').click();
       await wait(() => document.querySelector('[data-financing-vehicle]'));
       assert(!loginForm(), 'Simulador exigiu login');
-      assertSingleWhatsapp();
+      assertNoWhatsapp();
       assert(!ad.querySelector('[data-financing-vehicle] a[href*="wa.me"]'), 'Simulador criou outro botão de WhatsApp no anúncio');
       assert.equal(document.querySelector('[data-financing-vehicle]').dataset.financingVehicle, ad.dataset.vehicleId, 'Login perdeu o contexto do veículo');
       assert(!document.querySelector('button[aria-label="Painel do lojista"]'), 'Cliente autenticado recebeu o painel');
@@ -470,7 +478,7 @@ for (const [model, scenario] of scenarios) {
       assert.equal(payment(), shortTermPayment, 'Reabrir apagou os valores da simulação');
       const openAdSections = () => ad.querySelectorAll('[data-ad-tool][aria-expanded="true"], [data-ad-service][aria-expanded="true"]').length;
       assert.equal(openAdSections(), 1, 'Financiamento ficou aberto junto com outra seção');
-      button('Atendimento sobre este veículo').click();
+      ad.querySelector('[data-ad-service="chat"]').click();
       await wait(() => ad.querySelector('[data-ad-service="chat"]').getAttribute('aria-expanded') === 'true');
       assert.equal(openAdSections(), 1, 'Abrir atendimento não fechou o financiamento');
       controls[0].click();
@@ -480,7 +488,7 @@ for (const [model, scenario] of scenarios) {
       await wait(() => ad.querySelector('[data-ad-service="financing"]').getAttribute('aria-expanded') === 'true');
       assert.equal(openAdSections(), 1, 'Abrir financiamento não fechou os detalhes técnicos');
       assert.equal(payment(), shortTermPayment, 'Trocar de seção apagou a simulação');
-      assertSingleWhatsapp();
+      assertNoWhatsapp();
       if (model === 'popular-dealership') {
         const ad = document.querySelector('[role="dialog"]');
         button('Alerta de Preço').click();
@@ -522,17 +530,7 @@ for (const [model, scenario] of scenarios) {
         window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
         await wait(() => document.querySelectorAll('[role="dialog"]').length === 1);
         openedWindows.length = 0;
-        button('Laudo informado pela loja').click();
-        await wait(() => button('Abrir dossiê do veículo'));
-        button('Abrir dossiê do veículo').click();
-        await wait(() => document.querySelector('button[aria-label="Fechar dossiê do veículo"]'));
-        await wait(() => !ad.isConnected);
-        assert(!ad.isConnected && document.body.style.overflow === 'hidden', 'Dossiê não assumiu o diálogo');
-        window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
-        await wait(() => !document.querySelector('[role="dialog"]'));
-        assert.equal(document.body.style.overflow, '', 'Dossiê manteve a rolagem bloqueada');
-        buttons().find(item => item.textContent.includes('Visualizar anúncio')).click();
-        await wait(() => document.querySelector('[role="dialog"]'));
+        assert(ad.isConnected, 'Fechar o alerta deve preservar o anúncio');
       }
     }
     document.querySelector('button[title="Fechar (Esc)"]').click();
@@ -794,6 +792,31 @@ for (const [model, scenario] of scenarios) {
       assert.equal(window.sessionStorage.getItem(`store_access_${storeKey}`), null, 'Simulação abriu sessão');
       assert(JSON.parse(window.localStorage.getItem(`store_leads_${storeKey}`)).some(lead => lead.name === 'Simulação sem conta' && lead.simulation_data?.parcelas), 'Simulação pública não gerou contato');
       await signInStaff('atendente');
+      button('Contatos e propostas').click();
+      await wait(() => document.querySelector('[data-merchant-proposal]'));
+      const merchantChat = document.querySelector('[data-merchant-proposal]');
+      merchantChat.querySelector('summary').click();
+      await changeField(merchantChat.querySelector('textarea'), 'Resposta da loja');
+      merchantChat.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+      await wait(() => merchantChat.textContent.includes('Resposta da loja'));
+      const answered = JSON.parse(window.localStorage.getItem(`store_leads_${storeKey}`)).find(lead => lead.source === 'proposta_site');
+      assert.equal(answered.messages.at(-1).sender, 'loja');
+      assert.equal(answered.messages.at(-1).text, 'Resposta da loja');
+      document.querySelector('button[aria-label="Ver vitrine da loja"]').click();
+      await wait(() => document.querySelector('[data-store-layout]'));
+      if (!document.querySelector('[data-vehicle-ad]')) {
+        const originalCard = document.querySelector(`[data-vehicle-id="${initialAdId}"]`);
+        [...originalCard.querySelectorAll('button')].find(item => item.textContent.includes('Visualizar anúncio')).click();
+        await wait(() => document.querySelector('[data-vehicle-ad]'));
+      }
+      const customerAd = document.querySelector('[data-vehicle-ad]');
+      assert.equal(customerAd.dataset.vehicleId, initialAdId);
+      customerAd.querySelector('[data-ad-service="chat"]').click();
+      await wait(() => customerAd.querySelector('[data-proposal-chat]')?.textContent.includes('Resposta da loja'));
+      customerAd.querySelector('button[title="Fechar (Esc)"]').click();
+      await wait(() => !document.querySelector('[data-vehicle-ad]'));
+      window.location.hash = '#painel-lojista';
+      await wait(() => document.querySelector('[data-merchant-panel]'));
       button('Agenda e próximas ações').click();
       await wait(() => document.querySelector('[data-merchant-agenda]'));
       assert(!button('Gerenciar contatos e próximas ações'), 'Agenda ainda redireciona para outra tela');
@@ -846,7 +869,7 @@ for (const [model, scenario] of scenarios) {
       await wait(() => button('Gerar Documento'));
       assert(button('Gerar Documento').form.querySelector('input[type="text"]').value, 'Contrato não recebeu os dados do contato');
       document.querySelector('button[aria-label="Fechar emissão de documento"]').click();
-      button('Contatos & WhatsApp').click();
+      button('Contatos e propostas').click();
       await wait(() => document.querySelector('main h1')?.textContent.includes('Contatos'));
       const panelMenuToggle = document.querySelector('button[aria-label="Abrir menu de navegação"]');
       assert.equal(panelMenuToggle.getAttribute('aria-expanded'), 'false');

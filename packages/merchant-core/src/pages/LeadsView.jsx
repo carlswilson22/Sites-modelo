@@ -7,6 +7,7 @@ import { storeSync } from '../services/storeSync';
 import { buildLeadStatusUpdates, leadStatusLabels } from '../utils/leadHistory';
 import { leadBooking, leadUnanswered } from '../utils/leadAgenda';
 import { MerchantModalTransition } from '../components/common/MerchantModalTransition';
+import { MerchantProposalChat } from '../components/common/ProposalChat';
 import {
   MessageSquare,
   Search,
@@ -246,7 +247,7 @@ export function LeadsView({ storeKey = 'autoelite', onOpenContractWithClient }) 
                     </div>
                   )}
 
-                  {lead.message && <p className="text-xs text-slate-300 mt-2 whitespace-pre-wrap">{lead.message}</p>}
+                  {lead.source === 'proposta_site' ? <MerchantProposalChat key={lead.id} lead={lead} storeKey={storeKey} /> : lead.message && <p className="text-xs text-slate-300 mt-2 whitespace-pre-wrap">{lead.message}</p>}
                   <LeadActionForm key={`${lead.id}-${lead.next_action_at || ''}`} lead={lead} storeKey={storeKey} onSaved={setLeads} />
                   {history.length > 0 && <details className="mt-3 text-xs text-slate-300">
                     <summary className="cursor-pointer text-blue-300">Histórico de atendimento ({history.length})</summary>
@@ -273,7 +274,7 @@ export function LeadsView({ storeKey = 'autoelite', onOpenContractWithClient }) 
               <div className="flex items-center gap-2 self-end md:self-center">
                 {onOpenContractWithClient && <button type="button" onClick={() => onOpenContractWithClient({ name: lead.name, phone: lead.phone })} className="px-3 py-2 rounded-xl bg-amber-500/10 text-amber-300 text-xs font-semibold">Criar contrato</button>}
                 {/* Botão de Abertura do WhatsApp */}
-                <a
+                {rawPhone.length >= 10 && <a
                   href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -281,7 +282,7 @@ export function LeadsView({ storeKey = 'autoelite', onOpenContractWithClient }) 
                 >
                   <PhoneCall className="w-4 h-4" />
                   Abrir WhatsApp
-                </a>
+                </a>}
 
                 {/* Alterar Situação */}
                 <button

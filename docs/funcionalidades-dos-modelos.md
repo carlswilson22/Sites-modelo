@@ -1,6 +1,6 @@
 # Funcionalidades atuais dos três modelos
 
-Atualizado em **21/11/2026**. Inventário da demonstração;
+Atualizado em **03/12/2026**. Inventário da demonstração;
 para preparar o contrato, selecione os itens na [base técnica](base-para-contratacao.md).
 Os módulos administrativos são cumulativos; as propostas visuais são distintas.
 
@@ -13,13 +13,11 @@ Os módulos administrativos são cumulativos; as propostas visuais são distinta
 - Anúncio compacto com galeria, miniaturas, preço, ano, quilometragem, câmbio e
   combustível. Informações adicionais em seções verticais expansíveis; apenas
   uma seção de ferramenta, atendimento ou financiamento aberta por vez.
-- Galeria ampliada, opcionais, ficha técnica e laudo informado pela loja.
-  Não há consulta oficial de histórico, débitos ou perícia.
-- Atendimento automático no anúncio: respostas programadas baseadas no catálogo,
-  perguntas rápidas e registro de preferência. Conversa na sessão do navegador,
-  separada por loja/veículo. Não é atendimento humano ao vivo.
-- Um único botão de WhatsApp no rodapé do anúncio: **Tenho interesse**.
-  Encaminhamento ao funcionário por ação explícita do visitante.
+- A galeria principal reúne as fotos cadastradas; ficha técnica e opcionais
+  permanecem em seções próprias. Outros anúncios podem ser abertos na mesma janela.
+- Propostas pelo anúncio geram uma conversa em **Contatos e propostas** no painel.
+  Na demonstração estática, as mensagens ficam no mesmo navegador e não são
+  transmitidas entre dispositivos; a API de mensagens ainda não está implementada.
 - Financiamento no anúncio, sem exigir login: **Condição A, Condição B e Condição C**
   (nomes e taxas configuráveis pela loja), com taxas ilustrativas de 1,42%, 1,45% e 1,49% ao mês. Entrada
   entre 0% e 80%, atalhos 20%/30%/50% e prazos 12/24/36/48/60 meses. Tabela
@@ -56,7 +54,7 @@ troca ou página independente de financiamento na configuração padrão.
 2. **Estoque de veículos:** cadastro, edição, exclusão autorizada, situação,
    publicação, informações comerciais, fotos, capa e ordem da galeria.
    Alterações alimentam a vitrine local.
-3. **Contatos e WhatsApp:** consulta, filtros, situação, observações e histórico.
+3. **Contatos e propostas:** consulta, filtros, situação, observações, histórico e conversa das propostas locais.
 4. **Simulador de financiamento:** veículo do estoque, entrada, prazo e taxa
    manual para estimativas durante o atendimento.
 5. **Contratos e termos:** compra/venda, recibo de sinal e termo de vistoria;
@@ -80,7 +78,7 @@ Acrescenta à base:
 - **Avaliação do usado na troca:** dados do cliente e veículo, ano,
   quilometragem, blindagem, interesse e observações; registra contato e prepara
   negociação no WhatsApp. Não calcula oferta automática de compra.
-- Atendimento/concierge em tela própria e no anúncio, com lógica automática local.
+- Atendimento/concierge automático em tela própria; proposta com troca de mensagens no anúncio.
 - **Favoritos:** salvar/remover e consultar após login, por conta e loja no
   navegador. Coração no cabeçalho e nos cartões; atalho "Meus favoritos" no estoque.
 - Sobre Nós e Contato editorial, com história, valores, foto e contato.
@@ -121,8 +119,6 @@ Acrescenta:
   indisponível quando não há sequência válida.
 - **TCO:** estimativas de combustível, seguro, IPVA e revisões; ajusta uso e
   combustível. Premissas ilustrativas, sem cotações reais de serviços/tributos.
-- **Dossiê:** histórico, procedência, proprietários e revisões conforme cadastro.
-  Campos ausentes são indicados; não certifica procedência.
 - **Interesse em condição de preço:** contato e valor desejado para negociação.
   Não monitora preço nem envia notificações automáticas.
 - **Consultor virtual:** sugestões com respostas programadas, sem IA generativa.

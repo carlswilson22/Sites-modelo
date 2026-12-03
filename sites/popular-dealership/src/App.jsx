@@ -13,7 +13,6 @@ import { FavoritesPage } from './pages/FavoritesPage';
 import { AIConsultantPage } from './pages/AIConsultantPage';
 import { AboutContactPage } from './pages/AboutContactPage';
 import { VehicleDetailModal } from './components/vehicles/VehicleDetailModal';
-import { OfficialDossierModal } from './components/vehicles/OfficialDossierModal';
 import { PriceAlertModal } from './components/vehicles/PriceAlertModal';
 import { vehiclesData } from './data/vehicles';
 import { useFavorites } from './hooks/useFavorites';
@@ -44,8 +43,9 @@ function StoreApp() {
   const publishedVehicles = React.useMemo(() => selectPublicVehicles(vehicles), [vehicles]);
   const [currentPage, setCurrentPage] = useStorePage();
   const [selectedVehicleForModal, setSelectedVehicleForModal] = useState(null);
+  const [initialProposal, setInitialProposal] = useState(false);
+  const openVehicle = (vehicle, options) => { setInitialProposal(Boolean(options?.proposal)); setSelectedVehicleForModal(vehicle); };
   const [financingPreselectedVehicle, setFinancingPreselectedVehicle] = useState(null);
-  const [dossierVehicle, setDossierVehicle] = useState(null);
   const [priceAlertVehicle, setPriceAlertVehicle] = useState(null);
   const [comparisonOpen, setComparisonOpen] = useState(false);
 
@@ -79,7 +79,6 @@ function StoreApp() {
 
   const openPriceAlert = vehicle => setPriceAlertVehicle(vehicle);
 
-  const openVehicle = vehicle => setSelectedVehicleForModal(vehicle);
 
   useSiteAnalytics('apexluxury', currentPage, selectedVehicleForModal);
 
@@ -199,24 +198,19 @@ function StoreApp() {
         />
       )}
 
-      {/* Modal Global de Detalhes com TCO, 360° e Galeria Expandida */}
+      {/* Modal global de detalhes */}
       <PublicModalTransition open={comparisonOpen}>{comparisonOpen && <React.Suspense fallback={<p role="status" className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 rounded-xl bg-slate-900 p-4 text-cyan-200">Abrindo comparação…</p>}><VehicleComparatorModal key={user ? `${user.role}:${user.id}` : 'guest'} vehicles={publishedVehicles} comparedVehicles={comparedVehicles} onConfirm={replaceCompared} onClose={() => setComparisonOpen(false)} onSelectVehicle={vehicle => { setComparisonOpen(false); openVehicle(vehicle); }} /></React.Suspense>}</PublicModalTransition>
       <PublicModalTransition open={Boolean(selectedVehicleForModal)}>{selectedVehicleForModal && (
         <VehicleDetailModal
+          key={selectedVehicleForModal.id}
           vehicle={selectedVehicleForModal}
+          vehicles={publishedVehicles}
+          onSelectVehicle={openVehicle}
+          initialProposal={initialProposal}
           onClose={() => setSelectedVehicleForModal(null)}
-          onOpenDossier={(v) => { setSelectedVehicleForModal(null); setDossierVehicle(v); }}
           onOpenPriceAlert={openPriceAlert}
           isFavorite={isFavorite(selectedVehicleForModal.id)}
           onToggleFavorite={toggleFavorite}
-        />
-      )}</PublicModalTransition>
-
-      {/* Modal de Dossiê Oficial de Procedência */}
-      <PublicModalTransition open={Boolean(dossierVehicle)}>{dossierVehicle && (
-        <OfficialDossierModal
-          vehicle={dossierVehicle}
-          onClose={() => setDossierVehicle(null)}
         />
       )}</PublicModalTransition>
 

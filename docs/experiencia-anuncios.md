@@ -1,17 +1,18 @@
 # Experiência dos anúncios e informações da loja
 
-Atualizada em **17/11/2026**, referência `3f3961d`.
+Atualizada em **03/12/2026**.
 
 ## Organização do anúncio
 
 Os três modelos usam conteúdo compacto em ordem vertical:
 
 1. Identificação do veículo, foto principal e miniaturas.
-2. Resumo de ano, quilometragem, câmbio e combustível.
-3. Atendimento e financiamento em linhas expansíveis.
-4. Informações adicionais e ferramentas da edição; cada conteúdo aparece
+2. Outros anúncios navegáveis sem fechar o veículo atual.
+3. Resumo de ano, quilometragem, câmbio e combustível.
+4. Proposta e financiamento em linhas expansíveis.
+5. Informações adicionais e ferramentas da edição; cada conteúdo aparece
    imediatamente abaixo do botão correspondente.
-5. Rodapé com preço e um único WhatsApp: **Tenho interesse**.
+6. Rodapé com preço e acesso à proposta no site.
 
 As seções adicionais começam fechadas. Abrir atendimento, financiamento ou
 ferramenta fecha a seção anteriormente aberta. A expansão leva ao conteúdo;
@@ -19,8 +20,13 @@ fechar ou clicar novamente devolve foco e rolagem à linha correspondente,
 respeitando movimento reduzido. Trocar de seção não deve devolver o usuário
 indevidamente à seção anterior.
 
-Galeria ampliada, opcionais, ficha e laudo são públicos. O chat é automático e
-funciona no anúncio. Financiamento solicita login no mesmo contexto. O
+As imagens cadastradas aparecem na galeria principal, sem uma segunda galeria.
+O anúncio não exibe o laudo informado pela loja. As propostas criam uma conversa
+no painel em **Contatos e propostas**, sem login para o visitante. No GitHub
+Pages, a conversa é uma demonstração em `localStorage`: site e painel precisam
+estar na mesma origem e no mesmo navegador; não há entrega entre aparelhos.
+No modo conectado, o chat permanece indisponível até existir uma API de mensagens.
+Financiamento também pode ser simulado sem login. O
 comparador Enterprise pode abrir o anúncio com a simulação solicitada.
 Financiamento e TCO preservam valores ao recolher; fechar 360° interrompe sua
 animação. Cada galeria usa as imagens cadastradas para o veículo escolhido.
@@ -29,7 +35,7 @@ Financiamento tem três bancos/taxas ilustrativos, entrada, prazo e resumo;
 detalhamento de custos começa recolhido. Taxa manual fica no simulador
 independente e no painel. Não há aprovação ou contratação bancária.
 
-Enterprise acrescenta 360°, TCO, dossiê e interesse em condição de preço nas
+Enterprise acrescenta 360°, TCO e interesse em condição de preço nas
 linhas de ferramentas. O interesse em preço não cria outro WhatsApp no rodapé
 nem dispara notificações. O giro exige sequência própria. Nos modelos 1 e 2,
 `features.vehicle360` começa desativado.
@@ -48,15 +54,15 @@ quantidade disponível foram retirados das iniciais.
 foto ilustrativa e dados da loja. Contatos ficam em um bloco, com rodapé
 compacto nessa página. Sem faixa vazia adicional ou divisórias entre seções.
 A composição varia por modelo. A antiga rota `visitas` leva à página
-institucional; visitas são combinadas com a equipe no WhatsApp, sem agendamento
-pelo site.
+institucional. As opções de visita e test drive no anúncio registram solicitações
+na agenda demonstrativa.
 
 ## Medidas de desempenho e navegação
 
 - Galeria inicial com altura contida e miniaturas compactas; fotos distantes
   da faixa visível carregam ao se aproximarem dela.
 - Imagem principal prioritária; decodificação assíncrona das imagens.
-- Chat, galeria ampliada e ferramentas carregados sob demanda.
+- Chat e ferramentas carregados sob demanda.
 - Simulador fechado não monta inicialmente seus controles; preserva estado
   depois da primeira abertura.
 - Vídeo da inicial suspende atualizações com diálogos abertos e respeita
@@ -71,14 +77,14 @@ meta de tempo de carregamento ou fluidez medida em todos os dispositivos.
 
 Em computador e celular, para cada modelo:
 
-1. Abrir veículos diferentes e conferir capa, miniaturas, setas e galeria ampliada.
+1. Abrir veículos diferentes e conferir capa, miniaturas e setas da galeria principal.
 2. Trocar entre ficha, chat e simulador; conferir uma seção aberta por vez e
    retorno ao botão correto ao fechar.
-3. Entrar/cadastrar pelo simulador, alternar banco, entrada e prazo; recolher
+3. Simular sem login, alternar condição, entrada e prazo; recolher
    e reabrir para conferir a conservação dos valores e do veículo.
-4. Conversar no chat e registrar preferência. Conferir que o encaminhamento
-   externo depende de uma ação explícita.
-5. No Enterprise, repetir com 360°, TCO, dossiê, condição de preço e comparador.
+4. Enviar proposta no anúncio e responder em **Contatos e propostas** no painel
+   aberto no mesmo navegador; voltar ao anúncio e conferir a resposta.
+5. No Enterprise, repetir com 360°, TCO, condição de preço e comparador.
 6. Conferir a página institucional e a ausência de contatos duplicados.
 
 Testes de estrutura e execução cobrem fluxos específicos. Alinhamento,

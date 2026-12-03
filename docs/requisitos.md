@@ -48,11 +48,11 @@ Os módulos essenciais (início, estoque, contatos, equipe, configurações e co
 | --- | --- | --- | --- |
 | SP-01 | Página inicial com apresentação da loja e até 6 veículos publicados e não vendidos, priorizando destaques | 1 | Veículos vendidos ou não publicados não aparecem |
 | SP-02 | Estoque com busca por texto, filtros e ordenação por preço, ano, quilometragem e destaque | 1 | Filtros combinam entre si e o resultado bate com o cadastro |
-| SP-03 | **Página própria por veículo**, com endereço (URL) único, galeria, ficha, opcionais e laudo informado pela loja | 1 | Link abre direto o anúncio e pode ser compartilhado |
+| SP-03 | **Página própria por veículo**, com endereço (URL) único, galeria, ficha, opcionais e acesso a outros anúncios | 1 | Link abre direto o anúncio e pode ser compartilhado. Na demonstração atual, o anúncio abre em janela sobre a vitrine |
 | SP-04 | Dados para buscadores: título e descrição por página, mapa do site e dados estruturados do veículo | 1 | Validados por ferramenta de teste do Google antes da entrega |
-| SP-05 | Botão "Tenho interesse" que abre o WhatsApp da loja com mensagem pronta, por ação do visitante | 1 | Número e mensagem corretos, por veículo |
+| SP-05 | Botão "Enviar proposta" no anúncio e nos cartões | 1 | Abre a conversa vinculada ao veículo sem exigir login |
 | SP-06 | Formulário de contato que registra um lead no painel | 1 | Lead aparece no painel com origem e veículo |
-| SP-07 | Atendimento automático no anúncio, com respostas programadas a partir do cadastro do veículo | 1 | Respostas não afirmam dado que não está cadastrado |
+| SP-07 | Conversa entre visitante e loja para propostas | 1 | Visitante envia e equipe responde pelo painel. Na demonstração estática, funciona somente no mesmo navegador; comunicação entre dispositivos depende de implementação no servidor |
 | SP-08 | Sobre Nós e Contato: história, endereço, horários, mapa e canais | 1 | Dados vêm da configuração da loja |
 | SP-09 | Cadastro e login de cliente, com recuperação de senha por e-mail | 1 | Cliente recebe o e-mail e redefine a senha. Link vale uma vez |
 | SP-10 | Simulador de financiamento no anúncio (Tabela Price), com entrada, prazo e taxa **configurável pela loja** | 1 | Resultado igual ao cálculo de referência. Aviso de que é estimativa, sem aprovação de crédito |
@@ -64,7 +64,7 @@ Os módulos essenciais (início, estoque, contatos, equipe, configurações e co
 | SP-16 | Comparador de 2 a 3 veículos, público | 3 | Resumo de menor preço, menor quilometragem e ano mais recente |
 | SP-17 | Visualizador 360° por veículo, a partir da sequência enviada pela loja | 3 | Indisponível quando não há sequência válida |
 | SP-18 | Calculadora de custo total (TCO) com premissas ajustáveis | 3 | Premissas identificadas como estimativas |
-| SP-19 | Dossiê do veículo com os dados cadastrados pela loja | 3 | Campos ausentes são indicados. Não certifica procedência |
+| SP-19 | Removido do escopo atual | — | Dossiê individual não é exibido no anúncio |
 | SP-20 | Pedido de aviso por condição de preço | 3 | Registra contato e valor desejado. Não monitora preço sozinho |
 | SP-21 | Consultor virtual em tela própria | 3 | Sugestões a partir do estoque. Usa IA se o módulo estiver ativo |
 
@@ -76,7 +76,7 @@ Os módulos essenciais (início, estoque, contatos, equipe, configurações e co
 | --- | --- | --- | --- | --- |
 | PN-01 | Início e indicadores | 1 | P G A | Estoque, vendas recentes, veículos parados, novos contatos e pendências, calculados dos dados reais |
 | PN-02 | Estoque | 1 | P G A | Cadastro, edição, situação, publicação, informações comerciais, fotos, capa e ordem. Exclusão só para P e G |
-| PN-03 | Contatos e WhatsApp | 1 | P G A | Lista, filtros, situação, temperatura, observações e histórico |
+| PN-03 | Contatos e propostas | 1 | P G A | Lista, filtros, situação, temperatura, observações, histórico e conversa das propostas |
 | PN-04 | Simulador de financiamento | 1 | P G A | Simulação durante o atendimento, com taxa manual |
 | PN-05 | Contratos e termos | 1 | P G A | Compra e venda, recibo de sinal e termo de vistoria, com prévia, impressão e histórico |
 | PN-06 | Clientes vinculados a contratos | 1 | P G A | Na demonstração, a emissão cadastra ou reutiliza o cliente; não há tela independente de cadastro. A API de clientes continua existente no servidor |

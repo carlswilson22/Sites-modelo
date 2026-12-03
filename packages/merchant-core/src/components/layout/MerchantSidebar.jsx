@@ -16,7 +16,7 @@ export function MerchantSidebar({ activeTab, onSelectTab, isOpen, onClose }) {
     { title: 'Operação diária', items: [
       { id: 'dashboard', label: 'Início & Indicadores', icon: LayoutDashboard },
       { id: 'inventory', label: 'Estoque de Veículos', icon: Car },
-      { id: 'leads', label: 'Contatos & WhatsApp', icon: MessageSquare },
+      { id: 'leads', label: 'Contatos e propostas', icon: MessageSquare },
       { id: 'agenda', label: 'Agenda e próximas ações', icon: CalendarDays },
       { id: 'contracts', label: 'Contratos & Termos', icon: FileSignature },
       { id: 'consignments', label: 'Consignação', icon: Handshake },

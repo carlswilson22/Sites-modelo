@@ -21,17 +21,3 @@ export function VehicleTechnicalSheet({ vehicle }) {
     ...vehicle.fichaTecnica };
   return <VehicleAdFacts items={Object.entries(fields).filter(([, value]) => value != null && value !== '').map(([key, value]) => [key.replace(/([A-Z])/g, ' $1').replace(/^./, letter => letter.toUpperCase()), value])} />;
 }
-
-export function VehicleInspectionDetails({ vehicle, onOpenDossier }) {
-  const report = vehicle.laudoCautelar || {};
-  return <div className="space-y-3">
-    <p className="text-sm text-slate-300">Status: <strong className="text-white">{report.status || 'Não informado'}</strong></p>
-    <p className="text-xs text-slate-400">Informações fornecidas pela loja. Confirme a documentação com a equipe.</p>
-    <VehicleAdFacts items={[
-      ['Código do laudo', report.codigoLaudo], ['Responsável', report.perito],
-      ['Estrutura e chassi', report.estrutura], ['Pintura', report.pintura],
-      ['Mecânica', report.mecanica], ['Histórico de sinistro e leilão', report.sinistroLeilao],
-    ].filter(([, value]) => value != null && value !== '')} />
-    {onOpenDossier && <button type="button" onClick={() => onOpenDossier(vehicle)} className="min-h-11 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-sm font-semibold text-emerald-300 hover:bg-emerald-500/20">Abrir dossiê do veículo</button>}
-  </div>;
-}

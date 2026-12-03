@@ -1,15 +1,12 @@
-import { WhatsAppIcon } from '../../../../../packages/merchant-core/src/components/common/WhatsAppIcon.jsx';
 import { VehicleCardFacts } from '../../../../../packages/merchant-core/src/components/common/VehicleCardFacts';
 import { VehicleCardYearMileage } from '../../../../../packages/merchant-core/src/components/common/VehicleCardYearMileage';
 import { VehicleImage } from '../../../../../packages/merchant-core/src/components/common/VehicleImage.jsx';
 ﻿import React from 'react';
 import { ArrowRight, Heart } from 'lucide-react';
 import { formatCurrency, formatKm } from '../../utils/formatters';
-import { buildVehicleWhatsappLink } from '../../utils/whatsapp';
 
 export function VehicleCard({ vehicle, onSelect, layout = 'grid', index, isFavorite = false, onToggleFavorite }) {
   const editorial = layout === 'editorial';
-  const whatsappUrl = buildVehicleWhatsappLink(vehicle);
 
   return (
     <div data-vehicle-id={vehicle.id} className={`group overflow-hidden ${editorial ? 'rounded-sm bg-[#0c0d14] grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]' : 'rounded-3xl bg-[#0c0d14]/90 border border-white/10 hover:border-amber-500/40 transition-all duration-300 flex flex-col shadow-xl'}`}>
@@ -65,15 +62,12 @@ export function VehicleCard({ vehicle, onSelect, layout = 'grid', index, isFavor
               <ArrowRight className="w-3.5 h-3.5 text-amber-400" />
             </button>
 
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+            <button type="button"
+              onClick={() => onSelect(vehicle, { proposal: true })}
               className="px-3.5 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black text-xs font-bold transition-all shadow-md shadow-amber-500/20 flex items-center justify-center gap-1.5"
             >
-              <WhatsAppIcon className="w-5 h-5 shrink-0" />
-              <span>Tenho interesse</span>
-            </a>
+              <span>Enviar proposta</span>
+            </button>
           </div>
         </div>
       </div>

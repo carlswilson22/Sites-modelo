@@ -1,6 +1,6 @@
 # Acessos de demonstração
 
-Atualizado em **17/11/2026**, referência `3f3961d`. Guia de apresentação e
+Atualizado em **03/12/2026**. Guia de apresentação e
 conferência interna; as credenciais abaixo não fazem parte do futuro contrato
 nem devem ser usadas em produção. Veja a [base técnica](base-para-contratacao.md).
 
@@ -8,9 +8,10 @@ Os três modelos começam como **visitante**, sem uma conta conectada e sem
 favoritos ou veículos pré-selecionados para comparação. Navegação, catálogo,
 anúncios, informações da loja, atendimento e WhatsApp ficam públicos.
 
-Nos anúncios, as fotos principais continuam no início. Os botões de galeria
-expandida, laudo, ficha e ferramentas disponíveis em cada edição ficam em linhas
-verticais no final, depois do atendimento e do financiamento. Cada conteúdo abre
+Nos anúncios, todas as fotos cadastradas ficam na galeria principal. Outros
+veículos podem ser selecionados sem fechar a janela. Ficha, opcionais e as
+ferramentas disponíveis ficam em linhas verticais no final, depois da proposta e
+do financiamento. Cada conteúdo abre
 imediatamente abaixo da própria linha. Os conteúdos adicionais começam
 fechados: clicar abre, clicar novamente fecha, e escolher outra ferramenta
 recolhe a anterior, inclusive ao trocar entre atendimento, financiamento e
@@ -19,18 +20,15 @@ ferramentas. Abrir uma ferramenta rola o anúncio até o conteúdo; usar
 devolve o foco ao botão correspondente. A rolagem respeita a preferência de
 movimento reduzido. A TCO preserva os valores ao recolher; fechar o giro 360°
 interrompe a animação. TCO e 360° continuam exclusivos do Enterprise na
-configuração inicial, e a galeria expandida carrega suas fotos sob demanda.
+configuração inicial.
 
-Cada anúncio mantém um único botão de WhatsApp no rodapé, **Tenho interesse**.
-Abrir o chat, solicitar uma visita na conversa ou usar o simulador não cria
-outros botões de WhatsApp dentro do anúncio. Os cards de veículos usam o mesmo
-texto. O atendimento e o simulador continuam disponíveis nas seções do anúncio.
+O rodapé e os cartões oferecem **Enviar proposta**. No anúncio, a pessoa informa
+um nome e escreve a mensagem; a equipe responde em **Contatos e propostas** no
+painel. Esta demonstração usa armazenamento local, compartilhado somente pelo
+mesmo navegador e origem. O modo conectado ainda não tem API de mensagens.
 
-A ação pública de WhatsApp usa **Tenho interesse** também nos formulários de
-contato e troca, no simulador, no atendimento e na condição de preço. Em
-**Sobre Nós e Contato**, o número aparece para consulta e o formulário concentra
-o envio da mensagem. A seleção de destaques do AutoElite encaminha o contato
-geral para essa página, mantendo um contato específico por veículo.
+Outros recursos, como avaliação de troca e condição de preço, mantêm seus
+fluxos próprios. Em **Sobre Nós e Contato**, o número aparece para consulta.
 
 ## Cliente
 

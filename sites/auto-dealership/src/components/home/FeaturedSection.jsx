@@ -1,16 +1,12 @@
-import { WhatsAppIcon } from '../../../../../packages/merchant-core/src/components/common/WhatsAppIcon.jsx';
 import { VehicleImage } from '../../../../../packages/merchant-core/src/components/common/VehicleImage.jsx';
 import React from 'react';
-import { Sparkles, ShieldCheck, CheckCircle2, ArrowRight, Gauge, Cog, Fuel } from 'lucide-react';
+import { Sparkles, ArrowRight } from 'lucide-react';
 import { Button } from '../ui/Button';
-import { InspectionBadge } from '../vehicles/InspectionBadge';
 import { formatCurrency, formatKm } from '../../utils/formatters';
-import { buildVehicleWhatsappLink } from '../../utils/whatsapp';
 
 export function FeaturedSection({ vehicle, onSelect }) {
   if (!vehicle) return null;
 
-  const whatsappUrl = buildVehicleWhatsappLink(vehicle);
 
   return (
     <section id="destaques" className="py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
@@ -26,7 +22,6 @@ export function FeaturedSection({ vehicle, onSelect }) {
                 <Sparkles className="w-3.5 h-3.5" />
                 Destaque
               </span>
-              <InspectionBadge text="Laudo informado pela loja" compact={true} />
             </div>
 
             <div className="relative aspect-[16/10] rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 shadow-xl group cursor-pointer" onClick={() => onSelect(vehicle)}>
@@ -53,17 +48,6 @@ export function FeaturedSection({ vehicle, onSelect }) {
               <p className="text-slate-400 text-sm mt-0.5">{vehicle.versao}</p>
             </div>
 
-            {/* Checklist de Laudo Rápido */}
-            <div className="p-4 rounded-2xl bg-emerald-950/40 border border-emerald-500/30 space-y-2.5">
-              <div className="flex items-center gap-2 text-emerald-300 text-xs font-bold">
-                <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                <span>Laudo Cautelar Digital: {vehicle.laudoCautelar?.status}</span>
-              </div>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                {vehicle.laudoCautelar?.estrutura}. {vehicle.laudoCautelar?.mecanica}.
-              </p>
-            </div>
-
             {/* Preço e Parcelas */}
             <div className="pt-2">
               <span className="text-xs text-slate-400 uppercase tracking-wider block">Preço Especial</span>
@@ -82,15 +66,12 @@ export function FeaturedSection({ vehicle, onSelect }) {
             {/* CTAs */}
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
               <Button
-                variant="whatsapp"
+                variant="primary"
                 size="md"
-                icon={WhatsAppIcon}
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                onClick={() => onSelect(vehicle, { proposal: true })}
                 className="flex-1"
               >
-                Tenho interesse
+                Enviar proposta
               </Button>
               <Button
                 variant="outline"
@@ -99,7 +80,7 @@ export function FeaturedSection({ vehicle, onSelect }) {
                 onClick={() => onSelect(vehicle)}
                 className="flex-1"
               >
-                Ver Laudo Completo
+                Visualizar anúncio
               </Button>
             </div>
           </div>

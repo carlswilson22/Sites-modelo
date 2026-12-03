@@ -1,11 +1,9 @@
-import { WhatsAppIcon } from '../../../../../packages/merchant-core/src/components/common/WhatsAppIcon.jsx';
 import { VehicleCardFacts } from '../../../../../packages/merchant-core/src/components/common/VehicleCardFacts';
 import { VehicleCardYearMileage } from '../../../../../packages/merchant-core/src/components/common/VehicleCardYearMileage';
 import { VehicleImage } from '../../../../../packages/merchant-core/src/components/common/VehicleImage.jsx';
 ﻿import React from 'react';
 import { Heart, Scale, ArrowRight } from 'lucide-react';
 import { formatCurrency, formatKm } from '../../utils/formatters';
-import { buildVehicleWhatsappLink } from '../../utils/whatsapp';
 
 export function VehicleCard({ 
   vehicle, 
@@ -15,7 +13,6 @@ export function VehicleCard({
   isComparing, 
   onToggleCompare
 }) {
-  const whatsappUrl = buildVehicleWhatsappLink(vehicle);
 
   return (
     <div data-vehicle-id={vehicle.id} className="group rounded-3xl bg-[#090d16] border border-slate-800 hover:border-cyan-500/40 transition-all duration-300 flex flex-col overflow-hidden shadow-lg hover:shadow-2xl hover:shadow-cyan-950/20 relative">
@@ -84,15 +81,12 @@ export function VehicleCard({
               <ArrowRight className="w-3.5 h-3.5 text-cyan-400" />
             </button>
 
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+            <button type="button"
+              onClick={() => onSelect(vehicle, { proposal: true })}
               className="px-3 py-2.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-emerald-400 text-black text-xs font-bold transition-all shadow-md shadow-emerald-500/20 flex items-center justify-center gap-1.5"
             >
-              <WhatsAppIcon className="w-5 h-5 shrink-0" />
-              <span>Tenho interesse</span>
-            </a>
+              <span>Enviar proposta</span>
+            </button>
           </div>
         </div>
       </div>

@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { storeSync } from '../src/services/storeSync.js';
+import { getProposal, sendProposalMessage, replyToProposal } from '../src/services/proposalChat.js';
+
+test('propostas mantêm veículo e loja, registram respostas e reaproveitam a conversa', async () => {
+  const values = new Map();
+  const events = new EventTarget();
+  globalThis.localStorage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)), removeItem: key => values.delete(key) };
+  globalThis.window = { localStorage, addEventListener: events.addEventListener.bind(events), removeEventListener: events.removeEventListener.bind(events), dispatchEvent: events.dispatchEvent.bind(events) };
+  globalThis.CustomEvent = class extends Event { constructor(type, options) { super(type); this.detail = options.detail; } };
+  const vehicle = { id: 123, nome: 'Carro de teste' };
+  const updates = [];
+  const unsubscribe = storeSync.subscribe('autoelite', event => updates.push(event));
+  await assert.rejects(sendProposalMessage('autoelite', { vehicle, name: 'X', text: 'Olá' }), /nome/);
+  await assert.rejects(sendProposalMessage('autoelite', { vehicle, name: 'Cliente', text: ' ' }), /mensagem/);
+  const id = await sendProposalMessage('autoelite', { vehicle, name: 'Cliente', text: 'Oferta inicial' });
+  assert.equal(getProposal('autoelite', vehicle.id).id, id);
+  assert.equal(getProposal('drivenow', vehicle.id), null);
+  assert.equal(getProposal('autoelite', 124), null);
+  await replyToProposal('autoelite', id, 'Podemos conversar.');
+  assert.equal(getProposal('autoelite', vehicle.id).status, 'em_atendimento');
+  await sendProposalMessage('autoelite', { vehicle, text: 'Combinado.' });
+  const lead = getProposal('autoelite', vehicle.id);
+  assert.equal(lead.status, 'novo');
+  assert.equal(lead.vehicle_title, vehicle.nome);
+  assert.deepEqual(lead.messages.map(message => [message.sender, message.text]), [['cliente', 'Oferta inicial'], ['loja', 'Podemos conversar.'], ['cliente', 'Combinado.']]);
+  assert.equal(storeSync.getLeads('autoelite').filter(item => item.source === 'proposta_site').length, 1);
+  assert(updates.length >= 3);
+  await assert.rejects(replyToProposal('drivenow', id, 'Não deve enviar'), /não está mais disponível/);
+  const saved = values.get('store_leads_autoelite');
+  const originalSet = localStorage.setItem;
+  localStorage.setItem = (key, value) => { if (key === 'store_leads_autoelite') throw new Error('armazenamento indisponível'); originalSet(key, value); };
+  await assert.rejects(sendProposalMessage('autoelite', { vehicle: { id: 456, nome: 'Outro' }, name: 'Cliente', text: 'Teste' }), /salvar/);
+  assert.equal(values.get('store_leads_autoelite'), saved);
+  assert.equal(localStorage.getItem('store_proposal_autoelite_456'), null);
+  unsubscribe();
+});

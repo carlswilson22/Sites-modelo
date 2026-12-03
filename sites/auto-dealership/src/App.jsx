@@ -30,6 +30,8 @@ function StoreApp() {
   const { authorizeNavigation } = useStoreAccess();
   const [currentPage, setCurrentPage] = useStorePage();
   const [selectedVehicleForModal, setSelectedVehicleForModal] = useState(null);
+  const [initialProposal, setInitialProposal] = useState(false);
+  const openVehicle = (vehicle, options) => { setInitialProposal(Boolean(options?.proposal)); setSelectedVehicleForModal(vehicle); };
   const [searchFilter, setSearchFilter] = useState({ term: '', category: 'todos' });
   const [vehicles, setVehicles] = useState(() => storeSync.getVehicles('autoelite', vehiclesData));
 
@@ -79,7 +81,7 @@ function StoreApp() {
           <HomePage
             vehicles={publishedVehicles}
             onNavigate={navigateTo}
-            onSelectVehicle={(v) => setSelectedVehicleForModal(v)}
+            onSelectVehicle={openVehicle}
           />
         )}
 
@@ -88,7 +90,7 @@ function StoreApp() {
             vehicles={publishedVehicles}
             searchFilter={searchFilter}
             onClearFilter={() => setSearchFilter({ term: '', category: 'todos' })}
-            onSelectVehicle={(v) => setSelectedVehicleForModal(v)}
+            onSelectVehicle={openVehicle}
           />
         )}
 
@@ -96,7 +98,7 @@ function StoreApp() {
           <FeaturedPage
             vehicles={publishedVehicles}
             onNavigate={navigateTo}
-            onSelectVehicle={(v) => setSelectedVehicleForModal(v)}
+            onSelectVehicle={openVehicle}
           />
         )}
 
@@ -104,16 +106,20 @@ function StoreApp() {
         {currentPage === 'sobre-contato' && (
           <AboutContactPage />
         )}
-        {currentPage === 'concierge' && <React.Suspense fallback={<p role="status" className="p-6 text-slate-300">Carregando atendimento…</p>}><StoreConciergePage dealership={dealershipInfo} storeKey="autoelite" vehicles={publishedVehicles} onSelectVehicle={setSelectedVehicleForModal} onNavigate={navigateTo} title="Atendimento no site" /></React.Suspense>}
+        {currentPage === 'concierge' && <React.Suspense fallback={<p role="status" className="p-6 text-slate-300">Carregando atendimento…</p>}><StoreConciergePage dealership={dealershipInfo} storeKey="autoelite" vehicles={publishedVehicles} onSelectVehicle={openVehicle} onNavigate={navigateTo} title="Atendimento no site" /></React.Suspense>}
       </main>
 
       {/* Rodapé com Links entre Páginas */}
       <Footer compact={currentPage === 'sobre-contato'} />
 
-      {/* Modal Global de Detalhes & Galeria Expandida */}
+      {/* Modal global de detalhes */}
       <PublicModalTransition open={Boolean(selectedVehicleForModal)}>{selectedVehicleForModal && (
         <VehicleDetailModal
+          key={selectedVehicleForModal.id}
           vehicle={selectedVehicleForModal}
+          vehicles={publishedVehicles}
+          onSelectVehicle={openVehicle}
+          initialProposal={initialProposal}
           onClose={() => setSelectedVehicleForModal(null)}
         />
       )}</PublicModalTransition>

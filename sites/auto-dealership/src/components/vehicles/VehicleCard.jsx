@@ -1,4 +1,3 @@
-import { WhatsAppIcon } from '../../../../../packages/merchant-core/src/components/common/WhatsAppIcon.jsx';
 import { vehicleCardFacts } from '../../../../../packages/merchant-core/src/utils/storeExperience';
 import { VehicleImage } from '../../../../../packages/merchant-core/src/components/common/VehicleImage.jsx';
 import React, { useEffect, useState } from 'react';
@@ -6,13 +5,11 @@ import { Eye, Sparkles } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { formatCurrency, formatKm } from '../../utils/formatters';
-import { buildVehicleWhatsappLink } from '../../utils/whatsapp';
 
 export function VehicleCard({ vehicle, onSelect }) {
   const [imgSrc, setImgSrc] = useState(vehicle.imagemPrincipal);
   useEffect(() => setImgSrc(vehicle.imagemPrincipal), [vehicle.imagemPrincipal]);
 
-  const whatsappUrl = buildVehicleWhatsappLink(vehicle);
 
   return (
     <div data-vehicle-id={vehicle.id} className="group rounded-2xl bg-slate-900/70 border border-slate-800/80 hover:border-blue-500/40 transition-all duration-300 hover:shadow-2xl hover:shadow-blue-950/20 flex flex-col overflow-hidden backdrop-blur-md">
@@ -98,16 +95,12 @@ export function VehicleCard({ vehicle, onSelect }) {
               Visualizar anúncio
             </Button>
             <Button
-              variant="whatsapp"
+              variant="primary"
               size="sm"
-              icon={WhatsAppIcon}
-              iconClassName="w-5 h-5 shrink-0"
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+              onClick={() => onSelect(vehicle, { proposal: true })}
               className="min-w-[8rem] flex-1 !rounded-full !py-2.5"
             >
-              Tenho interesse
+              Enviar proposta
             </Button>
           </div>
         </div>

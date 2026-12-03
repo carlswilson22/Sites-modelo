@@ -35,6 +35,8 @@ function StoreApp() {
   const { authorizeNavigation } = useStoreAccess();
   const [currentPage, setCurrentPage] = useStorePage();
   const [selectedVehicleForModal, setSelectedVehicleForModal] = useState(null);
+  const [initialProposal, setInitialProposal] = useState(false);
+  const openVehicle = (vehicle, options) => { setInitialProposal(Boolean(options?.proposal)); setSelectedVehicleForModal(vehicle); };
   const [financingPreselectedVehicle, setFinancingPreselectedVehicle] = useState(null);
   const [vehicles, setVehicles] = useState(() => storeSync.getVehicles('drivenow', vehiclesData));
   const publishedVehicles = React.useMemo(() => selectPublicVehicles(vehicles), [vehicles]);
@@ -81,7 +83,7 @@ function StoreApp() {
           <HomePage
             vehicles={publishedVehicles}
             onNavigate={navigateTo}
-            onSelectVehicle={(v) => setSelectedVehicleForModal(v)}
+            onSelectVehicle={openVehicle}
             isFavorite={isFavorite}
             onToggleFavorite={toggleFavorite}
           />
@@ -90,7 +92,7 @@ function StoreApp() {
         {currentPage === 'estoque' && (
           <InventoryPage
             vehicles={publishedVehicles}
-            onSelectVehicle={(v) => setSelectedVehicleForModal(v)}
+            onSelectVehicle={openVehicle}
             isFavorite={isFavorite}
             onToggleFavorite={toggleFavorite}
             onNavigate={navigateTo}
@@ -102,7 +104,7 @@ function StoreApp() {
           <FeaturedPage
             vehicles={publishedVehicles}
             onNavigate={navigateTo}
-            onSelectVehicle={(v) => setSelectedVehicleForModal(v)}
+            onSelectVehicle={openVehicle}
             isFavorite={isFavorite}
             onToggleFavorite={toggleFavorite}
           />
@@ -125,7 +127,7 @@ function StoreApp() {
           <FavoritesPage
             favoriteVehicles={favoriteVehicles}
             onNavigate={navigateTo}
-            onSelectVehicle={(v) => setSelectedVehicleForModal(v)}
+            onSelectVehicle={openVehicle}
             isFavorite={isFavorite}
             onToggleFavorite={toggleFavorite}
           />
@@ -135,7 +137,7 @@ function StoreApp() {
         {currentPage === 'sobre-contato' && (
           <AboutContactPage />
         )}
-        {currentPage === 'concierge' && <React.Suspense fallback={<p role="status" className="p-6 text-slate-300">Carregando atendimento…</p>}><StoreConciergePage dealership={dealershipInfo} storeKey="drivenow" vehicles={publishedVehicles} onSelectVehicle={setSelectedVehicleForModal} onNavigate={navigateTo} title="Concierge VIP" /></React.Suspense>}
+        {currentPage === 'concierge' && <React.Suspense fallback={<p role="status" className="p-6 text-slate-300">Carregando atendimento…</p>}><StoreConciergePage dealership={dealershipInfo} storeKey="drivenow" vehicles={publishedVehicles} onSelectVehicle={openVehicle} onNavigate={navigateTo} title="Concierge VIP" /></React.Suspense>}
       </main>
 
       {/* Rodapé com Links entre Páginas */}
@@ -144,7 +146,11 @@ function StoreApp() {
       {/* Modal Global de Detalhes & Experiência 360° */}
       <PublicModalTransition open={Boolean(selectedVehicleForModal)}>{selectedVehicleForModal && (
         <VehicleDetailModal
+          key={selectedVehicleForModal.id}
           vehicle={selectedVehicleForModal}
+          vehicles={publishedVehicles}
+          onSelectVehicle={openVehicle}
+          initialProposal={initialProposal}
           onClose={() => setSelectedVehicleForModal(null)}
         />
       )}</PublicModalTransition>

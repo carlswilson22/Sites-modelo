@@ -1,6 +1,6 @@
 # Matriz de modelos e permissões
 
-Atualizada em **21/11/2026**. Descreve a configuração
+Atualizada em **03/12/2026**. Descreve a configuração
 demonstrada; a seleção contratual será feita na [base técnica](base-para-contratacao.md).
 
 ## Site público
@@ -8,8 +8,8 @@ demonstrada; a seleção contratual será feita na [base técnica](base-para-con
 | Recurso | AutoElite (1) | DriveNow (2) | Enterprise (3) | Condição atual |
 | --- | --- | --- | --- | --- |
 | Vídeo, inicial, estoque, destaques e Sobre Nós e Contato | Sim | Sim | Sim | Conteúdo ilustrativo, apresentação própria |
-| Anúncio, galeria, ficha e laudo cadastrado | Sim | Sim | Sim | Sem validação oficial externa |
-| Atendimento automático no anúncio e WhatsApp | Sim | Sim | Sim | Respostas locais; funcionário no WhatsApp |
+| Anúncio, galeria principal, ficha e navegação entre veículos | Sim | Sim | Sim | Fotos cadastradas no anúncio |
+| Proposta e conversa com a loja | Sim | Sim | Sim | Demonstração somente no mesmo navegador; sem API de mensagens |
 | Cadastro e login de cliente | Sim | Sim | Sim | Conta local neste navegador |
 | Financiamento no anúncio com três condições ilustrativas | Sim | Sim | Sim | Sem login; sem consulta/aprovação bancária |
 | Solicitação de visita ou test drive | Sim | Sim | Sim | Pedido local na demonstração; sujeito à confirmação da loja |
@@ -17,7 +17,7 @@ demonstrada; a seleção contratual será feita na [base técnica](base-para-con
 | Favoritos | Não | Sim | Sim | Exige login; conta/loja local |
 | Comparação de dois a três veículos | Não | Não | Sim | Pública, sem login |
 | Visualizador 360° padrão | Não | Não | Sim | Exige sequência própria por veículo |
-| TCO, dossiê e interesse em condição de preço | Não | Não | Sim | Estimativas/cadastro, sem notificações automáticas |
+| TCO e interesse em condição de preço | Não | Não | Sim | Estimativas/cadastro, sem notificações automáticas |
 | Consultor virtual em tela própria | Não | Não | Sim | Respostas programadas, sem IA externa |
 
 É possível configurar 360° em outras lojas, como personalização a definir;
@@ -32,7 +32,7 @@ acesso à rota no frontend, desde que a edição inclua o módulo.
 | --- | --- | --- | --- | --- | --- |
 | `dashboard` — Início e indicadores | Sim | Sim | Sim | T/G/P | Dados locais |
 | `inventory` — Estoque | Sim | Sim | Sim | T/G/P | Cadastro, edição, publicação e mídia locais |
-| `leads` — Contatos e WhatsApp | Sim | Sim | Sim | T/G/P | Situações, observações e histórico |
+| `leads` — Contatos e propostas | Sim | Sim | Sim | T/G/P | Situações, observações, histórico e conversa local |
 | `agenda` — Agenda e próximas ações | Sim | Sim | Sim | T/G/P | Lembretes, pedidos e acompanhamento de contatos |
 | `financing` — Financiamento | Sim | Sim | Sim | T/G/P | Estimativa com taxa manual |
 | `contracts` — Contratos e termos | Sim | Sim | Sim | T/G/P | Minutas básicas, histórico e impressão |
