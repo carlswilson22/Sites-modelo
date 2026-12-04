@@ -30,7 +30,6 @@
 [data-merchant-panel] :is(.text-amber-200, .text-amber-200\/90, .text-amber-300, .text-amber-400, .text-amber-400\/90):not([data-story-template], [data-story-template] *) { color: #854408; }
 [data-merchant-panel] :is(.text-rose-200, .text-rose-300, .text-rose-400, .text-red-200\/90, .text-red-300, .text-red-400):not([data-story-template], [data-story-template] *) { color: #ad2542; }
 [data-merchant-panel] :is(.text-pink-200, .text-pink-300):not([data-story-template], [data-story-template] *) { color: #a52c69; }
-[data-merchant-panel] [data-panel-photo-caption].text-white, [data-merchant-panel] [data-panel-photo-caption] .text-slate-300 { color: #fff; }
 [data-merchant-panel] [data-inventory-status].text-white { color: #fff; }
 
 /* Botões preenchidos conservam contraste; a arte do Story permanece fiel à exportação. */

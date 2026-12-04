@@ -35,7 +35,7 @@ export const modelsList = [
     features: [
       'Busca, filtros e favoritos',
       'Comparação e financiamento no anúncio',
-      'Envio de fotos para avaliação',
+      'Análise de fotos pelo lojista',
       'Cadastro rápido por placa no painel',
       'CRM de clientes, funil de vendas e ferramentas financeiras'
     ]
@@ -55,7 +55,7 @@ export const modelsList = [
     features: [
       'Showroom com apresentação editorial',
       'Comparação e financiamento no anúncio',
-      'Envio de fotos para avaliação',
+      'Análise de fotos pelo lojista',
       'Cadastro rápido por placa no painel',
       'Gestão avançada e demonstração do chat OLX'
     ]

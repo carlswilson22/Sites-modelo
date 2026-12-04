@@ -285,7 +285,7 @@ export function VehicleForm({ selectedVehicle, vehicles, tier, error, onClose, o
                     <option value="">Selecione o tipo de estoque</option>
                     <option value="proprio">Próprio da Loja</option>
                     <option value="consignado">Consignado de Terceiro</option>
-                    <option value="parceiro">Parceiro / Repasse</option>
+                    <option value="parceiro">Veículo de parceiro</option>
                   </select>
                 </div>
 

@@ -37,7 +37,7 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
   const { hasRole } = useAuth();
   const [vehicles, setVehicles] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [filterStatus, setFilterStatus] = useState('todos'); // todos, proprio, consignado, vendido, oculto
+  const [filterStatus, setFilterStatus] = useState('todos');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isPhotosModalOpen, setIsPhotosModalOpen] = useState(false);
   const [selectedVehicle, setSelectedVehicle] = useState(null);
@@ -96,8 +96,9 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
 
       if (!matchSearch) return false;
 
-      if (filterStatus === 'proprio') return v.ownership_type === 'proprio' && v.status === 'disponivel';
+      if (filterStatus === 'proprio') return v.ownership_type === 'proprio';
       if (filterStatus === 'consignado') return v.ownership_type === 'consignado';
+      if (filterStatus === 'parceiro') return v.ownership_type === 'parceiro';
       if (filterStatus === 'vendido') return v.status === 'vendido';
       if (filterStatus === 'oculto') return v.is_published === 0;
 
@@ -253,6 +254,7 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
             { id: 'todos', label: 'Todos' },
             { id: 'proprio', label: 'Próprios' },
             { id: 'consignado', label: 'Consignados' },
+            { id: 'parceiro', label: 'Parceiros' },
             { id: 'vendido', label: 'Vendidos' },
             { id: 'oculto', label: 'Ocultos' }
           ].map(f => (
@@ -307,6 +309,10 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
                       {car.status === 'vendido' ? 'Vendido' : car.status === 'reservado' ? 'Reservado' : car.status === 'disponivel' ? 'Disponível' : 'Não informado'}
                     </span>
 
+                    <span data-inventory-ownership className="text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider bg-white text-slate-900 shadow-sm">
+                      {car.ownership_type === 'proprio' ? 'Próprio' : car.ownership_type === 'consignado' ? 'Consignado' : car.ownership_type === 'parceiro' ? 'Parceiro' : 'Tipo não informado'}
+                    </span>
+
                     {/* Alerta de Dias em Estoque (> 60 dias) */}
                     <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-md flex items-center gap-1 ${
                       isStale
@@ -334,12 +340,6 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
                     {car.is_published ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
                   </button>
 
-                  <div data-panel-photo-caption className="absolute bottom-3 left-3 right-3 flex items-baseline justify-between text-white">
-                    <span className="text-lg font-black tracking-tight">
-                      R$ {car.price?.toLocaleString('pt-BR')}
-                    </span>
-                    <span className="text-xs text-slate-300 font-medium">{car.km?.toLocaleString('pt-BR')} km</span>
-                  </div>
                 </div>
 
                 {/* Conteúdo do Card */}
@@ -347,6 +347,10 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
                   <div>
                     <h3 className="font-bold text-white text-base leading-snug">{car.title}</h3>
                     <p className="text-xs text-slate-400">{car.version} • {car.year}</p>
+                  </div>
+                  <div data-inventory-price-mileage className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="text-lg font-black tracking-tight text-white">R$ {car.price?.toLocaleString('pt-BR')}</span>
+                    <span className="text-xs text-slate-300 font-medium">{car.km?.toLocaleString('pt-BR')} km</span>
                   </div>
 
                   {/* Etiquetas de Destaque (E5) */}

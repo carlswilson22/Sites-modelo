@@ -52,7 +52,7 @@ Vitrine panorâmica em tons cinza azulados, com veículos de valor médio, filtr
 - O precificador usa marca, modelo, ano, referência informada, custos de preparação e margem, sem consulta FIPE atualizada.
 - O financeiro registra gastos por veículo; as métricas contam eventos deste navegador, sem consolidar visitantes ou dispositivos.
 
-Nos modelos Expert e Premium, o cliente pode anexar até quatro fotos na avaliação de troca. A equipe pode revisar as fotos e registrar observações no contato ou no cadastro. A ferramenta local verifica dimensões e iluminação; não detecta avarias por IA. No site estático, o envio e o painel devem estar no mesmo navegador.
+Nos modelos Expert e Premium, a equipe anexa fotos no cadastro ou na galeria do veículo e pode verificar dimensões e iluminação e registrar observações. A verificação é local, não detecta avarias por IA e os dados da demonstração ficam no navegador.
 
 ## Modelo 3 — Enterprise Premium
 

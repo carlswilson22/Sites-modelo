@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict';
 import { marketAnalysisDetails } from '../src/utils/marketAnalysisDetails.js';
 import { calculateMarketPricing } from '../src/utils/marketPricing.js';
-import { validateTradePhotos } from '../src/utils/tradePhotos.js';
 
 test('detalha preços, ajustes e lance máximo com comissão e despesas', () => {
   const base = calculateMarketPricing({ fipePrice: 100000, manualCompetitors: [{ price: 110000 }, { price: 130000 }], regionalLiquidity: 'baixa', hasAuctionRecord: true, auctionDiscountPercent: 20, preparationCost: 2500, desiredMarginPercent: 12 });
@@ -19,13 +18,4 @@ test('sem concorrentes não inventa faixa e detecta custos acima do teto', () =>
   assert.equal(report.median, null); assert.equal(report.min, null); assert.equal(report.weightedBase, 100000);
   assert.equal(report.maxBid, 0); assert.equal(report.exceedsBudget, true);
   assert.throws(() => marketAnalysisDetails(base, { auctionCommission: 101 }), /comissão/);
-});
-
-test('fotos de troca aceitam apenas imagens de tamanho e quantidade válidos', () => {
-  const photo = 'data:image/jpeg;base64,YWJj';
-  assert.deepEqual(validateTradePhotos([photo]), [photo]);
-  assert.deepEqual(validateTradePhotos(undefined), []);
-  assert.throws(() => validateTradePhotos(Array(5).fill(photo)), /fotos/i);
-  assert.throws(() => validateTradePhotos(['data:text/html;base64,YWJj']), /fotos/i);
-  assert.throws(() => validateTradePhotos([`data:image/jpeg;base64,${'a'.repeat(2800001)}`]), /fotos/i);
 });

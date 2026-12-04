@@ -620,18 +620,7 @@ for (const [model, scenario] of scenarios) {
       for (const [name, value] of Object.entries({ nome: 'Cliente Troca', telefone: '(61) 99999-4321', marca: 'Fiat', modelo: 'Argo' })) {
         await changeField(tradeForm.querySelector(`[name="${name}"]`), value);
       }
-      const tradePhotoInput = tradeForm.querySelector('section[aria-label="Fotos para avaliação"] input[type="file"]');
-      assert(tradePhotoInput, 'Avaliação de troca sem envio de fotos');
-      const oldTradeImage = window.Image;
-      const oldTradeContext = window.HTMLCanvasElement.prototype.getContext;
-      const oldTradeToData = window.HTMLCanvasElement.prototype.toDataURL;
-      window.Image = class { width = 1000; height = 500; set src(value) { this.value = value; window.setTimeout(() => this.onload(), 0); } };
-      window.HTMLCanvasElement.prototype.getContext = function () { return { fillRect() {}, drawImage: image => { this.photoSource = image.value; } }; };
-      window.HTMLCanvasElement.prototype.toDataURL = function () { return this.photoSource; };
-      Object.defineProperty(tradePhotoInput, 'files', { configurable: true, value: [new window.File(['foto'], 'foto.jpg', { type: 'image/jpeg' })] });
-      tradePhotoInput.dispatchEvent(new window.Event('change', { bubbles: true }));
-      await wait(() => tradeForm.querySelector('section[aria-label="Fotos para avaliação"] img'));
-      window.Image = oldTradeImage; window.HTMLCanvasElement.prototype.getContext = oldTradeContext; window.HTMLCanvasElement.prototype.toDataURL = oldTradeToData;
+      assert(!tradeForm.querySelector('input[type="file"]'), 'Visitante não deve anexar fotos para o scanner');
       tradeForm.querySelector('input[name="consent"]').click();
       const previousLeads = window.localStorage.getItem(`store_leads_${storeKey}`);
       window.localStorage.setItem(`store_leads_${storeKey}`, '{invalid');
@@ -643,7 +632,7 @@ for (const [model, scenario] of scenarios) {
       openedWindows.length = 0;
       tradeForm.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
       await wait(() => tradeForm.textContent.includes('Solicitação registrada'));
-      assert(JSON.parse(window.localStorage.getItem(`store_leads_${storeKey}`)).some(lead => lead.name === 'Cliente Troca' && lead.source === 'avaliacao_troca' && lead.trade_photos?.length === 1), 'Avaliação não registrou contato e foto no painel');
+      assert(JSON.parse(window.localStorage.getItem(`store_leads_${storeKey}`)).some(lead => lead.name === 'Cliente Troca' && lead.source === 'avaliacao_troca'), 'Avaliação não registrou contato no painel');
       assert(tradeForm.querySelector('a[href*="wa.me"]'), 'Avaliação sem alternativa quando o WhatsApp é bloqueado');
       assert.equal(openedWindows.length, 1, 'Avaliação não abriu uma única conversa');
       openedWindows.length = 0;
@@ -898,24 +887,6 @@ for (const [model, scenario] of scenarios) {
       document.querySelector('button[aria-label="Fechar emissão de documento"]').click();
       button('Contatos e propostas').click();
       await wait(() => document.querySelector('main h1')?.textContent.includes('Contatos'));
-      if (model !== 'auto-dealership') {
-        const tradeLead = [...document.querySelectorAll('main details')].find(item => item.textContent.includes('Fotos recebidas (1)'));
-        assert(tradeLead, 'Fotos recebidas não aparecem no painel');
-        tradeLead.querySelector('summary').click();
-        const inspection = tradeLead.querySelector('[data-photo-inspection]');
-        assert(inspection && inspection.textContent.includes('IA não está conectada'), 'Avaliação de fotos deve explicar o limite atual da análise');
-        const oldInspectionImage = window.Image;
-        const oldInspectionContext = window.HTMLCanvasElement.prototype.getContext;
-        window.Image = class { width = 1000; height = 500; set src(value) { window.setTimeout(() => this.onload(), 0); } };
-        window.HTMLCanvasElement.prototype.getContext = () => ({ drawImage() {}, getImageData: () => ({ data: new Uint8ClampedArray(64 * 64 * 4).fill(128) }) });
-        [...inspection.querySelectorAll('button')].find(item => item.textContent === 'Verificar fotos').click();
-        await wait(() => inspection.textContent.includes('1000 × 500 px')).catch(error => { throw new Error('Resultado da verificação: ' + inspection.textContent, { cause: error }); });
-        window.Image = oldInspectionImage; window.HTMLCanvasElement.prototype.getContext = oldInspectionContext;
-        await changeField(inspection.querySelector('textarea'), 'Porta precisa de revisão');
-        [...inspection.querySelectorAll('button')].find(item => item.textContent === 'Salvar avaliação').click();
-        await wait(() => JSON.parse(window.localStorage.getItem('store_leads_' + storeKey)).some(lead => lead.name === 'Cliente Troca' && lead.trade_photo_review === 'Porta precisa de revisão'));
-      }
-
       const panelMenuToggle = document.querySelector('button[aria-label="Abrir menu de navegação"]');
       assert.equal(panelMenuToggle.getAttribute('aria-expanded'), 'false');
       panelMenuToggle.click();
@@ -1008,7 +979,17 @@ for (const [model, scenario] of scenarios) {
       await wait(() => photoSection.querySelectorAll('img').length === 2);
       const formInspection = createForm.querySelector('[data-photo-inspection]');
       assert.equal(Boolean(formInspection), model !== 'auto-dealership', 'Verificação de fotos deve estar apenas no Expert e Premium');
-      if (formInspection) await changeField(formInspection.querySelector('textarea'), 'Revisar a pintura');
+      if (formInspection) {
+        assert(formInspection.textContent.includes('IA não está conectada'), 'Avaliação deve explicar o limite atual da análise');
+        const oldInspectionImage = window.Image;
+        const oldInspectionContext = window.HTMLCanvasElement.prototype.getContext;
+        window.Image = class { width = 1000; height = 500; set src(value) { window.setTimeout(() => this.onload(), 0); } };
+        window.HTMLCanvasElement.prototype.getContext = () => ({ drawImage() {}, getImageData: () => ({ data: new Uint8ClampedArray(64 * 64 * 4).fill(128) }) });
+        [...formInspection.querySelectorAll('button')].find(item => item.textContent === 'Verificar fotos').click();
+        await wait(() => formInspection.textContent.includes('1000 × 500 px'));
+        window.Image = oldInspectionImage; window.HTMLCanvasElement.prototype.getContext = oldInspectionContext;
+        await changeField(formInspection.querySelector('textarea'), 'Revisar a pintura');
+      }
       createForm.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
       createForm.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
       await wait(() => !button('Salvar Veículo'));
@@ -1021,6 +1002,9 @@ for (const [model, scenario] of scenarios) {
       assert.equal(createdCard.querySelector('img').getAttribute('src'), secondPhoto, 'Capa não apareceu no estoque');
       assert(createdCard.textContent.includes('Fotos (2)'), 'Galeria do painel mostra contagem incorreta');
       assert.equal(createdCard.querySelector('[data-inventory-status]').textContent.trim(), 'Disponível');
+      assert.equal(createdCard.querySelector('[data-inventory-ownership]').textContent.trim(), 'Próprio');
+      assert(createdCard.querySelector('[data-inventory-ownership]').parentElement.parentElement.querySelector('img'), 'Tipo de estoque deve aparecer na foto');
+      assert(createdCard.querySelector('[data-inventory-price-mileage]')?.textContent.includes('km'), 'Preço e quilometragem devem aparecer nas informações do veículo');
       createdCard.querySelector('button[title="Editar Veículo"]').click();
       await wait(() => button('Salvar Veículo'));
       assert.equal(button('Salvar Veículo').form.querySelector('input[placeholder="Ex: Chevrolet Tracker"]').value, 'Veículo de teste do cadastro');
@@ -1038,6 +1022,21 @@ for (const [model, scenario] of scenarios) {
       await wait(() => !button('Salvar Veículo'));
       assert.equal(JSON.parse(window.localStorage.getItem(`store_vehicles_${storeKey}`)).find(car => car.id === created[0].id)?.title, 'Veículo editado', 'Edição não foi salva');
       assert.equal(document.querySelector(`[data-inventory-vehicle-id="${created[0].id}"] [data-inventory-status]`).textContent.trim(), 'Reservado');
+      button('Próprios').click();
+      await wait(() => document.querySelector(`[data-inventory-vehicle-id="${created[0].id}"]`));
+      button('Todos').click();
+      await wait(() => document.querySelector(`[data-inventory-vehicle-id="${initialAdId}"]`));
+      document.querySelector(`[data-inventory-vehicle-id="${created[0].id}"] button[title="Editar Veículo"]`).click();
+      await wait(() => button('Salvar Veículo'));
+      await changeField(button('Salvar Veículo').form.elements.namedItem('ownership_type'), 'parceiro');
+      button('Salvar Veículo').form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+      await wait(() => !button('Salvar Veículo'));
+      assert.equal(document.querySelector(`[data-inventory-vehicle-id="${created[0].id}"] [data-inventory-ownership]`).textContent.trim(), 'Parceiro');
+      button('Parceiros').click();
+      await wait(() => document.querySelector(`[data-inventory-vehicle-id="${created[0].id}"]`));
+      assert([...document.querySelectorAll('[data-inventory-ownership]')].every(item => item.textContent.trim() === 'Parceiro'), 'Filtro de parceiros inclui veículos de outro tipo');
+      button('Todos').click();
+      await wait(() => document.querySelector(`[data-inventory-vehicle-id="${initialAdId}"]`));
       const inventoryCard = document.querySelector(`[data-inventory-vehicle-id="${initialAdId}"]`);
       const visibility = inventoryCard.querySelector('button[aria-label="Ocultar veículo da vitrine"]');
       assert(visibility, 'Controle de visibilidade não está identificado');

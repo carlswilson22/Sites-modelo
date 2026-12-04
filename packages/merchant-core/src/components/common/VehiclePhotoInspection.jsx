@@ -21,19 +21,18 @@ function inspectPhoto(source) {
   });
 }
 
-export function VehiclePhotoInspection({ photos = [], note = '', onNoteChange, onSaveNote, storageLabel = 'salva junto ao cadastro' }) {
+export function VehiclePhotoInspection({ photos = [], note = '', onNoteChange, storageLabel = 'salva junto ao cadastro' }) {
   const [results, setResults] = useState([]);
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState('');
   const session = useRef(0);
   const previousPhotos = useRef(photos);
   useEffect(() => {
     if (previousPhotos.current.length === photos.length && photos.every((photo, index) => photo === previousPhotos.current[index])) return;
-    previousPhotos.current = [...photos]; session.current += 1; setResults([]); setFeedback(''); setBusy(false);
+    previousPhotos.current = [...photos]; session.current += 1; setResults([]); setBusy(false);
   }, [photos]);
   useEffect(() => () => { session.current += 1; }, []);
   const analyze = async () => {
-    const current = ++session.current; setBusy(true); setFeedback('');
+    const current = ++session.current; setBusy(true);
     const output = [];
     for (const photo of photos) {
       try { output.push(await inspectPhoto(photo)); }
@@ -42,11 +41,6 @@ export function VehiclePhotoInspection({ photos = [], note = '', onNoteChange, o
     }
     setResults(output); setBusy(false);
   };
-  const save = async () => {
-    setFeedback('');
-    try { await onSaveNote(note); setFeedback('Avaliação salva.'); }
-    catch (failure) { setFeedback(failure.message || 'Não foi possível salvar a avaliação.'); }
-  };
   if (!photos.length) return null;
   return <section data-photo-inspection className="mt-3 space-y-3 rounded-xl border border-slate-300 bg-white p-4 text-slate-900">
     <h3 className="text-sm font-bold">Análise das fotos</h3>
@@ -54,7 +48,5 @@ export function VehiclePhotoInspection({ photos = [], note = '', onNoteChange, o
     <button type="button" onClick={analyze} disabled={busy} className="min-h-11 rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Analisando…' : 'Verificar fotos'}</button>
     <div className="grid gap-3 sm:grid-cols-2">{photos.map((photo, index) => <div key={`${index}-${photo.slice(-20)}`} className="min-w-0 rounded-lg border border-slate-200 p-2"><img src={photo} alt={`Foto ${index + 1} para inspeção`} className="h-32 w-full rounded-lg object-contain bg-slate-100" />{results[index] && <p className="mt-2 text-xs text-slate-700">{results[index].error || `${results[index].width} × ${results[index].height} px · ${results[index].lighting}`}</p>}</div>)}</div>
     {onNoteChange && <label className="block text-sm font-semibold">Observações da avaliação<textarea value={note} onChange={event => onNoteChange(event.target.value)} maxLength={2000} rows={3} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-900" /><span className="block text-xs font-normal text-slate-600">Avaliação {storageLabel}.</span></label>}
-    {onSaveNote && <button type="button" onClick={save} className="min-h-11 rounded-lg border border-blue-700 px-4 text-sm font-semibold text-blue-700">Salvar avaliação</button>}
-    {feedback && <p role="status" className="text-sm text-slate-700">{feedback}</p>}
   </section>;
 }
