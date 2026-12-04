@@ -2,7 +2,7 @@ import React from 'react';
 import { Search, Scale, MessageCircle } from 'lucide-react';
 
 const steps = [
-  { title: 'Explore os veículos', Icon: Search, text: 'Use a busca e os filtros. No anúncio, consulte fotos, informações e a visualização 360° quando disponível.' },
+  { title: 'Explore os veículos', Icon: Search, text: 'Use a busca e os filtros. No anúncio, consulte fotos e informações do veículo.' },
   { title: 'Organize suas escolhas', Icon: Scale, text: 'Salve favoritos, compare veículos e consulte estimativas de parcelas e custo total.' },
   { title: 'Converse com a loja', Icon: MessageCircle, text: 'Comece pelo atendimento do anúncio. Para negociar ou combinar uma visita, continue com a equipe pelo WhatsApp.' },
 ];

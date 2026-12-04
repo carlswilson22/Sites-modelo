@@ -52,12 +52,6 @@ const canDelete = user?.role !== 'atendente';
           help="Até 20 fotos. Elas são reduzidas automaticamente antes de subir. A foto de capa aparece na lista do site." />
       </div>
 
-      {modules.includes('viewer360') && (
-        <div style="margin-top:1rem">
-          <PhotoManager vehicleId={v.id} items={v.frames360 || []} kind="frame360" max={72} title="Visualizador 360°"
-            help="Envie a sequência do carro girando, na ordem, do mesmo ponto. O site mostra o 360° com 8 quadros ou mais (o ideal é de 24 a 72)." />
-        </div>
-      )}
 
       <div style="margin-top:1rem"><VehicleForm vehicle={v} modules={modules} /></div>
 

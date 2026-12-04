@@ -16,12 +16,8 @@ demonstrada; a seleção contratual será feita na [base técnica](base-para-con
 | Serviços, financiamento independente e formulário de troca | Não | Sim | Sim | Referências manuais e registro de interesse |
 | Favoritos | Não | Sim | Sim | Exige login; conta/loja local |
 | Comparação de dois a três veículos | Não | Não | Sim | Pública, sem login |
-| Visualizador 360° padrão | Não | Não | Sim | Exige sequência própria por veículo |
 | TCO e interesse em condição de preço | Não | Não | Sim | Estimativas/cadastro, sem notificações automáticas |
 | Consultor virtual em tela própria | Não | Não | Sim | Respostas programadas, sem IA externa |
-
-É possível configurar 360° em outras lojas, como personalização a definir;
-não está incluído no padrão dos modelos 1 e 2.
 
 ## Módulos do painel
 

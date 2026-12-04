@@ -1,5 +1,5 @@
 /**
- * Site da loja, recursos do Premium: 360°, dossiê, TCO, comparador, alerta de preço e consultor virtual.
+ * Site da loja, recursos do Premium: dossiê, TCO, comparador, alerta de preço e consultor virtual.
  * Sobe uma instalação Premium (tier 3) e uma Expert (tier 2) para conferir o que muda entre elas.
  */
 import test, { before, after } from 'node:test';
@@ -55,13 +55,11 @@ const cookieOf = (res, name) => (res.headers.getSetCookie().find(l => l.startsWi
 const flashOf = res => decodeURIComponent(cookieOf(res, 'flash').slice(6));
 const car = async (env, title) => (await (await fetch(`${env.API}/api/vehicles`)).json()).find(v => v.title === title);
 
-test('Anúncio Premium: 360°, dossiê informado pela loja e custo de manutenção', async () => {
+test('Anúncio Premium: dossiê informado pela loja e custo de manutenção', async () => {
   const sedan = await car(premium, 'Sedan Urbano Confort');
   const { res, text } = await page(premium, `/veiculo/${sedan.slug}`);
   assert.strictEqual(res.status, 200);
-  assert.match(text, /Veja o carro em 360°/);
-  assert.match(text, /data-v360/);
-  assert.match(text, /Girar o veículo/);
+  assert.doesNotMatch(text, /Veja o carro em 360°|data-v360|Girar o veículo/);
   assert.match(text, /Dossiê do veículo/);
   assert.match(text, /Sem registro informado/, 'leilão informado como falso');
   assert.match(text, /03\/2026/);

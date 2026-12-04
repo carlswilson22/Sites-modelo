@@ -1,8 +1,7 @@
 export const dealershipInfo = {
-  features: { vehicle360: true },
   nome: "Enterprise Veículos",
   modelo: "Enterprise",
-  slogan: "A suíte mais completa: comparador, favoritos, 360° e dossiê do veículo",
+  slogan: "A suíte mais completa: comparador, favoritos e dossiê do veículo",
   cnpj: "38.991.024/0001-55",
   telefone: "(61) 3361-8800",
   whatsapp: "5561999999999",

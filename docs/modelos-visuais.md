@@ -41,7 +41,7 @@ expansíveis junto ao formulário. Login segue a paleta e as linhas de interface
   e suspensão das atualizações quando um diálogo está aberto.
 - Anúncio compacto com resumo, seções verticais expansíveis e preço/interesse
   no rodapé, preservando a identidade de cada modelo.
-- Atendimento e financiamento dentro do anúncio; 360° padrão só no Enterprise.
+- Atendimento e financiamento dentro do anúncio.
 - Institucional sem divisórias ou faixas vazias; contatos em um lugar, rodapé
   compacto e fotos ilustrativas com créditos.
 - Login único para cliente/equipe, identificado pelas credenciais. Cadastro

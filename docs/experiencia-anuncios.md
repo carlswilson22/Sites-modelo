@@ -28,17 +28,15 @@ estar na mesma origem e no mesmo navegador; não há entrega entre aparelhos.
 No modo conectado, o chat permanece indisponível até existir uma API de mensagens.
 Financiamento também pode ser simulado sem login. O
 comparador Enterprise pode abrir o anúncio com a simulação solicitada.
-Financiamento e TCO preservam valores ao recolher; fechar 360° interrompe sua
-animação. Cada galeria usa as imagens cadastradas para o veículo escolhido.
+Financiamento e TCO preservam valores ao recolher. Cada galeria usa as imagens cadastradas para o veículo escolhido.
 
 Financiamento tem três bancos/taxas ilustrativos, entrada, prazo e resumo;
 detalhamento de custos começa recolhido. Taxa manual fica no simulador
 independente e no painel. Não há aprovação ou contratação bancária.
 
-Enterprise acrescenta 360°, TCO e interesse em condição de preço nas
+Enterprise acrescenta TCO e interesse em condição de preço nas
 linhas de ferramentas. O interesse em preço não cria outro WhatsApp no rodapé
-nem dispara notificações. O giro exige sequência própria. Nos modelos 1 e 2,
-`features.vehicle360` começa desativado.
+nem dispara notificações.
 
 ## Catálogo e informações da loja
 
@@ -84,7 +82,7 @@ Em computador e celular, para cada modelo:
    e reabrir para conferir a conservação dos valores e do veículo.
 4. Enviar proposta no anúncio e responder em **Contatos e propostas** no painel
    aberto no mesmo navegador; voltar ao anúncio e conferir a resposta.
-5. No Enterprise, repetir com 360°, TCO, condição de preço e comparador.
+5. No Enterprise, repetir com TCO, condição de preço e comparador.
 6. Conferir a página institucional e a ausência de contatos duplicados.
 
 Testes de estrutura e execução cobrem fluxos específicos. Alinhamento,

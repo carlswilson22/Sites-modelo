@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getVehicleGallery, getVehicle360Images, validateVehicle360Images, galleryIndex } from '../src/utils/vehicleGallery.js';
+import { getVehicleGallery, galleryIndex } from '../src/utils/vehicleGallery.js';
 import { storeSync } from '../src/services/storeSync.js';
 
 test('galeria preserva capa, ordem e apenas fotos distintas válidas', () => {
@@ -24,16 +24,6 @@ test('galeria aceita dados do site, uma única foto e imagens enviadas pelo loji
 
 test('não confunde galeria com quadros 360 e não escolhe outro veículo como fallback', () => {
   assert.deepEqual(getVehicleGallery({ imagens360: ['/images/360.jpg'] }), []);
-  assert.deepEqual(getVehicle360Images({ id: 4 }), []);
-  assert.deepEqual(getVehicle360Images({ imagens360: ['', '/images/quadro1.jpg', '/images/quadro1.jpg'] }), ['/images/quadro1.jpg', '/images/quadro1.jpg']);
-});
-
-test('exige oito quadros diferentes ou permite remover toda a sequência', () => {
-  const frames = Array.from({ length: 8 }, (_, i) => `data:image/jpeg;base64,frame-${i}`);
-  assert.equal(validateVehicle360Images([]), '');
-  assert.equal(validateVehicle360Images(frames), '');
-  assert.match(validateVehicle360Images(frames.slice(0, 7)), /8 imagens diferentes/);
-  assert.match(validateVehicle360Images([...frames, frames[0]]), /8 imagens diferentes/);
 });
 
 test('quadros 360 cadastrados sobrevivem ao recarregamento sem alterar a galeria do anúncio', () => {
@@ -49,23 +39,23 @@ test('quadros 360 cadastrados sobrevivem ao recarregamento sem alterar a galeria
     const frames = Array.from({ length: 8 }, (_, i) => `data:image/jpeg;base64,frame-${i}`);
     storeSync.saveVehicle('test-360', { ...vehicle, imagens360: frames }, seed);
     const reloaded = storeSync.getVehicles('test-360', seed)[0];
-    assert.deepEqual(getVehicle360Images(reloaded), frames);
+    assert.deepEqual(reloaded.imagens360, frames);
     assert.deepEqual(getVehicleGallery(reloaded), ['/images/frente.jpg', '/images/traseira.jpg']);
     assert.equal(reloaded.imagemPrincipal, '/images/frente.jpg');
     const newGallery = ['/images/nova-capa.jpg', '/images/nova-lateral.jpg'];
     storeSync.saveVehicle('test-360', { ...reloaded, photos: newGallery, cover_photo: newGallery[0] }, seed);
     const afterGalleryEdit = storeSync.getVehicles('test-360', seed)[0];
-    assert.deepEqual(getVehicle360Images(afterGalleryEdit), frames);
+    assert.deepEqual(afterGalleryEdit.imagens360, frames);
     assert.deepEqual(getVehicleGallery(afterGalleryEdit), newGallery);
 
     const beforeFailure = memory.get('store_vehicles_test-360');
     storage.setItem = () => { throw new Error('Quota exceeded'); };
     assert.throws(() => storeSync.saveVehicle('test-360', { ...afterGalleryEdit, imagens360: [] }, seed), /Não foi possível salvar o estoque/);
     assert.equal(memory.get('store_vehicles_test-360'), beforeFailure);
-    assert.deepEqual(getVehicle360Images(storeSync.getVehicles('test-360', seed)[0]), frames);
+    assert.deepEqual(storeSync.getVehicles('test-360', seed)[0].imagens360, frames);
     storage.setItem = (key, value) => memory.set(key, value);
     storeSync.saveVehicle('test-360', { ...afterGalleryEdit, imagens360: [] }, seed);
-    assert.deepEqual(getVehicle360Images(storeSync.getVehicles('test-360', seed)[0]), []);
+    assert.deepEqual(storeSync.getVehicles('test-360', seed)[0].imagens360, []);
   } finally {
     for (const [key, value] of Object.entries(previous)) {
       if (value === undefined) delete globalThis[key]; else globalThis[key] = value;

@@ -1,5 +1,4 @@
 export const dealershipInfo = {
-  features: { vehicle360: false },
   nome: "DriveNow Multimarcas",
   modelo: "DriveNow",
   slogan: "Experiência Digital Avançada, Financiamento e Trade-In Online",

@@ -1,6 +1,5 @@
 import { isPublishedVehicle } from './vehicles.js';
 
-export const hasVehicle360 = dealership => dealership?.features?.vehicle360 === true;
 
 export function selectPublicVehicles(vehicles = [], random = Math.random) {
   const available = vehicles.filter(isPublishedVehicle);

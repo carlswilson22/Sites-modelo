@@ -324,6 +324,7 @@ for (const [model, scenario] of scenarios) {
       assert(mainGallery && tools && services, 'Anúncio sem galeria ou ferramentas');
       assert(services.compareDocumentPosition(tools) & window.Node.DOCUMENT_POSITION_FOLLOWING, 'Ferramentas não estão no final do anúncio');
       const controls = [...tools.querySelectorAll('[data-ad-tool]')];
+      assert(!vehicleAd.querySelector('[data-ad-tool="360"], [data-feature="vehicle-360"]'), 'Giro 360° ainda aparece no anúncio');
       const panelFor = control => document.getElementById(control.getAttribute('aria-controls'));
       const scroller = vehicleAd.querySelector('[data-vehicle-ad-scroll]');
       const toolsRow = tools.querySelector('[data-ad-tool-controls]');
@@ -359,7 +360,6 @@ for (const [model, scenario] of scenarios) {
         control.click();
         await wait(() => control.getAttribute('aria-expanded') === 'false' && panel.hidden);
         await wait(() => elementScrollCalls.at(-1)?.top === controlTop(control) && document.activeElement === control);
-        if (control.dataset.adTool === '360') assert.equal(panel.childElementCount, 0, 'Visualizador 360° continuou ativo após fechar');
         control.click();
         await wait(() => control.getAttribute('aria-expanded') === 'true' && !panel.hidden);
         await wait(() => elementScrollCalls.at(-1)?.top === 1088 && document.activeElement === panel.querySelector('[data-close-ad-tool]'));
@@ -1003,6 +1003,7 @@ for (const [model, scenario] of scenarios) {
       photoButton.click();
       await wait(() => document.querySelector('[data-photo-manager]'));
       assert.equal(document.querySelector('[data-photo-manager]').closest('[data-merchant-modal]')?.dataset.phase, 'open', 'Abertura do modal sem transição');
+      assert(!document.querySelector('[data-photo-manager]').textContent.includes('Giro 360'), 'Gerenciador ainda oferece o giro 360°');
       assert(document.querySelector('[data-photo-manager]').textContent.includes(`${initialAdPhotos} / 20`), 'Gerenciador e anúncio contam fotos diferentes');
       document.querySelector('button[aria-label="Fechar gerenciador de fotos"]').click();
       await wait(() => document.querySelector('[data-photo-manager]')?.closest('[data-merchant-modal]')?.dataset.phase === 'closing');

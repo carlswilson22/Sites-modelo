@@ -44,7 +44,7 @@ animação; cartões verticais em grade. Busca por texto e categoria (SUV, sedan
 hatch, picape e esportivo); ordenação por destaque, preço, ano ou quilometragem.
 Atendimento e financiamento no anúncio.
 
-Não inclui favoritos, comparação, 360°, TCO, dossiê ampliado, formulário de
+Não inclui favoritos, comparação, TCO, dossiê ampliado, formulário de
 troca ou página independente de financiamento na configuração padrão.
 
 ### Painel — sete entradas para o proprietário
@@ -83,7 +83,7 @@ Acrescenta à base:
   navegador. Coração no cabeçalho e nos cartões; atalho "Meus favoritos" no estoque.
 - Sobre Nós e Contato editorial, com história, valores, foto e contato.
 
-Não inclui comparador, TCO, dossiê ampliado ou 360° padrão.
+Não inclui comparador, TCO ou dossiê ampliado.
 
 ### Painel — dez módulos para o proprietário
 
@@ -120,8 +120,6 @@ Acrescenta:
   a lado e resumo de menor preço, menor quilometragem e ano mais recente.
   Cinco seções: preço/FIPE, uso, laudo, documentação e especificações.
   Considera empates/ausências; usa cadastro, sem consulta externa.
-- **360°:** sequência orbital própria por veículo. Não gera giro de uma foto;
-  indisponível quando não há sequência válida.
 - **TCO:** estimativas de combustível, seguro, IPVA e revisões; ajusta uso e
   combustível. Premissas ilustrativas, sem cotações reais de serviços/tributos.
 - **Interesse em condição de preço:** contato e valor desejado para negociação.

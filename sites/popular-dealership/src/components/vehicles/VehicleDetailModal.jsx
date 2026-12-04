@@ -5,17 +5,15 @@ import { OtherVehicleAds } from '../../../../../packages/merchant-core/src/compo
 import { VehicleThumbnails } from '../../../../../packages/merchant-core/src/components/common/VehicleThumbnails';
 import { VehicleGalleryControls } from '../../../../../packages/merchant-core/src/components/common/VehicleGalleryControls';
 import { VehicleAdServices } from '../../../../../packages/merchant-core/src/components/common/VehicleAdServices';
-import { hasVehicle360 } from '../../../../../packages/merchant-core/src/utils/storeExperience';
 import { dealershipInfo } from '../../data/dealershipInfo';
-import { getVehicleGallery, getVehicle360Images, galleryIndex, validateVehicle360Images } from '../../../../../packages/merchant-core/src/utils/vehicleGallery';
+import { getVehicleGallery, galleryIndex } from '../../../../../packages/merchant-core/src/utils/vehicleGallery';
 import { VehiclePhotoCredit } from '../../../../../packages/merchant-core/src/components/common/VehiclePhotoCredit';
 import { useDialog } from '../../../../../packages/merchant-core/src/components/common/useDialog';
 import { isTopDialog } from '../../../../../packages/merchant-core/src/utils/dialogActivity';
 import { VehicleImage } from '../../../../../packages/merchant-core/src/components/common/VehicleImage.jsx';
 import React, { useState, useEffect, useMemo } from 'react';
-import { X, MessageCircle, ClipboardList, CheckCircle2, RotateCw, Calculator, Bell, Heart } from 'lucide-react';
+import { X, MessageCircle, ClipboardList, CheckCircle2, Calculator, Bell, Heart } from 'lucide-react';
 import { Button } from '../ui/Button';
-import { Vehicle360Viewer } from './Vehicle360Viewer';
 import { TcoCalculatorCard } from './TcoCalculatorCard';
 import { formatCurrency, formatKm, calculateFipeDiff } from '../../utils/formatters';
 
@@ -30,7 +28,6 @@ export function VehicleDetailModal({
 }) {
   const dialogRef = useDialog(onClose);
   const images = useMemo(() => getVehicleGallery(vehicle), [vehicle]);
-  const orbitalImages = useMemo(() => hasVehicle360(dealershipInfo) ? getVehicle360Images(vehicle) : [], [vehicle]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [proposalRequest, setProposalRequest] = useState(0);
   const imageIndex = galleryIndex(currentIndex, images.length);
@@ -175,7 +172,7 @@ export function VehicleDetailModal({
               { id: 'ficha', label: 'Ficha Técnica Completa', icon: ClipboardList, content: <VehicleTechnicalSheet vehicle={vehicle} /> },
               { id: 'opcionais', label: 'Itens de Série & Opcionais', icon: CheckCircle2, content: <VehicleEquipmentList vehicle={vehicle} /> },
               { id: 'tco', label: 'Calculadora TCO', icon: Calculator, keepMounted: true, content: <TcoCalculatorCard vehicle={vehicle} /> },
-              ...(hasVehicle360(dealershipInfo) && orbitalImages.length >= 8 && !validateVehicle360Images(orbitalImages) ? [{ id: '360', label: 'Giro 360°', icon: RotateCw, feature: 'vehicle-360', content: <Vehicle360Viewer images={orbitalImages} autoRotate={true} /> }] : []),
+
             ]} />
           </VehicleAdSections>
         </div>

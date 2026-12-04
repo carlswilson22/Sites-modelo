@@ -188,7 +188,7 @@ test('Fotos: envia, define capa, reordena e exclui', async () => {
   assert.deepStrictEqual(photos.map(p => p.id), [second.id, first.id], 'ordem trocada');
 
   const page = (await get(`/estoque/${id}`, owner)).text;
-  assert.match(page, /Visualizador 360°/);
+  assert.doesNotMatch(page, /Visualizador 360°/);
   assert.match(page, /data-upload/);
   await post('/acoes/foto-acao', { vehicle_id: String(id), media_id: String(first.id), op: 'excluir' }, owner);
   assert.strictEqual((await apiJson('GET', `/api/vehicles/${id}`)).data.photos.length, 1);

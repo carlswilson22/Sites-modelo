@@ -143,7 +143,7 @@ function StoreApp() {
       {/* Rodapé com Links entre Páginas */}
       <Footer compact={currentPage === 'sobre-contato'} />
 
-      {/* Modal Global de Detalhes & Experiência 360° */}
+      {/* Modal Global de Detalhes */}
       <PublicModalTransition open={Boolean(selectedVehicleForModal)}>{selectedVehicleForModal && (
         <VehicleDetailModal
           key={selectedVehicleForModal.id}

@@ -29,7 +29,6 @@ Qualquer cliente, em qualquer pacote, pode contratar módulos avulsos. Cada mód
 | --- | --- | --- |
 | Descrição por IA | PN-19, IN-04 | Nenhum pacote (**sempre avulso**) |
 | Comparador de veículos | SP-16 | Premium |
-| Visualizador 360° | SP-17 | Premium |
 | Calculadora de custo total (TCO) | SP-18 | Premium |
 | Dossiê do veículo | SP-19 | Premium |
 | Favoritos | SP-15 | Expert e Premium |
@@ -62,7 +61,7 @@ Os módulos essenciais (início, estoque, contatos, equipe, configurações e co
 | SP-14 | Atendimento em tela própria (concierge) | 2 | Acessível do menu |
 | SP-15 | Favoritos (exige login) | 2 | Lista por conta, mantida entre dispositivos |
 | SP-16 | Comparador de 2 a 3 veículos, público | 3 | Resumo de menor preço, menor quilometragem e ano mais recente |
-| SP-17 | Visualizador 360° por veículo, a partir da sequência enviada pela loja | 3 | Indisponível quando não há sequência válida |
+| SP-17 | Removido do escopo atual | — | As fotos são apresentadas na galeria do anúncio |
 | SP-18 | Calculadora de custo total (TCO) com premissas ajustáveis | 3 | Premissas identificadas como estimativas |
 | SP-19 | Removido do escopo atual | — | Dossiê individual não é exibido no anúncio |
 | SP-20 | Pedido de aviso por condição de preço | 3 | Registra contato e valor desejado. Não monitora preço sozinho |
@@ -204,7 +203,7 @@ Procedimento de registro de falhas, prazo de correção e termo de aceite: **A d
 
 > **Atualização de 19/11/2026:** o produto passa a ser os próprios protótipos (`sites/auto-dealership`, `sites/luxury-dealership`, `sites/popular-dealership`), ligados ao servidor em modo real (`VITE_MERCHANT_DEMO=false`). Os apps Astro `sites/loja` e `sites/painel` ficam guardados, sem uso e sem novos investimentos. Onde este documento os trata como o front do produto, vale a nota acima.
 
-Referência: servidor da instalação (back-end). O site novo (`sites/loja`) está construído para os três pacotes: vitrine, anúncio com endereço próprio, simulador, contato, conta do cliente, favoritos, Serviços, Troca Fácil e, no Premium, comparador, 360°, TCO, dossiê, pedido de condição de preço e consultor virtual. O painel novo (`sites/painel`) cobre o essencial: login com troca obrigatória da senha provisória, início com indicadores e primeiros passos, estoque (cadastro, edição, fotos reduzidas no navegador, venda, exclusão e importação de planilha), contatos e atendimento, configurações da loja (dados, horários, serviços, identidade, simulador, comissão) e equipe. Faltam no painel os módulos por pacote: CRM, precificador FIPE, financeiro por veículo, métricas, consignação, contratos, DRE e comissões, mercado e leilão, funil, Stories e auditoria/LGPD.
+Referência: servidor da instalação (back-end). O site novo (`sites/loja`) está construído para os três pacotes: vitrine, anúncio com endereço próprio, simulador, contato, conta do cliente, favoritos, Serviços, Troca Fácil e, no Premium, comparador, TCO, dossiê, pedido de condição de preço e consultor virtual. O painel novo (`sites/painel`) cobre o essencial: login com troca obrigatória da senha provisória, início com indicadores e primeiros passos, estoque (cadastro, edição, fotos reduzidas no navegador, venda, exclusão e importação de planilha), contatos e atendimento, configurações da loja (dados, horários, serviços, identidade, simulador, comissão) e equipe. Faltam no painel os módulos por pacote: CRM, precificador FIPE, financeiro por veículo, métricas, consignação, contratos, DRE e comissões, mercado e leilão, funil, Stories e auditoria/LGPD.
 
 | Situação | Requisitos |
 | --- | --- |

@@ -82,7 +82,7 @@ Exemplo de configuração por cliente (tabela `store_settings`, editável no pai
 {
   "store": { "name": "...", "cnpj": "...", "whatsapp": "...", "hours": {} },
   "package": "basic",
-  "addons": ["compare", "viewer360", "tco", "ai"],
+  "addons": ["compare", "tco", "ai"],
   "quotas": { "ai_calls_month": 200, "plate_queries_month": 20 },
   "integrations": { "ai": "on", "email": "on", "instagram": "off" }
 }
@@ -106,7 +106,7 @@ O banco atual cobre cerca da metade do que o front usa. Acréscimos necessários
 | Necessidade | Novas estruturas |
 | --- | --- |
 | Veículo completo | Opcionais, destaque, preço original, tags, ficha técnica |
-| Mídia | Tabela de mídia (foto, capa, ordem, quadros 360°) com arquivo no servidor |
+| Mídia | Tabela de mídia (foto, capa e ordem; metadados antigos preservados) com arquivo no servidor |
 | Laudo e dossiê | Campos estruturados com a origem registrada (`informado_pela_loja`) |
 | Leads | Mensagem, responsável e histórico. Origens alinhadas com o front |
 | Clientes do site | Contas de cliente, favoritos, alerta de preço, avaliação de troca |
@@ -124,7 +124,6 @@ As rotas de funil, DRE, analytics e relatório bancário passam a calcular **som
 - Upload pela API, com validação de tipo e tamanho.
 - Geração automática de versões otimizadas (miniatura, tamanho médio e grande, em WebP).
 - Armazenamento no disco do VPS no início, atrás de uma interface `StorageAdapter`. Troca para Cloudflare R2 sem mexer no resto.
-- 360°: o cliente envia a sequência de fotos. Não é gerado de uma foto só.
 
 ## 5. Integrações
 
@@ -256,7 +255,7 @@ Assinatura eletrônica, pagamento on-line, aplicativo móvel, integração diret
 
 ## 12. Ordem de implementação proposta
 
-**Andamento (17/11/2026):** M1 e M2 concluídos no servidor, com 71 testes passando. Entregue: segurança base, migrações numeradas com backup automático, política central que nega por padrão, módulos por flag (a loja não consegue liberar módulos sozinha), configuração da loja, gestão da equipe, estoque completo com URL por veículo, upload de fotos e 360°, contas de clientes, favoritos, recuperação de senha, troca, métricas reais, franquia de consumo e comando de criação do proprietário. **Ainda não iniciados:** M0 (reorganizar em pacotes e OpenAPI), M3 (e-mail em homologação real), M4 (FIPE real e provedor de IA), M5 (site em Astro e painel) e M6 (provisionamento, backup externo, Torre de controle).
+**Andamento (17/11/2026):** M1 e M2 concluídos no servidor, com 71 testes passando. Entregue: segurança base, migrações numeradas com backup automático, política central que nega por padrão, módulos por flag (a loja não consegue liberar módulos sozinha), configuração da loja, gestão da equipe, estoque completo com URL por veículo, upload de fotos e armazenamento legado, contas de clientes, favoritos, recuperação de senha, troca, métricas reais, franquia de consumo e comando de criação do proprietário. **Ainda não iniciados:** M0 (reorganizar em pacotes e OpenAPI), M3 (e-mail em homologação real), M4 (FIPE real e provedor de IA), M5 (site em Astro e painel) e M6 (provisionamento, backup externo, Torre de controle).
 
 | Etapa | Entrega | Pronto quando |
 | --- | --- | --- |

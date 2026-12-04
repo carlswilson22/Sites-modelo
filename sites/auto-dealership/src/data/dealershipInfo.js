@@ -1,5 +1,4 @@
 export const dealershipInfo = {
-  features: { vehicle360: false },
   nome: "AutoElite Seminovos",
   modelo: "AutoElite",
   slogan: "Seminovos selecionados com galeria de fotos e atendimento personalizado",

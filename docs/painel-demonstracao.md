@@ -18,8 +18,7 @@ recolhe a anterior, inclusive ao trocar entre atendimento, financiamento e
 ferramentas. Abrir uma ferramenta rola o anúncio até o conteúdo; usar
 **Fechar** ou clicar novamente no botão retorna à linha correspondente e
 devolve o foco ao botão correspondente. A rolagem respeita a preferência de
-movimento reduzido. A TCO preserva os valores ao recolher; fechar o giro 360°
-interrompe a animação. TCO e 360° continuam exclusivos do Enterprise na
+movimento reduzido. A TCO preserva os valores ao recolher e continua exclusiva do Enterprise na
 configuração inicial.
 
 O rodapé e os cartões oferecem **Enviar proposta**. No anúncio, a pessoa informa

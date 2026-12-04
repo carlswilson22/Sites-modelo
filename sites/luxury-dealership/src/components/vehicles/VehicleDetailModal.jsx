@@ -5,24 +5,21 @@ import { OtherVehicleAds } from '../../../../../packages/merchant-core/src/compo
 import { VehicleThumbnails } from '../../../../../packages/merchant-core/src/components/common/VehicleThumbnails';
 import { VehicleGalleryControls } from '../../../../../packages/merchant-core/src/components/common/VehicleGalleryControls';
 import { VehicleAdServices } from '../../../../../packages/merchant-core/src/components/common/VehicleAdServices';
-import { hasVehicle360 } from '../../../../../packages/merchant-core/src/utils/storeExperience';
 import { dealershipInfo } from '../../data/dealershipInfo';
 import { VehiclePhotoCredit } from '../../../../../packages/merchant-core/src/components/common/VehiclePhotoCredit';
-import { getVehicleGallery, getVehicle360Images, galleryIndex } from '../../../../../packages/merchant-core/src/utils/vehicleGallery';
+import { getVehicleGallery, galleryIndex } from '../../../../../packages/merchant-core/src/utils/vehicleGallery';
 import { useDialog } from '../../../../../packages/merchant-core/src/components/common/useDialog';
 import { isTopDialog } from '../../../../../packages/merchant-core/src/utils/dialogActivity';
 import { VehicleImage } from '../../../../../packages/merchant-core/src/components/common/VehicleImage.jsx';
 import React, { useState, useEffect, useMemo } from 'react';
-import { X, MessageCircle, ClipboardList, CheckCircle2, RotateCw } from 'lucide-react';
+import { X, MessageCircle, ClipboardList, CheckCircle2 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
-import { Vehicle360Viewer } from './Vehicle360Viewer';
 import { formatCurrency, formatKm } from '../../utils/formatters';
 
 export function VehicleDetailModal({ vehicle, onClose, initialFinancing = false, vehicles = [], onSelectVehicle, initialProposal = false }) {
   const dialogRef = useDialog(onClose);
   const images = useMemo(() => getVehicleGallery(vehicle), [vehicle]);
-  const orbitalImages = useMemo(() => hasVehicle360(dealershipInfo) ? getVehicle360Images(vehicle) : [], [vehicle]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [proposalRequest, setProposalRequest] = useState(0);
   const imageIndex = galleryIndex(currentIndex, images.length);
@@ -140,7 +137,6 @@ export function VehicleDetailModal({ vehicle, onClose, initialFinancing = false,
               { id: 'ficha', label: 'Ficha Técnica Completa', icon: ClipboardList, content: <VehicleTechnicalSheet vehicle={vehicle} /> },
               { id: 'opcionais', label: 'Itens de Série & Opcionais', icon: CheckCircle2, content: <VehicleEquipmentList vehicle={vehicle} /> },
 
-              ...(hasVehicle360(dealershipInfo) ? [{ id: '360', label: 'Giro 360°', icon: RotateCw, feature: 'vehicle-360', content: orbitalImages.length ? <Vehicle360Viewer images={orbitalImages} autoRotate={true} /> : <p role="status" className="p-3 text-sm text-slate-300">Visualização 360° indisponível para este veículo. Consulte as fotos cadastradas na galeria.</p> }] : []),
             ]} />
 
           </VehicleAdSections>

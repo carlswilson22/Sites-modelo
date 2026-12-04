@@ -1,6 +1,6 @@
 /**
  * scripts/demo.mjs — sobe uma loja de demonstração completa no seu computador: API, site público e painel,
- * com dados fictícios, fotos de exemplo geradas aqui mesmo, um 360° que gira, contatos e uma conta de cliente.
+ * com dados fictícios, fotos de exemplo geradas aqui mesmo, contatos e uma conta de cliente.
  *
  * Uso:  npm run demo                      (pacote Premium, cor vermelha)
  *       npm run demo -- --tier 2          (1 = Basic, 2 = Expert, 3 = Premium)
@@ -62,7 +62,7 @@ function png(width, height, pixel) {
 }
 const hex = value => [1, 3, 5].map(i => parseInt(value.slice(i, i + 2), 16));
 const mix = (a, b, t) => a.map((v, i) => Math.round(v * (1 - t) + b[i] * t));
-/** Carro estilizado visto de lado; "angle" (0–1) estreita o carro para dar a ideia de giro nos quadros do 360°. */
+/** Carro estilizado visto de lado; "angle" (0–1) varia a proporção do carro nas fotos. */
 function carImage(body, sky, angle = 0) {
   const W = 800, H = 600, car = hex(body), top = hex(sky);
   const squash = 0.55 + 0.45 * Math.abs(Math.cos(angle * Math.PI * 2));
@@ -136,7 +136,6 @@ for (const v of vehicles.filter(item => item.status !== 'vendido')) {
 }
 if (TIER === 3) {
   const civic = vehicles.find(v => v.title === 'Honda Civic EXL');
-  for (let k = 0; k < 24; k += 1) await call('POST', `/api/vehicles/${civic.id}/media`, { kind: 'frame360', data: carImage('#aab4be', '#6f8aa8', k / 24).toString('base64') }, auth);
   await call('PUT', `/api/vehicles/${civic.id}`, { dossier: { leilao: false, sinistros: [], recallPendente: false, quilometragemAutentica: true, proprietarios: 1, dataUltimaRevisao: '03/2026', cidadeRegistro: 'Brasília/DF' } }, auth);
   await call('POST', `/api/vehicles/${civic.id}/costs`, { city_consumption: 11.5, road_consumption: 14, tank_capacity: 50, avg_maintenance: 1100, annual_insurance: 3200 }, auth);
 }
@@ -168,7 +167,7 @@ console.log(`
   Experimente:
     - No painel, mude o preço de um carro ou marque um como vendido: o site reflete na hora.
     - No site, envie um contato: ele aparece no painel em Contatos.
-    - Em Configurações, troque a cor principal e veja o site mudar.${TIER === 3 ? '\n    - No Honda Civic EXL do site: arraste o 360°, veja o dossiê e o custo de manutenção.' : ''}
+    - Em Configurações, troque a cor principal e veja o site mudar.${TIER === 3 ? '\n    - No Honda Civic EXL do site: veja o dossiê e o custo de manutenção.' : ''}
 
   Os dados ficam só na memória. Pare com Ctrl+C.
 ==============================================================

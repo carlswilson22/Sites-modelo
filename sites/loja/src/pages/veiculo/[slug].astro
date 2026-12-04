@@ -4,7 +4,6 @@ import PriceTag from '../../components/PriceTag.astro';
 import LeadForm from '../../components/LeadForm.astro';
 import Simulator from '../../components/Simulator.astro';
 import Flash from '../../components/Flash.astro';
-import Viewer360 from '../../components/Viewer360.astro';
 import Tco from '../../components/Tco.astro';
 import { dossierFacts } from '../../lib/dossier';
 import { readCompare } from '../../lib/compare';
@@ -41,7 +40,6 @@ if (v && favoritesOn && Astro.locals.customer) {
   } catch { /* sem a lista, o botão aparece como "salvar" */ }
 }
 const hours = hoursRows(store.hours);
-const frames: { url: string }[] = modules.includes('viewer360') && Array.isArray(v?.frames360) && v.frames360.length >= 8 ? v.frames360 : [];
 const costs = modules.includes('tco') ? v?.costs : null;
 const tcoOn = Boolean(costs && (costs.city_consumption || costs.road_consumption || costs.avg_maintenance || costs.annual_insurance));
 const dossier = modules.includes('dossier') && v?.dossier ? dossierFacts(v.dossier) : [];
@@ -106,12 +104,6 @@ const structured = v ? [
                 {photos.map((p, i) => <a href={p.url} data-thumb aria-current={i === 0 ? 'true' : 'false'}><img src={p.url} alt={`${title}, foto ${i + 1}`} width="192" height="144" loading="lazy" /></a>)}
               </div>
             )}
-          {frames.length > 0 && (
-            <details class="v360-box" open>
-              <summary>Veja o carro em 360°</summary>
-              <Viewer360 frames={frames} alt={title} />
-            </details>
-          )}
           </div>
 
         <aside class="buy" aria-label="Preço e contato">

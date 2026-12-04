@@ -13,9 +13,6 @@ const themes = {
 function ToolItem({ tool, id, open, visited, theme, onToggle, onClose }) {
   const present = useDisclosurePresence(open);
   const keepContent = present || (tool.keepMounted && visited);
-  // Stop the 360° rotation as soon as the user closes it, even while it fades out.
-  const content = tool.feature === 'vehicle-360' && React.isValidElement(tool.content) && typeof tool.content.type !== 'string'
-    ? React.cloneElement(tool.content, { autoRotate: open }) : tool.content;
 
   return <div className="min-w-0 overflow-hidden rounded-xl border border-slate-700 bg-slate-950/40">
     <button id={`${id}-${tool.id}-button`} type="button" data-ad-tool={tool.id} data-feature={tool.feature}
@@ -33,7 +30,7 @@ function ToolItem({ tool, id, open, visited, theme, onToggle, onClose }) {
             <X aria-hidden="true" className="w-4 h-4" />Fechar
           </button>
         </div>
-        {content}
+        {tool.content}
       </div></div>}
     </AnimatedDisclosure>
   </div>;

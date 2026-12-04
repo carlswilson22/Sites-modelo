@@ -55,7 +55,7 @@ export const modelsList = [
     features: [
       'Vídeo panorâmico e filtros na página inicial',
       'Comparação de até três veículos e favoritos',
-      'Visualizador 360° incluído nos anúncios compatíveis',
+      'Galeria de fotos em cada anúncio',
       'Calculadora de custo total e dossiê do veículo',
       'Atendimento e financiamento dentro do anúncio'
     ]

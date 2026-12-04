@@ -66,8 +66,6 @@ informar credenciais de APIs não conclui uma implantação operacional.
   consulta bancária, aprovação de crédito ou oferta vinculante. Os cálculos não representam CET ou proposta de banco.
 - Fotos, preços, laudos, histórico e indicadores são dados de demonstração.
   Exibir um laudo cadastrado não significa consultar órgão oficial ou certificar o veículo.
-- O giro 360° padrão pertence ao Enterprise e exige uma sequência própria do
-  veículo. Não é produzido automaticamente a partir de uma única foto.
 - Favoritos vêm no DriveNow (Expert) e no Enterprise (Premium); a comparação
   pertence ao Enterprise e é pública. Favoritos exigem conta. O simulador no anúncio exige login nos três modelos.
 - WhatsApp abre o canal externo por escolha do visitante. Não há agendamento
@@ -135,7 +133,7 @@ acordados; não há métricas ou promessa de velocidade fixadas neste documento.
 | Financiamento | Veículo, banco/taxa ilustrativa, entrada e prazo coerentes; estimativa identificada e sem aprovação prometida |
 | Atendimento | Conversa contextual; mensagem encaminhada ao número correto somente por ação do usuário |
 | Documentos | Dados e veículo corretos, prévia legível, impressão e histórico conforme o módulo |
-| Recursos Enterprise selecionados | Comparação, favoritos, 360°, cálculos e ferramentas conforme o escopo e dados disponíveis |
+| Recursos Enterprise selecionados | Comparação, favoritos, cálculos e ferramentas conforme o escopo e dados disponíveis |
 | Serviços externos selecionados | Operação real comprovada na conta de homologação, erros tratados e autorizações registradas |
 | Dados e operação | Ausência de credenciais/dados fictícios no ambiente final; políticas e rotinas acordadas verificadas |
 

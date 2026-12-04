@@ -17,17 +17,13 @@ por loja, ID, nome, capa, lista de fotos e quadros 360°. Preço, situação e
 fotos personalizadas são preservados. Nenhum anúncio excluído é recriado.
 Uma revisão antiga só é atualizada quando sua mídia continua intacta.
 
-O visualizador 360° é incluído somente no modelo 3. Nos modelos 1 e 2, é uma
-personalização opcional desativada por padrão em `features.vehicle360`, cujo
-escopo ainda precisa ser definido. Não há catálogo de extras no portal. Cada anúncio
-usa somente os quadros explicitamente cadastrados para aquele veículo. Quando
-não há um conjunto próprio, a interface informa a indisponibilidade.
+Os metadados antigos de imagens são preservados para evitar perda de dados. As fotografias cadastradas aparecem na galeria do anúncio.
 
 ## Preparação para o site do cliente
 
 Definir quem fornece fotos, vídeos, identidade visual e autorizações de uso.
 Não reutilizar o catálogo fictício como se representasse o estoque da loja.
-Quantidade, formato, volume de armazenamento e produção de imagens/quadros 360°
+Quantidade, formato, volume de armazenamento e produção de fotos e vídeos
 serão acordados na [base para contratação](../base-para-contratacao.md).
 
 Preservar autoria e condições específicas das mídias de terceiros que forem
