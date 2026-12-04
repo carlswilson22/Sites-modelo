@@ -33,7 +33,7 @@ Etiquetas: ${tagsText}
 
 Regras: use SOMENTE as informações acima. Não afirme perícia, laudo, revisões, procedência, garantia nem aprovação de crédito. Texto direto em 2 parágrafos, convidando o cliente a falar com a loja.`;
 
-      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || 'gemini-2.5-flash'}:generateContent`, {
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite'}:generateContent`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
         body: JSON.stringify({

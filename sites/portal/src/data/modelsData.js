@@ -26,6 +26,7 @@ export const modelsList = [
     tier: 'Expert',
     category: 'Pacote Expert',
     badge: 'Pacote Expert',
+    highlight: 'Mais escolhido',
     status: 'available',
     path: 'popular-dealership/',
     previewImage: 'popular-dealership/images/catalog/compass-front.jpg',
@@ -36,7 +37,7 @@ export const modelsList = [
       'Comparação e financiamento no anúncio',
       'Envio de fotos para avaliação',
       'Cadastro rápido por placa no painel',
-      'Ferramentas financeiras e de gestão'
+      'CRM de clientes, funil de vendas e ferramentas financeiras'
     ]
   },
   {

@@ -9,7 +9,7 @@ import { checkRole } from '../middlewares/rbacMiddleware.js';
 import { assertTier } from '../middlewares/tierGate.js';
 import { config } from '../config.js';
 import { readSetting } from '../modules.js';
-import { recordUsage } from '../services/usage.js';
+import { checkUsage, PAUSED_MESSAGE, recordUsage } from '../services/usage.js';
 import { encryptSensitive, decryptSensitive, maskCPF } from '../security/crypto.js';
 import { calculatePriceFinancing } from '../services/financeCalculator.js';
 import { generateVehicleDescription, estimateVehicleCosts } from '../services/aiDescriptionAdapter.js';
@@ -33,6 +33,8 @@ export async function handleTier2Routes(req, res, pathname, body) {
     if (!auth.authenticated) return sendJson(res, auth.status, { error: auth.error });
 
     const vehicleData = body || {};
+    // Teto mensal de excedente atingido: pausa até o mês seguinte (contrato, item 3.4).
+    if (!checkUsage('ai').allowed) return sendJson(res, 429, { error: PAUSED_MESSAGE('ai'), status: 'pausado' });
     recordUsage('ai', 1, auth.user.id);
     const description = await generateVehicleDescription(vehicleData);
     const costsEstimate = estimateVehicleCosts(vehicleData);

@@ -1,6 +1,6 @@
 /**
  * server/src/services/notifications.js
- * Avisos por e-mail: novo contato (para a loja) e franquia de IA (para o proprietário e a empresa).
+ * Avisos por e-mail: novo contato (para a loja) e franquias de IA e de consultas veiculares (para o proprietário e a empresa).
  * O resultado de cada envio fica na trilha de auditoria, sem dado pessoal do cliente.
  * Sem e-mail configurado, o aviso não é enviado e o painel continua sendo a fonte dos contatos.
  */
@@ -45,7 +45,13 @@ export async function notifyNewLead(lead) {
   return result;
 }
 
-/** Avisa uma vez por mês em cada nível (atenção a 80%, excedido a 100%). */
+/** Valor do excedente conforme o contrato (Anexo II): placa por unidade; IA pelo custo do provedor. */
+const OVERAGE_PRICE = {
+  plate_queries: 'R$ 0,20 por consulta (Anexo II, E)',
+  ai: 'custo cobrado pelo provedor (Anexo II, D)'
+};
+
+/** Avisa uma vez por mês em cada nível: atenção (80%), excedido (100%) e pausado (teto atingido). */
 export async function notifyQuota(kind, now = new Date()) {
   const item = usageSummary(now).find(entry => entry.kind === kind);
   if (!item || item.level === 'normal') return { skipped: true };
@@ -60,11 +66,15 @@ export async function notifyQuota(kind, now = new Date()) {
   if (!recipients.length) return { skipped: true };
 
   const store = storeInfo();
-  const label = kind === 'ai' ? 'inteligência artificial' : kind;
-  const subject = item.level === 'excedido' ? `Franquia de ${label} esgotada` : `Franquia de ${label} em 80%`;
-  const text = item.level === 'excedido'
-    ? `A franquia mensal de ${label} de ${store.name} foi esgotada (${item.used} de ${item.quota}). O recurso continua funcionando e o consumo excedente é cobrado pelo custo do provedor, conforme o contrato (item 3.4). Para definir um teto mensal de consumo, responda este e-mail.`
-    : `${store.name} usou ${item.used} de ${item.quota} da franquia mensal de ${label} (80% ou mais). O recurso segue funcionando. Acima da franquia, o consumo é cobrado pelo custo do provedor (contrato, item 3.4). Para definir um teto mensal, responda este e-mail.`;
+  const label = item.label;
+  const price = OVERAGE_PRICE[kind] || 'valor do Anexo II';
+  const teto = `${item.cap} unidade(s) de excedente por mês`;
+  const subject = { atencao: `Franquia de ${label} em 80%`, excedido: `Franquia de ${label} esgotada`, pausado: `Teto de ${label} atingido: recurso pausado` }[item.level];
+  const text = {
+    atencao: `${store.name} usou ${item.used} de ${item.quota} da franquia mensal de ${label} (80% ou mais). O recurso segue funcionando. Acima da franquia, o excedente é cobrado a ${price}, até o teto de ${teto} (contrato, item 3.4).`,
+    excedido: `A franquia mensal de ${label} de ${store.name} foi esgotada (${item.used} de ${item.quota}). O recurso segue funcionando e o excedente é cobrado a ${price}, até o teto de ${teto}. Atingido o teto, o recurso é pausado até o mês seguinte (contrato, item 3.4). Para ampliar o teto, responda este e-mail.`,
+    pausado: `${store.name} atingiu o teto mensal de ${label} (${item.used} usos: franquia de ${item.quota} mais ${item.cap} de excedente). O recurso está pausado até o próximo mês ou até a ampliação do teto por escrito (contrato, item 3.4). Para ampliar, responda este e-mail.`
+  }[item.level];
   const results = [];
   for (const to of recipients) results.push(await sendEmail({ to, subject, text }));
   writeSetting(key, [...done, item.level]);

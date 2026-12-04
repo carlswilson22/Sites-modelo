@@ -9,9 +9,11 @@ import { getDb } from './database/db.js';
 import { getStoreTier } from './middlewares/tierGate.js';
 
 const BASIC = ['dashboard', 'inventory', 'leads', 'financing', 'contracts', 'users', 'settings', 'customers', 'audit_lgpd'];
-const EXPERT = [...BASIC, 'clients', 'fipe', 'financial', 'analytics', 'trade_in', 'services', 'favorites'];
-const PREMIUM = [...EXPERT, 'consignments', 'contracts_adv', 'financial_full', 'market_pricing', 'funnel', 'stories',
-  'compare', 'tco', 'dossier', 'viewer360', 'price_alert', 'virtual_consultant'];
+// 04/12/2026: Expert mais valioso (Premium como âncora de preço) e alinhado ao visual panorâmico de referência:
+// funil e giro, comparador, TCO, dossiê, alerta de preço e consultor virtual passaram ao Expert. O 360° foi retirado.
+const EXPERT = [...BASIC, 'clients', 'fipe', 'financial', 'analytics', 'trade_in', 'services', 'favorites', 'funnel',
+  'compare', 'tco', 'dossier', 'price_alert', 'virtual_consultant'];
+const PREMIUM = [...EXPERT, 'consignments', 'contracts_adv', 'financial_full', 'market_pricing', 'stories'];
 
 export const PACKAGES = { 1: { id: 'basic', name: 'Basic', modules: BASIC }, 2: { id: 'expert', name: 'Expert', modules: EXPERT }, 3: { id: 'premium', name: 'Premium', modules: PREMIUM } };
 export const TIER_MODULES = { 1: BASIC, 2: EXPERT, 3: PREMIUM };

@@ -59,7 +59,7 @@ const cnpj = cnpjDigits.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.
 
 const env = [
   '# Instalação de um cliente. NUNCA versionar nem enviar ao cliente.',
-  'NODE_ENV=production', 'PORT=3001', `MERCHANT_TIER=${tier}`, 'TRUST_PROXY=true',
+  'NODE_ENV=production', `INSTALLATION_ID=${client}`, 'PORT=3001', `MERCHANT_TIER=${tier}`, 'TRUST_PROXY=true',
   `CORS_ORIGINS=${origin}`, `SITE_URL=${origin}`,
   `STORE_NAME=${name}`, `STORE_CNPJ=${cnpj}`, `STORE_CITY=${city}`, `STORE_UF=${uf}`,
   `DATA_ENCRYPTION_KEY=${encryptionKey}`, `ADMIN_API_KEY=${adminKey}`,

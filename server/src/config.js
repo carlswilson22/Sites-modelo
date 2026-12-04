@@ -10,6 +10,12 @@ export function loadConfig(env = process.env) {
   return {
     isProduction,
     port: parseInt(env.PORT || '3001', 10),
+    // Identificador da instalação (cliente) nos logs. Equivale ao workspace_id do prompt mestre.
+    installationId: env.INSTALLATION_ID || 'local',
+    // Log estruturado de cada requisição (LOG_REQUESTS=false desliga, por exemplo nos testes).
+    logRequests: env.LOG_REQUESTS !== 'false',
+    // Registro de acesso com IP por 6 meses (Marco Civil, art. 15). Só desligar em teste.
+    accessLog: env.ACCESS_LOG !== 'false',
     // Origens permitidas para o front (CORS). Em desenvolvimento aceita localhost.
     corsOrigins: list(env.CORS_ORIGINS),
     // Só confiar em X-Forwarded-For quando houver proxy reverso (Caddy) na frente.

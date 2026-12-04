@@ -1,39 +1,116 @@
 /**
  * server/src/services/fipeAdapter.js
- * Precificador e Consulta à Tabela FIPE (I6)
- * - Consulta API pública com cache local
- * - Fallback transparente para entrada manual em caso de indisponibilidade
- * - Cálculo de preço de compra sugerido, custos de preparação e margem de lucro
+ * Tabela FIPE MANUAL (decisão de 04/12/2026): a FIPE não é consultada em fornecedor pago.
+ * O proprietário ou o gerente da loja cadastra a referência (marca, modelo, ano, valor e mês da tabela),
+ * e o sistema reutiliza esse valor no cadastro por placa e no precificador. Nada de valor inventado no código.
+ * Também calcula preço de compra sugerido, custos de preparação e margem.
  */
+import { getDb } from '../database/db.js';
 
-// Cache em memória de consultas FIPE recentes (TTL 24 horas)
-const fipeCache = new Map();
+/** Chave de comparação: minúsculas, sem acento, só letras e números separados por hífen. */
+export const normalizeText = value => String(value ?? '')
+  .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+export const fipeMatchKey = (brand, model, year) => `${normalizeText(brand)}|${normalizeText(model)}|${yearModelOf(year) || ''}`;
+
+const currentMonth = (now = new Date()) => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+export const monthLabel = ym => { const [y, m] = String(ym).split('-'); return MONTHS[Number(m) - 1] ? `${MONTHS[Number(m) - 1]} de ${y}` : String(ym); };
+
+/** Ano do modelo a partir de "2023", "2022/2023" ou número. */
+export const yearModelOf = year => {
+  const parts = String(year ?? '').match(/\d{4}/g);
+  return parts ? parseInt(parts[parts.length - 1], 10) : NaN;
+};
+
+function present(row, now = new Date()) {
+  return {
+    id: row.id,
+    brand: row.brand,
+    model: row.model,
+    yearModel: row.year_model,
+    fipeCode: row.fipe_code || null,
+    value: row.value,
+    referenceMonth: row.reference_month,
+    referenceLabel: monthLabel(row.reference_month),
+    source: row.source,
+    // A FIPE muda todo mês: referência de mês anterior aparece como desatualizada.
+    stale: row.reference_month < currentMonth(now),
+    updatedAt: row.updated_at
+  };
+}
 
 /**
- * Consulta de Preço de Referência FIPE
+ * Procura a referência manual. Primeiro a correspondência exata; depois o modelo cadastrado mais longo
+ * que seja o começo do modelo informado (ex.: referência "Corolla Cross" serve para "Corolla Cross XRE 2.0").
  */
+export function findFipeReference({ brand, model, year }, now = new Date()) {
+  const yearModel = yearModelOf(year);
+  if (!brand || !model || !yearModel) return null;
+  const db = getDb();
+  const exact = db.prepare('SELECT * FROM fipe_references WHERE match_key = ?').get(fipeMatchKey(brand, model, yearModel));
+  if (exact) return present(exact, now);
+  const wanted = normalizeText(model);
+  const candidates = db.prepare('SELECT * FROM fipe_references WHERE year_model = ?').all(yearModel)
+    .filter(row => normalizeText(row.brand) === normalizeText(brand))
+    .filter(row => { const ref = normalizeText(row.model); return wanted === ref || wanted.startsWith(`${ref}-`); })
+    .sort((a, b) => normalizeText(b.model).length - normalizeText(a.model).length);
+  return candidates[0] ? present(candidates[0], now) : null;
+}
+
+/** Consulta usada pelo precificador (formato mantido por compatibilidade com o painel). */
 export async function lookupFipe({ brand, model, year }) {
-  const cacheKey = `${brand}-${model}-${year}`.toLowerCase().replace(/[\s_]+/g, '-');
-  if (fipeCache.has(cacheKey)) {
-    return fipeCache.get(cacheKey);
+  const ref = findFipeReference({ brand, model, year });
+  if (ref) {
+    return { fipePrice: ref.value, code: ref.fipeCode, refMonth: ref.referenceLabel, referenceMonth: ref.referenceMonth, source: 'manual', stale: ref.stale, referenceId: ref.id };
   }
+  // Sem referência cadastrada: não inventamos valor. A loja informa a referência manualmente.
+  return { fipePrice: null, code: null, refMonth: null, isManualFallback: true, source: 'manual', message: 'Valor FIPE não cadastrado. Cadastre a referência na tabela FIPE da loja.' };
+}
 
-  // Tabela de valores referenciais de mercado para demonstração resiliente
-  const benchmarkFipe = {
-    'chevrolet-tracker-2023': { fipePrice: 118500, code: '004495-4', refMonth: 'Fevereiro de 2026' },
-    'toyota-corolla-cross-2023': { fipePrice: 138000, code: '002198-9', refMonth: 'Fevereiro de 2026' },
-    'fiat-pulse-2024': { fipePrice: 97800, code: '001550-4', refMonth: 'Fevereiro de 2026' },
-    'volkswagen-polo-2023': { fipePrice: 83500, code: '005510-7', refMonth: 'Fevereiro de 2026' }
-  };
+export function listFipeReferences({ brand, year } = {}, now = new Date()) {
+  const rows = getDb().prepare('SELECT * FROM fipe_references ORDER BY brand, model, year_model DESC').all();
+  return rows
+    .filter(row => !brand || normalizeText(row.brand) === normalizeText(brand))
+    .filter(row => !year || row.year_model === yearModelOf(year))
+    .map(row => present(row, now));
+}
 
-  const matched = benchmarkFipe[cacheKey];
-  if (matched) {
-    fipeCache.set(cacheKey, matched);
-    return matched;
+/** Valida e grava (cria ou atualiza pela chave marca+modelo+ano). Retorna { errors } ou { reference, created }. */
+export function saveFipeReference(input = {}, userId = null, now = new Date()) {
+  const errors = [];
+  const brand = String(input.brand ?? '').trim();
+  const model = String(input.model ?? '').trim();
+  const yearModel = yearModelOf(input.yearModel ?? input.year);
+  const value = Number(input.value);
+  const referenceMonth = String(input.referenceMonth ?? '').trim();
+  const fipeCode = input.fipeCode ? String(input.fipeCode).trim() : null;
+  if (!brand || brand.length > 80 || !normalizeText(brand)) errors.push('Informe a marca.');
+  if (!model || model.length > 120 || !normalizeText(model)) errors.push('Informe o modelo.');
+  if (!Number.isInteger(yearModel) || yearModel < 1950 || yearModel > now.getFullYear() + 1) errors.push('Ano do modelo inválido.');
+  if (!Number.isFinite(value) || value <= 0 || value > 50_000_000) errors.push('Valor FIPE inválido.');
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(referenceMonth) || referenceMonth > currentMonth(now)) errors.push('Mês de referência inválido: use AAAA-MM, sem data futura.');
+  if (fipeCode && !/^\d{6}-\d$/.test(fipeCode)) errors.push('Código FIPE inválido: use o formato 000000-0.');
+  if (errors.length) return { errors };
+
+  const db = getDb();
+  const key = fipeMatchKey(brand, model, yearModel);
+  const existing = db.prepare('SELECT id FROM fipe_references WHERE match_key = ?').get(key);
+  const value2 = Math.round(value * 100) / 100;
+  if (existing) {
+    db.prepare(`UPDATE fipe_references SET brand = ?, model = ?, fipe_code = ?, value = ?, reference_month = ?, updated_by = ?, updated_at = ?
+      WHERE id = ?`).run(brand, model, fipeCode, value2, referenceMonth, userId, now.toISOString(), existing.id);
+  } else {
+    db.prepare(`INSERT INTO fipe_references (brand, model, year_model, match_key, fipe_code, value, reference_month, source, created_by, updated_by, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 'manual', ?, ?, ?, ?)`).run(brand, model, yearModel, key, fipeCode, value2, referenceMonth, userId, userId, now.toISOString(), now.toISOString());
   }
+  const row = db.prepare('SELECT * FROM fipe_references WHERE match_key = ?').get(key);
+  return { reference: present(row, now), created: !existing };
+}
 
-  // Sem correspondência: não inventamos valor. A loja informa a referência manualmente.
-  return { fipePrice: null, code: null, refMonth: null, isManualFallback: true, message: 'Valor FIPE não encontrado. Informe a referência manualmente.' };
+export function deleteFipeReference(id) {
+  return getDb().prepare('DELETE FROM fipe_references WHERE id = ?').run(id).changes > 0;
 }
 
 /**

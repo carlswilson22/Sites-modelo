@@ -22,10 +22,35 @@ import { handleSettingsRoutes } from './routes/settingsRoutes.js';
 import { handleUserRoutes } from './routes/userRoutes.js';
 import { handleMediaRoutes } from './routes/mediaRoutes.js';
 import { handleSiteRoutes } from './routes/siteRoutes.js';
-import { allowedOrigin, readJsonBody, BodyTooLargeError } from './security/http.js';
+import { handleVehicleDataRoutes } from './routes/vehicleDataRoutes.js';
+import { allowedOrigin, clientIp, readJsonBody, BodyTooLargeError } from './security/http.js';
+import { recordAccess } from './services/accessLog.js';
+import { createLogger, resolveRequestId } from './logger.js';
 
 export function createServer(settings = config) {
+  const log = settings.logger || createLogger({ installationId: settings.installationId, enabled: settings.logRequests !== false });
   return http.createServer(async (req, res) => {
+    // 0. Identificador da requisição (devolvido ao front e presente em todos os logs) e log estruturado ao terminar.
+    const started = process.hrtime.bigint();
+    const requestId = resolveRequestId(req.headers['x-request-id']);
+    req.requestId = requestId;
+    res.setHeader('X-Request-Id', requestId);
+    res.on('finish', () => {
+      // Registro legal de acesso (Marco Civil, art. 15): fica no banco da instalação, com IP, por 6 meses.
+      if (settings.accessLog !== false) {
+        recordAccess({ ip: clientIp(req, settings.trustProxy), method: req.method, path: String(req.url || '').split('?')[0], status: res.statusCode,
+          actor: req.authUser ? 'staff' : req.authCustomer ? 'customer' : 'public', userId: req.authUser?.id ?? null, requestId });
+      }
+      // Log operacional: só metadados, sem IP, query string, corpo, cabeçalhos ou dados pessoais.
+      log.info('http_request', {
+        request_id: requestId,
+        method: req.method,
+        path: String(req.url || '').split('?')[0],
+        status: res.statusCode,
+        duration_ms: Number((process.hrtime.bigint() - started) / 1000n) / 1000
+      });
+    });
+
     // 1. CORS por lista de origens (nunca reflete qualquer origem) e cabeçalhos de segurança
     const origin = allowedOrigin(req.headers.origin, settings);
     if (origin) {
@@ -33,6 +58,7 @@ export function createServer(settings = config) {
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
       res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
       res.setHeader('Access-Control-Allow-Credentials', 'true');
+      res.setHeader('Access-Control-Expose-Headers', 'X-Request-Id');
       res.setHeader('Vary', 'Origin');
     }
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -78,6 +104,7 @@ export function createServer(settings = config) {
       if (rule.access === 'staff') {
         const auth = authenticate(req);
         if (!auth.authenticated) return deny(auth.status, auth.error);
+        req.authUser = auth.user;
         // Senha provisória: nada funciona até a troca.
         if (auth.user.mustChangePassword && !['/api/auth/me', '/api/auth/change-password'].includes(pathname)) {
           return deny(403, 'Troque a senha provisória para continuar.');
@@ -85,12 +112,13 @@ export function createServer(settings = config) {
         if (rule.roles && auth.user.role !== 'proprietario' && !rule.roles.includes(auth.user.role)) {
           return deny(403, `Acesso negado: perfil '${auth.user.role}' sem permissão para esta operação.`);
         }
-      } else if (rule.access === 'customer' && !authenticateCustomer(req)) {
-        return deny(401, 'Entre na sua conta para continuar.');
+      } else if (rule.access === 'customer') {
+        if (!authenticateCustomer(req)) return deny(401, 'Entre na sua conta para continuar.');
+        req.authCustomer = true;
       }
 
       // 2.6 Rotas da fase M2
-      for (const handler of [handleSettingsRoutes, handleUserRoutes, handleMediaRoutes, handleCustomerRoutes, handleSiteRoutes]) {
+      for (const handler of [handleVehicleDataRoutes, handleSettingsRoutes, handleUserRoutes, handleMediaRoutes, handleCustomerRoutes, handleSiteRoutes]) {
         if (await handler(req, res, pathname, body)) return;
       }
 
@@ -134,9 +162,10 @@ export function createServer(settings = config) {
       res.writeHead(404, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: 'Endpoint não encontrado ou não disponível neste modelo.' }));
     } catch (err) {
-      console.error('[API Error]:', err);
+      log.error('unhandled_error', { request_id: requestId, method: req.method, path: pathname, error: err?.name || 'Error', message: String(err?.message || err).slice(0, 300), stack: err?.stack });
+      if (res.headersSent) return res.end();
       res.writeHead(500, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ error: 'Erro interno do servidor.' }));
+      res.end(JSON.stringify({ error: 'Erro interno do servidor.', request_id: requestId }));
     }
   });
 }

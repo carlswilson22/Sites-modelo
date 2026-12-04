@@ -13,6 +13,8 @@ export const POLICY = [
   ['POST', /^\/api\/auth\/(login|logout|recover|reset)$/, { access: 'public' }],
   ['GET', /^\/api\/auth\/me$/, { access: 'staff' }],
   ['POST', /^\/api\/auth\/change-password$/, { access: 'staff' }],
+  // Consulta por placa: antes da regra pública de /api/vehicles/:slug, senão 'lookup' seria lido como slug.
+  ['GET', /^\/api\/vehicles\/lookup$/, { access: 'staff', module: 'inventory' }],
   ['GET', /^\/api\/vehicles(\/[\w-]+)?$/, { access: 'public' }],
   ['POST', /^\/api\/leads$/, { access: 'public' }],
   ['POST', /^\/api\/track$/, { access: 'public' }],
@@ -63,6 +65,10 @@ export const POLICY = [
   ['POST', /^\/api\/clients$/, { access: 'staff', module: 'clients' }],
   ['GET', /^\/api\/fipe\/lookup$/, { access: 'staff', module: 'fipe' }],
   ['POST', /^\/api\/fipe\/calculate-margin$/, { access: 'staff', module: 'fipe' }],
+  // Tabela FIPE manual: todos consultam; só gerente e proprietário alteram.
+  ['GET', /^\/api\/fipe\/references$/, { access: 'staff', module: 'fipe' }],
+  ['POST', /^\/api\/fipe\/references$/, { access: 'staff', roles: GP, module: 'fipe' }],
+  ['DELETE', /^\/api\/fipe\/references\/\d+$/, { access: 'staff', roles: GP, module: 'fipe' }],
   ['GET', /^\/api\/financial\/vehicles\/\d+$/, { access: 'staff', roles: OWNER, module: 'financial' }],
   ['POST', /^\/api\/financial\/expenses$/, { access: 'staff', roles: OWNER, module: 'financial' }],
   ['GET', /^\/api\/dashboard\/analytics$/, { access: 'staff', roles: GP, module: 'analytics' }],

@@ -1,0 +1,6 @@
+# Ocorrências antigas do histórico, revisadas em 04/12/2026 (gitleaks detect).
+# 1) Nome da chave de armazenamento local dos favoritos: não é segredo.
+91fca3938812add14a2c79f2a481a09cb0264bc6:sites/popular-dealership/src/hooks/useFavorites.js:generic-api-key:5
+# 2) Chave de EXEMPLO em documentação antiga (CRYPTO_SECRET_KEY, que o código não lê).
+#    Nunca usar esse valor como DATA_ENCRYPTION_KEY de nenhuma instalação.
+eab60c6e37e4825c6d9c6db21895ce2814ed6a70:docs/manuais-de-integracao.md:generic-api-key:25

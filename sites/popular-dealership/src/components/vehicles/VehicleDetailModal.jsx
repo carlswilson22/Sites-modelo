@@ -15,6 +15,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { X, MessageCircle, ClipboardList, CheckCircle2, Calculator, Bell, Heart } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { TcoCalculatorCard } from './TcoCalculatorCard';
+import { allows } from '../../data/plan.js';
 import { formatCurrency, formatKm, calculateFipeDiff } from '../../utils/formatters';
 
 export function VehicleDetailModal({ 
@@ -86,18 +87,18 @@ export function VehicleDetailModal({
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <button
+            {onOpenPriceAlert && <button
               type="button"
-              onClick={() => onOpenPriceAlert && onOpenPriceAlert(vehicle)}
+              onClick={() => onOpenPriceAlert(vehicle)}
               title="Avise-me se o preço cair"
               className="p-2 rounded-full border border-slate-700 bg-slate-800 text-cyan-400 hover:bg-slate-700 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
             >
               <Bell aria-hidden="true" className="w-4 h-4" />
               <span className="sr-only">Alerta de Preço</span>
-            </button>
+            </button>}
 
-            <button
-              onClick={() => onToggleFavorite && onToggleFavorite(vehicle.id)}
+            {onToggleFavorite && <button
+              onClick={() => onToggleFavorite(vehicle.id)}
               className={`p-2 rounded-full border transition-colors ${
                 isFavorite 
                   ? 'bg-rose-500/20 border-rose-500 text-rose-400' 
@@ -106,7 +107,7 @@ export function VehicleDetailModal({
               title="Favoritar veículo"
             >
               <Heart className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} />
-            </button>
+            </button>}
 
             <button
               onClick={onClose}
@@ -171,7 +172,7 @@ export function VehicleDetailModal({
             <VehicleAdTools key={`tools-${vehicle.id}`} theme="cyan" tools={[
               { id: 'ficha', label: 'Ficha Técnica Completa', icon: ClipboardList, content: <VehicleTechnicalSheet vehicle={vehicle} /> },
               { id: 'opcionais', label: 'Itens de Série & Opcionais', icon: CheckCircle2, content: <VehicleEquipmentList vehicle={vehicle} /> },
-              { id: 'tco', label: 'Calculadora TCO', icon: Calculator, keepMounted: true, content: <TcoCalculatorCard vehicle={vehicle} /> },
+              ...(allows('tco') ? [{ id: 'tco', label: 'Calculadora TCO', icon: Calculator, keepMounted: true, content: <TcoCalculatorCard vehicle={vehicle} /> }] : []),
 
             ]} />
           </VehicleAdSections>

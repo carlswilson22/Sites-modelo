@@ -1,0 +1,1656 @@
+# Gerado por `npm run openapi`. Não edite à mão: altere server/src/openapi.js ou server/src/policy.js.
+openapi: "3.1.0"
+info:
+  title: "API padronizada das lojas de veículos"
+  version: "1.0.0-rascunho"
+  description: "Contrato único para todos os clientes e planos. Gerado de server/src/openapi.js e server/src/policy.js. Rascunho pendente de aprovação."
+servers:
+  - url: "https://api.{dominio}"
+    variables:
+      dominio:
+        default: "loja.com.br"
+components:
+  securitySchemes:
+    staffSession:
+      type: "http"
+      scheme: "bearer"
+      description: "Sessão da equipe (cookie HttpOnly ou Authorization)."
+    customerSession:
+      type: "http"
+      scheme: "bearer"
+      description: "Sessão do cliente do site."
+paths:
+  "/api/health":
+    get:
+      tags:
+        - "Sistema"
+      summary: "Saúde da instalação e plano ativo"
+      description: "Pública."
+      x-access: "public"
+      x-roles: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "404":
+          description: "Não encontrado."
+  "/api/auth/login":
+    post:
+      tags:
+        - "Equipe"
+      summary: "Entrar (equipe)"
+      description: "Pública."
+      x-access: "public"
+      x-roles: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "404":
+          description: "Não encontrado."
+  "/api/auth/logout":
+    post:
+      tags:
+        - "Equipe"
+      summary: "Sair (equipe)"
+      description: "Pública."
+      x-access: "public"
+      x-roles: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "404":
+          description: "Não encontrado."
+  "/api/auth/recover":
+    post:
+      tags:
+        - "Equipe"
+      summary: "Pedir recuperação de senha"
+      description: "Pública."
+      x-access: "public"
+      x-roles: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "404":
+          description: "Não encontrado."
+  "/api/auth/reset":
+    post:
+      tags:
+        - "Equipe"
+      summary: "Redefinir senha com token"
+      description: "Pública."
+      x-access: "public"
+      x-roles: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "404":
+          description: "Não encontrado."
+  "/api/auth/me":
+    get:
+      tags:
+        - "Equipe"
+      summary: "Usuário da sessão"
+      description: "Equipe autenticada (todos os perfis)."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado."
+  "/api/auth/change-password":
+    post:
+      tags:
+        - "Equipe"
+      summary: "Trocar senha"
+      description: "Equipe autenticada (todos os perfis)."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado."
+  "/api/vehicles":
+    get:
+      tags:
+        - "Vitrine"
+      summary: "Estoque público"
+      description: "Pública."
+      x-access: "public"
+      x-roles: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "404":
+          description: "Não encontrado."
+    post:
+      tags:
+        - "Estoque"
+      summary: "Cadastrar veículo"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `inventory`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "inventory"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/vehicles/lookup":
+    get:
+      tags:
+        - "Estoque"
+      summary: "Consultar veículo pela placa (fonte oficial) com a FIPE da tabela manual"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `inventory`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "inventory"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/vehicles/{idOrSlug}":
+    get:
+      tags:
+        - "Vitrine"
+      summary: "Anúncio por id ou slug"
+      description: "Pública."
+      x-access: "public"
+      x-roles: []
+      parameters:
+        - name: "idOrSlug"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "Sucesso."
+        "404":
+          description: "Não encontrado."
+  "/api/leads":
+    post:
+      tags:
+        - "Vitrine"
+      summary: "Enviar contato/proposta"
+      description: "Pública."
+      x-access: "public"
+      x-roles: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "404":
+          description: "Não encontrado."
+    get:
+      tags:
+        - "CRM"
+      summary: "Listar contatos"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `leads`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "leads"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/track":
+    post:
+      tags:
+        - "Vitrine"
+      summary: "Registrar evento do site"
+      description: "Pública."
+      x-access: "public"
+      x-roles: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "404":
+          description: "Não encontrado."
+  "/api/settings/public":
+    get:
+      tags:
+        - "Vitrine"
+      summary: "Marca, contatos e módulos ativos da loja"
+      description: "Pública."
+      x-access: "public"
+      x-roles: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "404":
+          description: "Não encontrado."
+  "/api/financing/calculate":
+    post:
+      tags:
+        - "Vitrine"
+      summary: "Simulação local de financiamento"
+      description: "Pública."
+      x-access: "public"
+      x-roles: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "404":
+          description: "Não encontrado."
+  "/api/trade-ins":
+    post:
+      tags:
+        - "Vitrine"
+      summary: "Pedido de avaliação de troca"
+      description: "Pública. Exige o módulo `trade_in`."
+      x-access: "public"
+      x-roles: []
+      x-module: "trade_in"
+      responses:
+        "200":
+          description: "Sucesso."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/media/{path}":
+    get:
+      tags:
+        - "Vitrine"
+      summary: "Arquivo de mídia"
+      description: "Pública."
+      x-access: "public"
+      x-roles: []
+      parameters:
+        - name: "path"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "Sucesso."
+        "404":
+          description: "Não encontrado."
+  "/api/customers/register":
+    post:
+      tags:
+        - "Clientes do site"
+      summary: "Criar conta"
+      description: "Pública. Exige o módulo `customers`."
+      x-access: "public"
+      x-roles: []
+      x-module: "customers"
+      responses:
+        "200":
+          description: "Sucesso."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/customers/login":
+    post:
+      tags:
+        - "Clientes do site"
+      summary: "Entrar"
+      description: "Pública. Exige o módulo `customers`."
+      x-access: "public"
+      x-roles: []
+      x-module: "customers"
+      responses:
+        "200":
+          description: "Sucesso."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/customers/logout":
+    post:
+      tags:
+        - "Clientes do site"
+      summary: "Sair"
+      description: "Pública. Exige o módulo `customers`."
+      x-access: "public"
+      x-roles: []
+      x-module: "customers"
+      responses:
+        "200":
+          description: "Sucesso."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/customers/me":
+    get:
+      tags:
+        - "Clientes do site"
+      summary: "Conta da sessão"
+      description: "Cliente do site autenticado."
+      x-access: "customer"
+      x-roles: []
+      security:
+        - customerSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado."
+  "/api/customers/favorites":
+    get:
+      tags:
+        - "Clientes do site"
+      summary: "Listar favoritos"
+      description: "Cliente do site autenticado. Exige o módulo `favorites`."
+      x-access: "customer"
+      x-roles: []
+      x-module: "favorites"
+      security:
+        - customerSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/customers/favorites/{vehicleId}":
+    put:
+      tags:
+        - "Clientes do site"
+      summary: "Favoritar"
+      description: "Cliente do site autenticado. Exige o módulo `favorites`."
+      x-access: "customer"
+      x-roles: []
+      x-module: "favorites"
+      parameters:
+        - name: "vehicleId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - customerSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+    delete:
+      tags:
+        - "Clientes do site"
+      summary: "Desfavoritar"
+      description: "Cliente do site autenticado. Exige o módulo `favorites`."
+      x-access: "customer"
+      x-roles: []
+      x-module: "favorites"
+      parameters:
+        - name: "vehicleId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - customerSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/price-alerts":
+    post:
+      tags:
+        - "Clientes do site"
+      summary: "Avise-me se o preço cair"
+      description: "Cliente do site autenticado. Exige o módulo `price_alert`."
+      x-access: "customer"
+      x-roles: []
+      x-module: "price_alert"
+      security:
+        - customerSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/dashboard/summary":
+    get:
+      tags:
+        - "Painel"
+      summary: "Indicadores do início"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `dashboard`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "dashboard"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/usage":
+    get:
+      tags:
+        - "Painel"
+      summary: "Consumo da franquia"
+      description: "Equipe autenticada: proprietário, gerente. Exige o módulo `dashboard`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+      x-module: "dashboard"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/vehicles/import":
+    post:
+      tags:
+        - "Estoque"
+      summary: "Importar estoque"
+      description: "Equipe autenticada: proprietário, gerente. Exige o módulo `inventory`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+      x-module: "inventory"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/vehicles/{id}":
+    put:
+      tags:
+        - "Estoque"
+      summary: "Editar veículo"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `inventory`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "inventory"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+    delete:
+      tags:
+        - "Estoque"
+      summary: "Remover veículo"
+      description: "Equipe autenticada: proprietário, gerente. Exige o módulo `inventory`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+      x-module: "inventory"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/vehicles/{id}/photos":
+    post:
+      tags:
+        - "Estoque"
+      summary: "Adicionar foto por URL"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `inventory`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "inventory"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/vehicles/{id}/media":
+    post:
+      tags:
+        - "Estoque"
+      summary: "Enviar mídia"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `inventory`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "inventory"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/vehicles/{id}/media/{mediaId}":
+    patch:
+      tags:
+        - "Estoque"
+      summary: "Ordenar/capa da mídia"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `inventory`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "inventory"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+        - name: "mediaId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+    delete:
+      tags:
+        - "Estoque"
+      summary: "Remover mídia"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `inventory`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "inventory"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+        - name: "mediaId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/vehicles/{id}/costs":
+    get:
+      tags:
+        - "Estoque"
+      summary: "Custos de uso (TCO)"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `inventory`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "inventory"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+    post:
+      tags:
+        - "Estoque"
+      summary: "Gravar custos de uso (TCO)"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `inventory`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "inventory"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/tier3/portals/export":
+    get:
+      tags:
+        - "Estoque"
+      summary: "Exportar catálogo (CSV/JSON)"
+      description: "Equipe autenticada: proprietário, gerente. Exige o módulo `inventory`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+      x-module: "inventory"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/leads/{id}/status":
+    patch:
+      tags:
+        - "CRM"
+      summary: "Mudar etapa do contato"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `leads`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "leads"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/leads/{id}/timeline":
+    post:
+      tags:
+        - "CRM"
+      summary: "Registrar histórico do contato"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `leads`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "leads"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/reminders":
+    get:
+      tags:
+        - "CRM"
+      summary: "Listar lembretes/agenda"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `leads`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "leads"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+    post:
+      tags:
+        - "CRM"
+      summary: "Criar lembrete"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `leads`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "leads"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/reminders/{id}":
+    put:
+      tags:
+        - "CRM"
+      summary: "Editar lembrete"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `leads`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "leads"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+    delete:
+      tags:
+        - "CRM"
+      summary: "Remover lembrete"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `leads`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "leads"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/clients":
+    get:
+      tags:
+        - "CRM"
+      summary: "Listar clientes"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `clients`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "clients"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+    post:
+      tags:
+        - "CRM"
+      summary: "Cadastrar cliente"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `clients`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "clients"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/contracts":
+    get:
+      tags:
+        - "Contratos"
+      summary: "Listar documentos"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `contracts`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "contracts"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/contracts/generate":
+    post:
+      tags:
+        - "Contratos"
+      summary: "Emitir documento básico"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `contracts`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "contracts"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/tier3/contracts/advanced":
+    post:
+      tags:
+        - "Contratos"
+      summary: "Emitir contrato avançado/aditivo"
+      description: "Equipe autenticada: proprietário, gerente. Exige o módulo `contracts_adv`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+      x-module: "contracts_adv"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/tier3/consignments":
+    get:
+      tags:
+        - "Consignação"
+      summary: "Listar consignações"
+      description: "Equipe autenticada: proprietário, gerente. Exige o módulo `consignments`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+      x-module: "consignments"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+    post:
+      tags:
+        - "Consignação"
+      summary: "Criar consignação"
+      description: "Equipe autenticada: proprietário, gerente. Exige o módulo `consignments`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+      x-module: "consignments"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/tier3/consignments/alerts":
+    get:
+      tags:
+        - "Consignação"
+      summary: "Alertas de vencimento"
+      description: "Equipe autenticada: proprietário, gerente. Exige o módulo `consignments`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+      x-module: "consignments"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/tier3/consignments/status":
+    post:
+      tags:
+        - "Consignação"
+      summary: "Mudar status da consignação"
+      description: "Equipe autenticada: proprietário, gerente. Exige o módulo `consignments`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+      x-module: "consignments"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/fipe/lookup":
+    get:
+      tags:
+        - "Precificação"
+      summary: "Consultar FIPE"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `fipe`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "fipe"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/fipe/calculate-margin":
+    post:
+      tags:
+        - "Precificação"
+      summary: "Calcular margem sobre FIPE"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `fipe`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "fipe"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/fipe/references":
+    get:
+      tags:
+        - "Precificação"
+      summary: "Listar a tabela FIPE manual da loja"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `fipe`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "fipe"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+    post:
+      tags:
+        - "Precificação"
+      summary: "Cadastrar ou atualizar referência FIPE manual"
+      description: "Equipe autenticada: proprietário, gerente. Exige o módulo `fipe`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+      x-module: "fipe"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/fipe/references/{id}":
+    delete:
+      tags:
+        - "Precificação"
+      summary: "Remover referência FIPE manual"
+      description: "Equipe autenticada: proprietário, gerente. Exige o módulo `fipe`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+      x-module: "fipe"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/tier3/market-pricing":
+    post:
+      tags:
+        - "Precificação"
+      summary: "Precificador de mercado"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `market_pricing`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "market_pricing"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/financial/vehicles/{id}":
+    get:
+      tags:
+        - "Financeiro"
+      summary: "Resultado por veículo"
+      description: "Equipe autenticada: proprietário. Exige o módulo `financial`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+      x-module: "financial"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/financial/expenses":
+    post:
+      tags:
+        - "Financeiro"
+      summary: "Lançar despesa"
+      description: "Equipe autenticada: proprietário. Exige o módulo `financial`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+      x-module: "financial"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/tier3/financial/full":
+    get:
+      tags:
+        - "Financeiro"
+      summary: "DRE e comissões"
+      description: "Equipe autenticada: proprietário. Exige o módulo `financial_full`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+      x-module: "financial_full"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/dashboard/analytics":
+    get:
+      tags:
+        - "Métricas"
+      summary: "Métricas do site"
+      description: "Equipe autenticada: proprietário, gerente. Exige o módulo `analytics`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+      x-module: "analytics"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/dashboard/funnel":
+    get:
+      tags:
+        - "Métricas"
+      summary: "Funil de vendas"
+      description: "Equipe autenticada: proprietário, gerente. Exige o módulo `funnel`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+      x-module: "funnel"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/tier3/funnel":
+    get:
+      tags:
+        - "Métricas"
+      summary: "Funil e giro"
+      description: "Equipe autenticada: proprietário, gerente. Exige o módulo `funnel`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+      x-module: "funnel"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/ai/description":
+    post:
+      tags:
+        - "IA"
+      summary: "Rascunho de descrição do anúncio"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `ai`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "ai"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/tier3/stories/templates":
+    get:
+      tags:
+        - "Stories"
+      summary: "Modelos de Stories"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `stories`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "stories"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/tier3/instagram/status":
+    get:
+      tags:
+        - "Stories"
+      summary: "Situação da conta Instagram"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `stories`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "stories"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/tier3/instagram/history":
+    get:
+      tags:
+        - "Stories"
+      summary: "Histórico de publicações"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `stories`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "stories"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/tier3/instagram/queue":
+    post:
+      tags:
+        - "Stories"
+      summary: "Publicar Story"
+      description: "Equipe autenticada: proprietário, gerente. Exige o módulo `stories`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+      x-module: "stories"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/settings":
+    get:
+      tags:
+        - "Configuração"
+      summary: "Configuração da loja"
+      description: "Equipe autenticada: proprietário. Exige o módulo `settings`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+      x-module: "settings"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+    put:
+      tags:
+        - "Configuração"
+      summary: "Alterar configuração e marca"
+      description: "Equipe autenticada: proprietário. Exige o módulo `settings`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+      x-module: "settings"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/users":
+    get:
+      tags:
+        - "Configuração"
+      summary: "Listar equipe"
+      description: "Equipe autenticada: proprietário. Exige o módulo `users`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+      x-module: "users"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+    post:
+      tags:
+        - "Configuração"
+      summary: "Cadastrar membro da equipe"
+      description: "Equipe autenticada: proprietário. Exige o módulo `users`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+      x-module: "users"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/users/{id}":
+    patch:
+      tags:
+        - "Configuração"
+      summary: "Alterar/desligar membro"
+      description: "Equipe autenticada: proprietário. Exige o módulo `users`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+      x-module: "users"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/tier3/audit":
+    get:
+      tags:
+        - "Auditoria e LGPD"
+      summary: "Registro de auditoria"
+      description: "Equipe autenticada: proprietário. Exige o módulo `audit_lgpd`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+      x-module: "audit_lgpd"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/tier3/lgpd/export/{id}":
+    get:
+      tags:
+        - "Auditoria e LGPD"
+      summary: "Exportar dados do titular"
+      description: "Equipe autenticada: proprietário. Exige o módulo `audit_lgpd`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+      x-module: "audit_lgpd"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/tier3/lgpd/anonymize/{id}":
+    post:
+      tags:
+        - "Auditoria e LGPD"
+      summary: "Anonimizar titular"
+      description: "Equipe autenticada: proprietário. Exige o módulo `audit_lgpd`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+      x-module: "audit_lgpd"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."

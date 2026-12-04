@@ -1,3 +1,4 @@
+import { logger } from '../logger.js';
 import { getDb } from '../database/db.js';
 import { readSetting, writeSetting } from '../modules.js';
 import { sendEmail } from './emailAdapter.js';
@@ -56,7 +57,7 @@ export async function processLeadReports(now = new Date()) {
 }
 
 export function startLeadReports() {
-  const run = () => processLeadReports().catch(error => console.error('[Lead reports]', error.message));
+  const run = () => processLeadReports().catch(error => logger.error('lead_reports_failed', { message: String(error.message).slice(0, 300) }));
   run();
   const timer = setInterval(run, 60000);
   timer.unref?.();

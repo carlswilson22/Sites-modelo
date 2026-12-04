@@ -1,0 +1,22 @@
+# Varredura de segredos (gitleaks). Usa as regras padrão e só libera valores de exemplo conhecidos.
+# Não adicione aqui nada que seja segredo real: segredo real nunca entra no repositório.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Valores fictícios de desenvolvimento, teste e documentação"
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)dist/''',
+  '''package-lock\.json$''',
+  '''\.env\.example$''',
+  '''(^|/)server/tests/''',
+  '''(^|/)packages/merchant-core/tests/''',
+  '''(^|/)sites/[^/]+/tests/''',
+]
+regexes = [
+  # Chave de cifragem só para desenvolvimento; em produção o servidor recusa iniciar sem DATA_ENCRYPTION_KEY.
+  '''0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef''',
+  # Senha das contas fictícias do seed de demonstração.
+  '''Admin@123456''',
+]

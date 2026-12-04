@@ -19,6 +19,8 @@ Estes arquivos registram o produto demonstrado; não formalizam uma contrataçã
 | [Modelos visuais](modelos-visuais.md) | Descrever as três propostas de apresentação |
 | [Segurança e privacidade](politica-de-seguranca-lgpd.md) | Separar mecanismos existentes de requisitos para operação real |
 | [Integrações](manuais-de-integracao.md) | Identificar dependências e trabalhos necessários para ativar serviços externos |
+| [Prompt mestre de integrações](PROMPT-INTEGRACOES.md) | Rascunho: back-end único, APIs externas, ordem de execução e decisões pendentes |
+| [Contrato da API](../contracts/openapi.yaml) | OpenAPI gerado da política central (`npm run openapi`) |
 
 Ao preparar o contrato, registre a versão/commit dos anexos selecionados.
 Mudanças futuras no repositório precisam ser avaliadas antes de alterar o

@@ -2,6 +2,7 @@
  * server/src/routes/util.js
  * Funções compartilhadas pelas rotas.
  */
+import { logger } from '../logger.js';
 import { getDb } from '../database/db.js';
 
 export function sendJson(res, status, data) {
@@ -23,7 +24,7 @@ export function audit(user, action, entity, entityId, details, ip) {
     `).run(user?.id ?? null, user?.name || 'Sistema', user?.role || 'sistema', action, entity, String(entityId ?? ''),
       typeof details === 'object' ? JSON.stringify(details) : String(details || ''), ip || null);
   } catch (error) {
-    console.error('[Audit Error]', error.message);
+    logger.error('audit_write_failed', { message: String(error.message).slice(0, 300) });
   }
 }
 

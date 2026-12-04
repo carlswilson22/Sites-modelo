@@ -1,7 +1,13 @@
 # Matriz de modelos e permissões
 
-Atualizada em **03/12/2026**. Descreve a configuração
+Atualizada em **04/12/2026**. Descreve a configuração
 demonstrada; a seleção contratual será feita na [base técnica](base-para-contratacao.md).
+
+**Decisão de 04/12/2026:** qualquer visual pode ser usado com qualquer pacote. O visual define o
+layout; os recursos do site e do painel seguem o pacote, configurado por instalação em
+`VITE_STORE_TIER` (`packages/merchant-core/src/utils/storePlan.js`). O pacote no nome de cada
+modelo é só a referência. Recurso de vitrine do pacote que ainda não existe no visual escolhido
+entra na OS com data prevista (contrato v6, item 2.1).
 
 ## Site público
 
@@ -17,8 +23,8 @@ demonstrada; a seleção contratual será feita na [base técnica](base-para-con
 | Favoritos | Não | Sim | Sim | Visitante ou conta local por loja |
 | Comparação de dois a três veículos | Não | Sim | Sim | Pública, sem login |
 | TCO | Não | Sim | Sim | Estimativas, sem consulta externa |
-| Interesse em condição de preço | Não | Sim | Não | Cadastro local; sem notificações automáticas |
-| Consultor virtual em tela própria | Não | Sim | Não | Respostas programadas, sem IA externa |
+| Interesse em condição de preço | Não | Sim | Não (ainda não existe no visual editorial) | Cadastro local; sem notificações automáticas |
+| Consultor virtual em tela própria | Não | Sim | Não (ainda não existe no visual editorial) | Respostas programadas, sem IA externa |
 
 ## Módulos do painel
 
@@ -31,6 +37,7 @@ acesso à rota no frontend, desde que a edição inclua o módulo.
 | `inventory` — Estoque | Sim | Sim | Sim | T/G/P | Cadastro, edição, publicação e mídia locais |
 | Cadastro rápido por placa no estoque | Sim | Sim | Sim | T/G/P | Placas de demonstração; sem consulta oficial ou FIPE |
 | `leads` — Contatos e propostas | Sim | Sim | Sim | T/G/P | Situações, observações, histórico e conversa local |
+| `clients` — Clientes (CRM) | Não | Sim | Sim | T/G/P | Cadastro, busca e histórico de contatos e contratos |
 | Fotos para avaliação e verificação de qualidade | Não | Sim | Sim | T/G/P | Envio e revisão no mesmo navegador; sem detecção de avarias por IA |
 | Chat OLX no atendimento | Não | Não | Sim | T/G/P | Conversas simuladas no navegador; não conecta à OLX |
 | `agenda` — Agenda e próximas ações | Sim | Sim | Sim | T/G/P | Lembretes, pedidos e acompanhamento de contatos |
@@ -43,20 +50,20 @@ acesso à rota no frontend, desde que a edição inclua o módulo.
 | Contratos avançados, dentro de `contracts` | Não | Não | Sim | G/P | Minutas com dados, numeração e aditivos |
 | `financial_full` — DRE e comissões | Não | Não | Sim | P | Números de exemplo |
 | `market_pricing` — Mercado e leilão | Não | Não | Sim | T/G/P | Entradas manuais e cálculo |
-| `funnel` — Funil e giro | Não | Não | Sim | G/P | Números de exemplo |
+| `funnel` — Funil e giro | Não | Sim | Sim | G/P | Números de exemplo; no Expert desde 04/12/2026 |
 | `stories` — Estúdio de Stories | Não | Não | Sim | T/G/P | PNG e publicação fictícia local |
 | `audit_lgpd` — Auditoria e LGPD | Sim | Sim | Sim | P | Clientes de exemplo, sem cobertura de todas as bases |
 
 | Perfil | Enterprise Basic | Enterprise Expert | Enterprise Premium |
 | --- | --- | --- | --- |
-| Atendente | 6 | 7 | 9 |
-| Gerente | 6 | 8 | 12 |
-| Proprietário | 7 | 10 | 15 |
+| Atendente | 6 | 8 | 10 |
+| Gerente | 6 | 10 | 14 |
+| Proprietário | 7 | 12 | 17 |
 
 Visitante/cliente não têm painel. Excluir veículo exige gerente/proprietário.
-O cadastro separado de clientes foi retirado do painel. Contratos reutilizam
-clientes existentes ou os cadastram durante a emissão; os contatos permitem
-iniciar um contrato. Contratos avançados seguem restritos a gerente/proprietário.
+Clientes (CRM) está no painel do Expert e do Premium: cadastro, busca e histórico
+de contatos e contratos. Contratos reutilizam clientes existentes ou os cadastram
+durante a emissão; os contatos permitem iniciar um contrato. Contratos avançados seguem restritos a gerente/proprietário.
 
 ## Tela e autorização em servidor
 

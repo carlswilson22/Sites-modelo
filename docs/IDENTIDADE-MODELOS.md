@@ -5,6 +5,12 @@ após a escolha, a loja contratada mantém a estrutura e a identidade do modelo.
 Nome, logotipo, contatos, veículos e conteúdo da loja podem ser substituídos
 na implantação, sem transformar um modelo em outro.
 
+**Decisão de 04/12/2026:** qualquer visual pode ser usado com qualquer pacote. O visual define o
+layout; os recursos do site e do painel seguem o pacote, configurado por instalação em
+`VITE_STORE_TIER` (`packages/merchant-core/src/utils/storePlan.js`). O pacote no nome de cada
+modelo é só a referência. Recurso de vitrine do pacote que ainda não existe no visual escolhido
+entra na OS com data prevista (contrato v6, item 2.1).
+
 | Modelo | Identidade | Cores | Estrutura principal |
 | --- | --- | --- | --- |
 | Enterprise Basic | Direta e acessível | Azul vivo, cabeçalho azul-claro e fundo azul suave | Busca na abertura, imagem ao lado e veículos em grade. |

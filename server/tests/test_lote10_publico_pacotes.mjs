@@ -1,6 +1,7 @@
 /**
  * server/tests/test_lote10_publico_pacotes.mjs
- * A API pública só entrega o que o pacote da loja inclui: dossiê, quadros do 360° e custos do TCO.
+ * A API pública só entrega o que o pacote da loja inclui: dossiê e custos do TCO (Expert e Premium desde 04/12/2026).
+ * O 360° foi retirado em 04/12/2026: os quadros gravados nunca saem para o site público.
  */
 process.env.DATABASE_PATH = ':memory:';
 process.env.MERCHANT_TIER = '3';
@@ -34,16 +35,20 @@ after(() => { server.close(); process.env.MERCHANT_TIER = '3'; });
 
 const detail = async headers => (await fetch(`${base}/api/vehicles/${car.slug}`, { headers })).json();
 
-test('Premium entrega dossiê, quadros 360° e custos para o site público', async () => {
+test('Premium entrega dossiê e custos para o site público; 360° não sai mais', async () => {
   const data = await detail();
   assert.strictEqual(data.dossier.proprietarios, 1);
   assert.strictEqual(data.dossier.source, 'informado_pela_loja');
-  assert.strictEqual(data.frames360.length, 1);
+  assert.deepStrictEqual(data.frames360, []);
   assert.strictEqual(data.costs.annual_insurance, 2500);
 });
 
-test('Expert não entrega dossiê, 360° nem custos, mesmo gravados; a equipe continua vendo tudo', async () => {
+test('Expert entrega dossiê e custos; Basic não entrega, mesmo gravados; a equipe continua vendo tudo', async () => {
   process.env.MERCHANT_TIER = '2';
+  const expert = await detail();
+  assert.strictEqual(expert.dossier.proprietarios, 1, 'dossiê no Expert');
+  assert.strictEqual(expert.costs.annual_insurance, 2500, 'TCO no Expert');
+  process.env.MERCHANT_TIER = '1';
   try {
     const data = await detail();
     assert.ok(!('dossier' in data) || data.dossier == null, 'dossiê fora do pacote');
@@ -59,7 +64,7 @@ test('Expert não entrega dossiê, 360° nem custos, mesmo gravados; a equipe co
 });
 
 test('Módulo avulso libera o recurso em pacote menor', async () => {
-  process.env.MERCHANT_TIER = '2';
+  process.env.MERCHANT_TIER = '1';
   try {
     const set = await fetch(`${base}/api/settings`, { method: 'PUT', headers: { ...owner, 'X-Admin-Key': process.env.ADMIN_API_KEY }, body: JSON.stringify({ addons: ['tco'] }) });
     assert.strictEqual(set.status, 200);

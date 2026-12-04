@@ -27,6 +27,7 @@ export const ModelCard = ({ model, onOpen }) => {
           <span className="w-2 h-2 rounded-full bg-current" aria-hidden="true" />
           {model.badge}
         </span>
+        {model.highlight && <span className="absolute top-4 left-4 inline-flex items-center px-3 py-1.5 rounded-full text-sm font-bold bg-amber-400 text-slate-900 shadow-sm">{model.highlight}</span>}
       </div>
 
       <h2 id={`model-${model.id}`} className="mx-6 mt-6 sm:mx-7 text-2xl leading-tight font-extrabold text-slate-900 group-hover:text-blue-700 transition-colors">{model.title}</h2>

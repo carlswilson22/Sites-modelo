@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { allowsPage } from '../data/plan.js';
 import { Search, RotateCcw, SlidersHorizontal, Scale, Heart } from 'lucide-react';
 import { VehicleCard } from '../components/vehicles/VehicleCard';
 import { isPublishedVehicle } from '../../../../packages/merchant-core/src/utils/vehicles';
@@ -33,10 +34,10 @@ export function InventoryPage({ vehicles = [], onSelectVehicle, isFavorite, onTo
           <label className="block text-sm text-slate-300">Categoria<select value={category} onChange={event => setCategory(event.target.value)} className={field}><option value="todos">Todas as categorias</option>{categories.map(value => <option key={value} value={value}>{value.toUpperCase()}</option>)}</select></label>
         </div>
         {!embedded && <button type="button" onClick={clear} className="min-h-11 text-sm text-cyan-300 inline-flex items-center gap-2"><RotateCcw aria-hidden="true" className="w-4 h-4" />Limpar filtros</button>}
-        {!embedded && onNavigate && <div className="space-y-2 pt-2">
+        {!embedded && onNavigate && (allowsPage('comparador') || allowsPage('favoritos')) && <div className="space-y-2 pt-2">
           <p className="text-xs text-slate-400 mb-3">Continue de onde parou</p>
-          <button type="button" onClick={() => onNavigate('comparador')} className="w-full min-h-12 rounded-xl bg-cyan-300 text-slate-950 p-3 flex items-center gap-3 font-semibold text-sm"><Scale aria-hidden="true" className="w-4 h-4" />Comparar escolhas<span className="ml-auto">{comparedCount}</span></button>
-          <button type="button" onClick={() => onNavigate('favoritos')} className="w-full min-h-12 rounded-xl bg-slate-800 text-white p-3 flex items-center gap-3 text-sm"><Heart aria-hidden="true" className="w-4 h-4" />Meus favoritos<span className="ml-auto">{favoritesCount}</span></button>
+          {allowsPage('comparador') && <button type="button" onClick={() => onNavigate('comparador')} className="w-full min-h-12 rounded-xl bg-cyan-300 text-slate-950 p-3 flex items-center gap-3 font-semibold text-sm"><Scale aria-hidden="true" className="w-4 h-4" />Comparar escolhas<span className="ml-auto">{comparedCount}</span></button>}
+          {allowsPage('favoritos') && <button type="button" onClick={() => onNavigate('favoritos')} className="w-full min-h-12 rounded-xl bg-slate-800 text-white p-3 flex items-center gap-3 text-sm"><Heart aria-hidden="true" className="w-4 h-4" />Meus favoritos<span className="ml-auto">{favoritesCount}</span></button>}
         </div>}
       </FilterContainer>
       <div className="min-w-0 space-y-6">

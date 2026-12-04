@@ -17,7 +17,7 @@ export const Header = () => {
 
       {/* Subtitle */}
       <p className="text-base sm:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed mb-8">
-        Três formas de apresentar sua loja: uma vitrine direta, um showroom editorial ou uma experiência de exploração e comparação. Escolha a estrutura que combina com o seu negócio.
+        Três formas de apresentar sua loja: uma vitrine direta, um showroom editorial ou uma experiência de exploração e comparação. Escolha a estrutura que combina com o seu negócio: cada visual pode ser usado com qualquer pacote, e os recursos seguem o pacote contratado.
       </p>
 
       {/* Quick Metrics Bar */}

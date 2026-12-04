@@ -1,5 +1,6 @@
 import { useSiteAnalytics } from '../../../packages/merchant-core/src/hooks/useSiteAnalytics';
 import { dealershipInfo } from './data/dealershipInfo';
+import { storeTier, allows, allowsPage } from './data/plan.js';
 import React, { useState, useEffect } from 'react';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
@@ -28,7 +29,9 @@ export default function App() {
 
 function StoreApp() {
   const { authorizeNavigation } = useStoreAccess();
-  const [currentPage, setCurrentPage] = useStorePage();
+  const [requestedPage, setCurrentPage] = useStorePage();
+  // Página de recurso fora do pacote contratado volta para o início.
+  const currentPage = allowsPage(requestedPage) ? requestedPage : 'home';
   const [selectedVehicleForModal, setSelectedVehicleForModal] = useState(null);
   const [initialProposal, setInitialProposal] = useState(false);
   const openVehicle = (vehicle, options) => { setInitialProposal(Boolean(options?.proposal)); setSelectedVehicleForModal(vehicle); };
@@ -47,6 +50,7 @@ function StoreApp() {
   }, []);
 
   const navigateTo = (page, params = {}) => authorizeNavigation(page, () => {
+    if (!allowsPage(page)) { setCurrentPage('home'); return; }
     setCurrentPage(page === 'visitas' ? 'sobre-contato' : page);
 
     if (params.term !== undefined || params.category !== undefined) {
@@ -66,7 +70,7 @@ function StoreApp() {
   // Renderização Dedicada da Área Restrita do Lojista (Tier 1 Essential)
   if (currentPage === 'painel-lojista') {
     return (
-      <MerchantEntry tier={1} storeKey="autoelite" dealership={dealershipInfo} defaultVehicles={vehiclesData} onExitToSite={() => navigateTo('home')} />
+      <MerchantEntry tier={storeTier} storeKey="autoelite" dealership={dealershipInfo} defaultVehicles={vehiclesData} onExitToSite={() => navigateTo('home')} />
     );
   }
 

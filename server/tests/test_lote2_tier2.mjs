@@ -10,7 +10,7 @@ import { assertTier } from '../src/middlewares/tierGate.js';
 import { checkRole } from '../src/middlewares/rbacMiddleware.js';
 import { calculatePriceFinancing } from '../src/services/financeCalculator.js';
 import { generateVehicleDescription, estimateVehicleCosts } from '../src/services/aiDescriptionAdapter.js';
-import { lookupFipe, calculatePricing } from '../src/services/fipeAdapter.js';
+import { lookupFipe, calculatePricing, saveFipeReference } from '../src/services/fipeAdapter.js';
 import { generateContractDocument } from '../src/services/contractGenerator.js';
 import { encryptSensitive, decryptSensitive, maskCPF } from '../src/security/crypto.js';
 
@@ -108,9 +108,15 @@ test('Lote 2 (I4): Simulador de Financiamento (Tabela Price) com valores conheci
 });
 
 test('Lote 2 (I6): Precificador Simples FIPE e cálculo de compra/venda', async () => {
-  // 1. Consulta FIPE
+  // 1. Consulta FIPE: sai da tabela manual da loja (decisão de 04/12/2026), nunca de valor fixo no código.
+  const semReferencia = await lookupFipe({ brand: 'toyota', model: 'corolla-cross', year: '2023' });
+  assert.strictEqual(semReferencia.fipePrice, null, 'Sem referência cadastrada, não inventa valor');
+  const now = new Date();
+  const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  assert.ok(saveFipeReference({ brand: 'Toyota', model: 'Corolla Cross', yearModel: 2023, value: 138000, referenceMonth: month }).reference);
   const fipeData = await lookupFipe({ brand: 'toyota', model: 'corolla-cross', year: '2023' });
-  assert.strictEqual(fipeData.fipePrice, 138000, 'Deve retornar preço de referência da FIPE');
+  assert.strictEqual(fipeData.fipePrice, 138000, 'Deve retornar a referência FIPE cadastrada pela loja');
+  assert.strictEqual(fipeData.source, 'manual');
 
   // 2. Cálculo de compra e venda
   const pricing = calculatePricing({

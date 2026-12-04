@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowRight, Calculator, ArrowLeftRight, CalendarDays, Bot } from 'lucide-react';
 
-export function StoreServicesPage({ onNavigate, premium = false }) {
+export function StoreServicesPage({ onNavigate, premium = false, allowPage = () => true }) {
   const groups = [{
     title: 'Compra e negociação',
     items: [
@@ -20,7 +20,7 @@ export function StoreServicesPage({ onNavigate, premium = false }) {
     {groups.map(group => <section key={group.title} className="space-y-4">
       <h2 className="text-xl font-semibold text-white">{group.title}</h2>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {group.items.map(({ id, title, description, icon: Icon }) => <button key={id} type="button" onClick={() => onNavigate(id)}
+        {group.items.filter(item => allowPage(item.id)).map(({ id, title, description, icon: Icon }) => <button key={id} type="button" onClick={() => onNavigate(id)}
           className={`text-left p-6 rounded-2xl border bg-slate-900/80 flex flex-col gap-4 min-h-56 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 ${premium ? 'border-amber-500/25 hover:border-amber-400 focus-visible:outline-amber-400' : 'border-slate-700 hover:border-cyan-400 focus-visible:outline-cyan-400'}`}>
           <Icon aria-hidden="true" className={`w-6 h-6 ${premium ? 'text-amber-300' : 'text-cyan-300'}`} />
           <span className="text-lg font-bold text-white">{title}</span>

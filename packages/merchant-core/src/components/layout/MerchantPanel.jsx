@@ -21,8 +21,9 @@ import { StoryStudioView } from '../../pages/StoryStudioView';
 import { AuditLgpdView } from '../../pages/AuditLgpdView';
 import { AnalyticsView } from '../../pages/AnalyticsView';
 import { FinancingView } from '../../pages/FinancingView';
+import { ClientsView } from '../../pages/ClientsView';
 
-const merchantViews = { dashboard: DashboardView, inventory: InventoryView, leads: LeadsView, agenda: AgendaView,
+const merchantViews = { dashboard: DashboardView, inventory: InventoryView, leads: LeadsView, clients: ClientsView, agenda: AgendaView,
   financing: FinancingView, fipe: FipePricingView, contracts: ContractsCenter, financial: FinancialView, analytics: AnalyticsView,
   consignments: ConsignmentsView, financial_full: FullFinancialView,
   market_pricing: MarketPricingView, funnel: SalesFunnelView, stories: StoryStudioView, audit_lgpd: AuditLgpdView };

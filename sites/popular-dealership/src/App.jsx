@@ -1,5 +1,6 @@
 import { useSiteAnalytics } from '../../../packages/merchant-core/src/hooks/useSiteAnalytics';
 import { dealershipInfo } from './data/dealershipInfo';
+import { storeTier, allows, allowsPage } from './data/plan.js';
 import React, { useState } from 'react';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
@@ -41,7 +42,9 @@ function StoreApp() {
   const [vehicles, setVehicles] = useState(() => storeSync.getVehicles('apexluxury', vehiclesData));
   React.useEffect(() => storeSync.subscribe('apexluxury', detail => { if (detail.type === 'VEHICLES_UPDATED') setVehicles(detail.vehicles); }), []);
   const publishedVehicles = React.useMemo(() => selectPublicVehicles(vehicles), [vehicles]);
-  const [currentPage, setCurrentPage] = useStorePage();
+  const [requestedPage, setCurrentPage] = useStorePage();
+  // Página de recurso fora do pacote contratado volta para o início.
+  const currentPage = allowsPage(requestedPage) ? requestedPage : 'home';
   const [selectedVehicleForModal, setSelectedVehicleForModal] = useState(null);
   const [initialProposal, setInitialProposal] = useState(false);
   const openVehicle = (vehicle, options) => { setInitialProposal(Boolean(options?.proposal)); setSelectedVehicleForModal(vehicle); };
@@ -67,6 +70,7 @@ function StoreApp() {
   } = useComparator(publishedVehicles);
 
   const navigateTo = (page, params = {}) => authorizeNavigation(page, () => {
+    if (!allowsPage(page)) { setCurrentPage('home'); return; }
     if (page === 'comparador') { setComparisonOpen(true); return; }
     setCurrentPage(page === 'visitas' ? 'sobre-contato' : page);
 
@@ -78,6 +82,10 @@ function StoreApp() {
   });
 
   const openPriceAlert = vehicle => setPriceAlertVehicle(vehicle);
+  // Recursos da vitrine que dependem do pacote (storePlan.js).
+  const favoriteHandler = allows('favorites') ? toggleFavorite : undefined;
+  const compareHandler = allows('compare') ? toggleCompare : undefined;
+  const priceAlertHandler = allows('price_alert') ? openPriceAlert : undefined;
 
 
   useSiteAnalytics('apexluxury', currentPage, selectedVehicleForModal);
@@ -85,7 +93,7 @@ function StoreApp() {
   // Renderização Dedicada da Área Restrita do Lojista (Tier 2 Expert)
   if (currentPage === 'painel-lojista') {
     return (
-      <MerchantEntry tier={2} storeKey="apexluxury" dealership={dealershipInfo} defaultVehicles={vehiclesData} onExitToSite={() => navigateTo('home')} />
+      <MerchantEntry tier={storeTier} storeKey="apexluxury" dealership={dealershipInfo} defaultVehicles={vehiclesData} onExitToSite={() => navigateTo('home')} />
     );
   }
 
@@ -108,10 +116,10 @@ function StoreApp() {
             onNavigate={navigateTo}
             onSelectVehicle={openVehicle}
             isFavorite={isFavorite}
-            onToggleFavorite={toggleFavorite}
+            onToggleFavorite={favoriteHandler}
             isComparing={isComparing}
-            onToggleCompare={toggleCompare}
-            onOpenPriceAlert={openPriceAlert}
+            onToggleCompare={compareHandler}
+            onOpenPriceAlert={priceAlertHandler}
             favoritesCount={favoritesCount}
             comparedCount={comparedCount}
           />
@@ -125,10 +133,10 @@ function StoreApp() {
             comparedCount={comparedCount}
             onSelectVehicle={openVehicle}
             isFavorite={isFavorite}
-            onToggleFavorite={toggleFavorite}
+            onToggleFavorite={favoriteHandler}
             isComparing={isComparing}
-            onToggleCompare={toggleCompare}
-            onOpenPriceAlert={openPriceAlert}
+            onToggleCompare={compareHandler}
+            onOpenPriceAlert={priceAlertHandler}
           />
         )}
 
@@ -138,10 +146,10 @@ function StoreApp() {
             onNavigate={navigateTo}
             onSelectVehicle={openVehicle}
             isFavorite={isFavorite}
-            onToggleFavorite={toggleFavorite}
+            onToggleFavorite={favoriteHandler}
             isComparing={isComparing}
-            onToggleCompare={toggleCompare}
-            onOpenPriceAlert={openPriceAlert}
+            onToggleCompare={compareHandler}
+            onOpenPriceAlert={priceAlertHandler}
           />
         )}
 
@@ -153,7 +161,7 @@ function StoreApp() {
           />
         )}
 
-        {currentPage === 'servicos' && <StoreServicesPage onNavigate={navigateTo} />}
+        {currentPage === 'servicos' && <StoreServicesPage onNavigate={navigateTo} allowPage={allowsPage} />}
 
         {currentPage === 'simulador' && (
           <FinancingPage
@@ -172,10 +180,10 @@ function StoreApp() {
             onNavigate={navigateTo}
             onSelectVehicle={openVehicle}
             isFavorite={isFavorite}
-            onToggleFavorite={toggleFavorite}
+            onToggleFavorite={favoriteHandler}
             isComparing={isComparing}
-            onToggleCompare={toggleCompare}
-            onOpenPriceAlert={openPriceAlert}
+            onToggleCompare={compareHandler}
+            onOpenPriceAlert={priceAlertHandler}
           />
         )}
 
@@ -190,7 +198,7 @@ function StoreApp() {
       <Footer compact={currentPage === 'sobre-contato'} />
 
       {/* Barra Flutuante de Comparação Ativa */}
-      {['destaques', 'favoritos'].includes(currentPage) && (
+      {allows('compare') && ['destaques', 'favoritos'].includes(currentPage) && (
         <ComparisonFloatingBar
           comparedVehicles={comparedVehicles}
           onOpenComparator={() => navigateTo('comparador')}
@@ -208,9 +216,9 @@ function StoreApp() {
           onSelectVehicle={openVehicle}
           initialProposal={initialProposal}
           onClose={() => setSelectedVehicleForModal(null)}
-          onOpenPriceAlert={openPriceAlert}
+          onOpenPriceAlert={priceAlertHandler}
           isFavorite={isFavorite(selectedVehicleForModal.id)}
-          onToggleFavorite={toggleFavorite}
+          onToggleFavorite={favoriteHandler}
         />
       )}</PublicModalTransition>
 

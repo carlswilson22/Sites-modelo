@@ -26,7 +26,9 @@
     "build:painel": "npm --workspace=painel run build",
     "test:painel": "npm run build:painel && node --test sites/painel/tests/*.test.mjs",
     "dev:painel": "npm --workspace=painel run dev",
-    "demo": "node scripts/demo.mjs"
+    "demo": "node scripts/demo.mjs",
+    "openapi": "node scripts/build-openapi.mjs",
+    "openapi:check": "node scripts/build-openapi.mjs --check"
   },
   "optionalDependencies": {
     "@rollup/rollup-linux-x64-gnu": "^4.28.1"

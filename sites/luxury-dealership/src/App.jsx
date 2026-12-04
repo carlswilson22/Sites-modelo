@@ -1,4 +1,5 @@
 import { useSiteAnalytics } from '../../../packages/merchant-core/src/hooks/useSiteAnalytics';
+import { storeTier, allows, allowsPage } from './data/plan.js';
 import React, { useState } from 'react';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
@@ -35,7 +36,9 @@ export default function App() {
 
 function StoreApp() {
   const { user, authorizeNavigation } = useStoreAccess();
-  const [currentPage, setCurrentPage] = useStorePage();
+  const [requestedPage, setCurrentPage] = useStorePage();
+  // Página de recurso fora do pacote contratado volta para o início.
+  const currentPage = allowsPage(requestedPage) ? requestedPage : 'home';
   const [selectedVehicleForModal, setSelectedVehicleForModal] = useState(null);
   const [initialProposal, setInitialProposal] = useState(false);
   const openVehicle = (vehicle, options) => { setInitialProposal(Boolean(options?.proposal)); setSelectedVehicleForModal(vehicle); };
@@ -56,6 +59,7 @@ function StoreApp() {
   }, []);
 
   const navigateTo = (page, params = {}) => authorizeNavigation(page, () => {
+    if (!allowsPage(page)) { setCurrentPage('home'); return; }
     if (page === 'comparador') { setComparisonOpen(true); return; }
     setCurrentPage(page === 'visitas' ? 'sobre-contato' : page);
 
@@ -68,12 +72,14 @@ function StoreApp() {
 
 
 
+  const favoriteHandler = allows('favorites') ? toggleFavorite : undefined;
+
   useSiteAnalytics('drivenow', currentPage, selectedVehicleForModal);
 
   // Renderização Dedicada da Área Restrita do Lojista (Tier 3 Premium)
   if (currentPage === 'painel-lojista') {
     return (
-      <MerchantEntry tier={3} storeKey="drivenow" dealership={dealershipInfo} defaultVehicles={vehiclesData} onExitToSite={() => navigateTo('home')} />
+      <MerchantEntry tier={storeTier} storeKey="drivenow" dealership={dealershipInfo} defaultVehicles={vehiclesData} onExitToSite={() => navigateTo('home')} />
     );
   }
 
@@ -90,7 +96,7 @@ function StoreApp() {
             onNavigate={navigateTo}
             onSelectVehicle={openVehicle}
             isFavorite={isFavorite}
-            onToggleFavorite={toggleFavorite}
+            onToggleFavorite={favoriteHandler}
           />
         )}
 
@@ -99,7 +105,7 @@ function StoreApp() {
             vehicles={publishedVehicles}
             onSelectVehicle={openVehicle}
             isFavorite={isFavorite}
-            onToggleFavorite={toggleFavorite}
+            onToggleFavorite={favoriteHandler}
             onNavigate={navigateTo}
             favoritesCount={favoritesCount}
             comparedCount={comparedCount}
@@ -112,11 +118,11 @@ function StoreApp() {
             onNavigate={navigateTo}
             onSelectVehicle={openVehicle}
             isFavorite={isFavorite}
-            onToggleFavorite={toggleFavorite}
+            onToggleFavorite={favoriteHandler}
           />
         )}
 
-        {currentPage === 'servicos' && <StoreServicesPage premium onNavigate={navigateTo} />}
+        {currentPage === 'servicos' && <StoreServicesPage premium onNavigate={navigateTo} allowPage={allowsPage} />}
 
         {currentPage === 'simulador' && (
           <FinancingPage
@@ -135,7 +141,7 @@ function StoreApp() {
             onNavigate={navigateTo}
             onSelectVehicle={openVehicle}
             isFavorite={isFavorite}
-            onToggleFavorite={toggleFavorite}
+            onToggleFavorite={favoriteHandler}
           />
         )}
 

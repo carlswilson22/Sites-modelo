@@ -53,7 +53,7 @@ test('Migração: banco criado antes do runner é atualizado, com backup e sem p
   legacy.prepare("INSERT INTO vehicles (title, year, color, price) VALUES ('Carro Antigo', '2020', 'Preto', 50000)").run();
 
   const applied = runMigrations(legacy, { backupDir: path.join(dir, 'backups') });
-  assert.deepStrictEqual(applied, [1, 2, 3, 4, 5, 6]);
+  assert.deepStrictEqual(applied, [1, 2, 3, 4, 5, 6, 7, 8]);
   assert.ok(legacy.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'reminders'").get(), 'agenda criada');
   assert.strictEqual(legacy.prepare('SELECT title FROM vehicles').get().title, 'Carro Antigo');
   assert.ok(legacy.prepare("SELECT 1 FROM pragma_table_info('vehicles') WHERE name = 'slug'").get(), 'coluna nova criada');
@@ -110,10 +110,11 @@ test('Pacotes: Basic, Expert e Premium têm conteúdo fixo e a IA não está em 
   assert.deepStrictEqual(Object.values(PACKAGES).map(pkg => pkg.name), ['Basic', 'Expert', 'Premium']);
   for (const modules of Object.values(TIER_MODULES)) assert.ok(!modules.includes('ai'), 'IA é sempre avulsa');
   assert.ok(TIER_MODULES[2].every(name => TIER_MODULES[3].includes(name)) && TIER_MODULES[1].every(name => TIER_MODULES[2].includes(name)), 'pacotes cumulativos');
-  assert.ok(!TIER_MODULES[1].includes('compare') && !TIER_MODULES[1].includes('tco') && !TIER_MODULES[1].includes('viewer360'));
+  assert.ok(!TIER_MODULES[1].includes('compare') && !TIER_MODULES[1].includes('tco'));
+  assert.ok(!TIER_MODULES[3].includes('viewer360'), '360° retirado em 04/12/2026');
   assert.ok(!TIER_MODULES[1].includes('favorites') && TIER_MODULES[2].includes('favorites'), 'Favoritos começa no Expert');
-  assert.ok(!TIER_MODULES[2].includes('compare') && !TIER_MODULES[2].includes('tco') && !TIER_MODULES[2].includes('price_alert'), 'Comparador, TCO e alerta continuam só no Premium');
-  assert.ok(TIER_MODULES[3].includes('compare') && TIER_MODULES[3].includes('tco') && TIER_MODULES[3].includes('viewer360'));
+  assert.ok(TIER_MODULES[2].includes('compare') && TIER_MODULES[2].includes('tco') && TIER_MODULES[2].includes('price_alert'), 'Comparador, TCO e alerta no Expert desde 04/12/2026');
+  assert.ok(!TIER_MODULES[2].includes('consignments') && TIER_MODULES[3].includes('consignments'));
 });
 
 test('Avulsos: o pacote define o padrão, a empresa vende módulos extras e a loja não libera nada sozinha', async () => {
@@ -140,21 +141,21 @@ test('Avulsos: o pacote define o padrão, a empresa vende módulos extras e a lo
   assert.strictEqual((await call('POST', '/api/ai/description', { title: 'X', year: '2022' }, owner)).status, 404, 'remover o avulso bloqueia de novo');
 });
 
-test('Avulsos: cliente Basic compra comparador, 360° e TCO e recebe só isso', async () => {
+test('Avulsos: cliente Basic compra comparador e TCO e recebe só isso', async () => {
   const owner = await staff('proprietario@lojaexemplo.com.br');
   const admin = { ...owner, 'X-Admin-Key': process.env.ADMIN_API_KEY };
   process.env.MERCHANT_TIER = '1';
   try {
     const basic = await (await call('GET', '/api/settings/public')).json();
     assert.strictEqual(basic.package.name, 'Basic');
-    for (const name of ['compare', 'viewer360', 'tco', 'clients', 'stories', 'favorites']) assert.ok(!basic.modules.includes(name), `${name} não faz parte do Basic`);
+    for (const name of ['compare', 'tco', 'clients', 'stories', 'favorites']) assert.ok(!basic.modules.includes(name), `${name} não faz parte do Basic`);
     assert.strictEqual((await call('GET', '/api/clients', undefined, owner)).status, 404);
 
-    await call('PUT', '/api/settings', { addons: ['compare', 'viewer360', 'tco', 'clients'] }, admin);
+    await call('PUT', '/api/settings', { addons: ['compare', 'tco', 'clients'] }, admin);
     const comprado = await (await call('GET', '/api/settings/public')).json();
-    for (const name of ['compare', 'viewer360', 'tco', 'clients']) assert.ok(comprado.modules.includes(name), `${name} contratado avulso`);
+    for (const name of ['compare', 'tco', 'clients']) assert.ok(comprado.modules.includes(name), `${name} contratado avulso`);
     assert.ok(!comprado.modules.includes('stories'), 'o que não foi comprado continua fora');
-    assert.deepStrictEqual(comprado.addons.sort(), ['clients', 'compare', 'tco', 'viewer360']);
+    assert.deepStrictEqual(comprado.addons.sort(), ['clients', 'compare', 'tco']);
     assert.strictEqual((await call('GET', '/api/clients', undefined, owner)).status, 200, 'módulo avulso de gestão funciona no Basic');
     assert.strictEqual((await call('GET', '/api/tier3/stories/templates', undefined, owner)).status, 404);
   } finally {
@@ -298,9 +299,10 @@ test('Mídia: upload validado pelo conteúdo, capa, ordem, entrega pública e re
   assert.strictEqual(view.photos.find(photo => photo.id === second.id).is_cover, 1);
   assert.strictEqual(view.photos.filter(photo => photo.is_cover).length, 1, 'uma única capa');
 
-  // 360°: kind separado, não conta no limite das fotos
+  // 360°: kind separado, não conta no limite das fotos; retirado do site em 04/12/2026 (a equipe ainda vê o quadro)
   assert.strictEqual((await call('POST', `/api/vehicles/${id}/media`, { data: PNG.toString('base64'), kind: 'frame360' }, gerente)).status, 201);
-  assert.strictEqual((await (await call('GET', `/api/vehicles/${id}`)).json()).frames360.length, 1);
+  assert.strictEqual((await (await call('GET', `/api/vehicles/${id}`)).json()).frames360.length, 0, 'público não recebe 360°');
+  assert.strictEqual((await (await call('GET', `/api/vehicles/${id}`, undefined, gerente)).json()).frames360.length, 1);
 
   // Remover a capa promove outra foto
   await call('DELETE', `/api/vehicles/${id}/media/${second.id}`, undefined, gerente);
