@@ -12,11 +12,11 @@ export const modelsList = [
     presentation: 'catalog',
     description: 'Uma loja objetiva, com abertura em duas colunas, busca rápida e uma vitrine de veículos em grade. Para quem quer levar o cliente da pesquisa ao anúncio com poucos passos.',
     features: [
-      'Busca direta na abertura do site',
-      'Catálogo em grade e navegação compacta',
-      'Galeria e simulador dentro do anúncio',
-      'Atendimento no site e contato com a loja',
-      'Páginas de estoque e apresentação da empresa'
+      'Busca rápida e catálogo de veículos',
+      'Galeria e financiamento no anúncio',
+      'Propostas e atendimento no site',
+      'Gestão de estoque e contatos',
+      'Cadastro rápido por placa no painel'
     ]
   },
   {
@@ -32,11 +32,11 @@ export const modelsList = [
     presentation: 'explorer',
     description: 'Uma vitrine panorâmica com animação em destaque, espaço para reunir suas escolhas e filtros em uma faixa horizontal. Fotos amplas e comparação de veículos ajudam o cliente a explorar antes de decidir.',
     features: [
-      'Vídeo panorâmico e filtros na página inicial',
-      'Comparação de até três veículos e favoritos',
+      'Busca, filtros e favoritos',
+      'Comparação e financiamento no anúncio',
+      'Envio de fotos para avaliação',
       'Cadastro rápido por placa no painel',
-      'Calculadora de custo total e dossiê do veículo',
-      'Atendimento e financiamento dentro do anúncio'
+      'Ferramentas financeiras e de gestão'
     ]
   },
   {
@@ -52,16 +52,11 @@ export const modelsList = [
     presentation: 'editorial',
     description: 'Uma experiência de showroom: abertura cinematográfica, marca centralizada e uma coleção de veículos com fotografias amplas. A apresentação convida o cliente a explorar cada escolha com calma.',
     features: [
-      'Abertura com vídeo e apresentação editorial',
-      'Anúncios horizontais com fotos amplas',
-      'Simulação de financiamento no anúncio',
-      'Avaliação do usado na troca',
-      'Favoritos para o cliente salvar veículos',
-      'Concierge no anúncio e módulos de gestão',
+      'Showroom com apresentação editorial',
+      'Comparação e financiamento no anúncio',
+      'Envio de fotos para avaliação',
       'Cadastro rápido por placa no painel',
-      'Comparação de veículos e calculadora de custo total',
-      'Ferramentas avançadas no painel do lojista',
-      'Demonstração do chat OLX no painel'
+      'Gestão avançada e demonstração do chat OLX'
     ]
   }
 

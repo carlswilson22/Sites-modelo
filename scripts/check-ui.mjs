@@ -78,8 +78,9 @@ for (const [name, Component, props] of [
     if (!html.length) throw new Error('Conteúdo vazio');
     if (name === 'portal') {
       for (const model of modelsList) {
+        if (model.features.length !== 5) throw new Error('Cada modelo deve apresentar cinco destaques principais');
         const hasPlate = model.features.some(feature => /cadastro rápido por placa/i.test(feature));
-        if (hasPlate !== (model.id !== 'auto-dealership')) throw new Error('Destaque de cadastro por placa não corresponde ao modelo');
+        if (!hasPlate) throw new Error('Cadastro por placa ausente dos destaques');
       }
       if (/visualizador 360|giro 360|visão 360/i.test(html)) throw new Error('Portal ainda divulga o visualizador removido');
     }

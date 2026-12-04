@@ -5,6 +5,8 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { MerchantModalTransition } from '../components/common/MerchantModalTransition';
 import { storeSync } from '../services/storeSync';
+import { isRemote } from '../services/remote';
+import { VehiclePhotoInspection } from '../components/common/VehiclePhotoInspection';
 import { VehicleImage } from '../components/common/VehicleImage';
 import { VehicleForm } from '../components/inventory/VehicleForm';
 import { getVehicleGallery } from '../utils/vehicleGallery';
@@ -47,6 +49,7 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
 
   // Estado do gestor de fotos (E4: até 20 fotos, capa, ordem, remoção)
   const [photosList, setPhotosList] = useState([]);
+  const [photoReview, setPhotoReview] = useState('');
   const currentPhotos = photosList;
   const setCurrentPhotos = setPhotosList;
 
@@ -140,6 +143,7 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
     setSelectedVehicle(v);
     const gallery = getVehicleGallery(v);
     setPhotosList(gallery);
+    setPhotoReview(v.photo_review || '');
     setIsPhotosModalOpen(true);
   };
 
@@ -197,7 +201,8 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
       const updatedVehicle = {
         ...selectedVehicle,
         cover_photo: photosList[0] || '',
-        photos: photosList
+        photos: photosList,
+        ...(!isRemote && tier >= 2 ? { photo_review: photoReview.trim() } : {})
       };
       if (!(await saveVehicle(updatedVehicle))) return;
     }
@@ -519,6 +524,7 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
                   );
                 })}
               </div>
+              {tier >= 2 && !isRemote && <VehiclePhotoInspection photos={photosList} note={photoReview} onNoteChange={setPhotoReview} storageLabel="salva ao confirmar as fotos" />}
             </div>
 
             <div className="p-4 sm:p-5 border-t border-slate-800 flex items-center justify-between">

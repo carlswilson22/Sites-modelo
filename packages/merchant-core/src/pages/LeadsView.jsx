@@ -9,6 +9,7 @@ import { leadBooking, leadUnanswered } from '../utils/leadAgenda';
 import { MerchantModalTransition } from '../components/common/MerchantModalTransition';
 import { MerchantProposalChat } from '../components/common/ProposalChat';
 import { OlxChatDemo } from '../components/common/OlxChatDemo';
+import { VehiclePhotoInspection } from '../components/common/VehiclePhotoInspection';
 import {
   MessageSquare,
   Search,
@@ -43,6 +44,11 @@ export function LeadActionForm({ lead, storeKey, onSaved }) {
     <div className="mt-2 grid gap-2 sm:grid-cols-2"><label className="text-slate-600">Ação<input value={action} onChange={event => setAction(event.target.value)} maxLength={200} placeholder="Ex.: ligar para o cliente" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900" /></label><label className="text-slate-600">Data e hora<input type="datetime-local" value={when} onChange={event => setWhen(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900" /></label></div>
     <div className="mt-2 flex gap-2"><button type="button" onClick={() => save()} className="rounded-lg bg-blue-600 px-3 py-2 text-white">Salvar ação</button>{lead.next_action && <button type="button" onClick={() => save(true)} className="rounded-lg border border-slate-300 px-3 py-2 text-slate-700">Remover</button>}</div>{feedback && <p role="status" className="mt-1 text-slate-700">{feedback}</p>}
   </details>;
+}
+
+function LeadPhotoReview({ lead, storeKey }) {
+  const [note, setNote] = useState(lead.trade_photo_review || '');
+  return <details className="mt-3"><summary className="cursor-pointer text-sm font-semibold text-blue-600">Fotos recebidas ({lead.trade_photos.length})</summary><VehiclePhotoInspection photos={lead.trade_photos} note={note} onNoteChange={setNote} storageLabel="salva neste contato" onSaveNote={value => storeSync.updateLead(storeKey, lead.id, { trade_photo_review: value.trim() })} /></details>;
 }
 
 export function LeadsView({ storeKey = 'autoelite', onOpenContractWithClient, tier = 1, vehicles = [] }) {
@@ -252,6 +258,7 @@ export function LeadsView({ storeKey = 'autoelite', onOpenContractWithClient, ti
                   )}
 
                   {lead.source === 'proposta_site' ? <MerchantProposalChat key={lead.id} lead={lead} storeKey={storeKey} /> : lead.message && <p className="text-xs text-slate-300 mt-2 whitespace-pre-wrap">{lead.message}</p>}
+                  {tier >= 2 && Array.isArray(lead.trade_photos) && lead.trade_photos.length > 0 && <LeadPhotoReview key={lead.id} lead={lead} storeKey={storeKey} />}
                   <LeadActionForm key={`${lead.id}-${lead.next_action_at || ''}`} lead={lead} storeKey={storeKey} onSaved={setLeads} />
                   {history.length > 0 && <details className="mt-3 text-xs text-slate-300">
                     <summary className="cursor-pointer text-blue-300">Histórico de atendimento ({history.length})</summary>

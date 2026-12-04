@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Car, X, Upload } from 'lucide-react';
 import { QuickPlateRegistration } from '../common/QuickPlateRegistration';
+import { VehiclePhotoInspection } from '../common/VehiclePhotoInspection';
 import { isRemote } from '../../services/remote';
 import { validateVehicleForm, normalizeVehicleForm } from '../../utils/vehicleFormValidation';
 import { MAX_VEHICLE_PHOTOS, processVehiclePhotos } from '../../utils/vehiclePhotos';
@@ -72,6 +73,7 @@ export function VehicleForm({ selectedVehicle, vehicles, tier, error, onClose, o
   const [formErrors, setFormErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [photos, setPhotos] = useState([]);
+  const [photoReview, setPhotoReview] = useState('');
   const [photoError, setPhotoError] = useState('');
   const [readingPhotos, setReadingPhotos] = useState(false);
   const saveInProgress = useRef(false);
@@ -105,6 +107,7 @@ export function VehicleForm({ selectedVehicle, vehicles, tier, error, onClose, o
       const cleanData = normalizeVehicleForm(formData);
       const vehicle = selectedVehicle ? { ...selectedVehicle, ...cleanData } : {
         ...cleanData,
+        ...(photoReview.trim() ? { photo_review: photoReview.trim() } : {}),
         cover_photo: photos[0] || '/images/placeholder-carro.jpg',
         photos: photos.length ? photos : ['/images/placeholder-carro.jpg']
       };
@@ -158,7 +161,7 @@ export function VehicleForm({ selectedVehicle, vehicles, tier, error, onClose, o
               <fieldset disabled={saving} className="space-y-5">
               {error && <p role="alert" className="p-3 rounded-xl border border-rose-700 text-rose-200 bg-rose-950/40">{error}</p>}
               {Object.keys(formErrors).length > 0 && <div ref={errorsRef} tabIndex={-1} role="alert" className="p-3 rounded-xl border border-rose-700 text-rose-200 bg-rose-950/40 text-sm"><strong>Revise os campos abaixo:</strong><ul className="list-disc pl-5 mt-1">{Object.values(formErrors).map(message => <li key={message}>{message}</li>)}</ul></div>}
-              {tier >= 2 && !selectedVehicle && <QuickPlateRegistration formData={formData} setFormData={setFormData} vehicles={vehicles} isRemote={isRemote} />}
+              {!selectedVehicle && <QuickPlateRegistration formData={formData} setFormData={setFormData} vehicles={vehicles} isRemote={isRemote} />}
               <p className="text-xs text-slate-400">Os campos com * são obrigatórios.</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -324,6 +327,8 @@ export function VehicleForm({ selectedVehicle, vehicles, tier, error, onClose, o
                   </div>
                 </>}
               </section>}
+
+              {tier >= 2 && !selectedVehicle && !isRemote && <VehiclePhotoInspection photos={photos} note={photoReview} onNoteChange={setPhotoReview} />}
 
               {/* Ficha do Anúncio (E5): Descrição Editável */}
               <div>

@@ -7,6 +7,7 @@ import { dealershipInfo } from '../../data/dealershipInfo';
 import { submitTradeInLead } from '../../../../../packages/merchant-core/src/services/tradeInLead';
 import { validateStoreRequest } from '../../../../../packages/merchant-core/src/utils/concierge';
 import { isRemote } from '../../../../../packages/merchant-core/src/services/remote';
+import { TradeInPhotoInput } from '../../../../../packages/merchant-core/src/components/common/TradeInPhotoInput';
 
 export function TradeInEvaluation({ vehicles = [] }) {
   const [formData, setFormData] = useState({
@@ -21,6 +22,8 @@ export function TradeInEvaluation({ vehicles = [] }) {
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [photos, setPhotos] = useState([]);
+  const [photoReading, setPhotoReading] = useState(false);
   const [whatsappUrl, setWhatsappUrl] = useState('');
   const lock = useRef(false);
 
@@ -31,7 +34,7 @@ export function TradeInEvaluation({ vehicles = [] }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (lock.current || sent) return;
+    if (lock.current || sent || photoReading) return;
     try {
       validateStoreRequest({ name: formData.nome, phone: formData.telefone });
       if (!formData.consent || !formData.marca.trim() || !formData.modelo.trim()) throw new Error('Preencha o veículo e autorize o contato da loja.');
@@ -48,7 +51,7 @@ export function TradeInEvaluation({ vehicles = [] }) {
     const url = `https://wa.me/${dealershipInfo.whatsapp}?text=${encodeURIComponent(text)}`;
     setWhatsappUrl(url); setError(''); setBusy(true); lock.current = true;
     try {
-      const saving = submitTradeInLead('apexluxury', formData);
+      const saving = submitTradeInLead('apexluxury', { ...formData, photos });
       try { window.open(url, '_blank', 'noopener,noreferrer'); siteAnalytics.track('apexluxury', { type: 'whatsapp_click', page: 'troca' }); } catch { /* O link abaixo continua disponível. */ }
       await saving;
       setSent(true);
@@ -138,6 +141,8 @@ export function TradeInEvaluation({ vehicles = [] }) {
           </div>
 
           <label className="sm:col-span-2 text-xs text-slate-300">Observações<textarea name="observacoes" rows={3} value={formData.observacoes} onChange={handleChange} className="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" /></label>
+          {!isRemote && <TradeInPhotoInput photos={photos} onChange={setPhotos} onProcessingChange={setPhotoReading} disabled={busy || sent || photoReading} />}
+          {isRemote && <p className="sm:col-span-2 text-xs text-slate-400">Envio de fotos para avaliação indisponível neste ambiente.</p>}
           <label className="sm:col-span-2 flex items-start gap-2 text-sm text-slate-300"><input type="checkbox" name="consent" required checked={formData.consent} onChange={handleChange} className="mt-1" />Autorizo a loja a entrar em contato sobre a avaliação.</label>
           {error && <p role="alert" className="sm:col-span-2 text-sm text-rose-300">{error}</p>}
           {sent && <p role="status" className="sm:col-span-2 text-sm text-emerald-300">{isRemote ? 'Solicitação registrada para a loja.' : 'Solicitação registrada no painel deste navegador.'}</p>}
@@ -148,7 +153,7 @@ export function TradeInEvaluation({ vehicles = [] }) {
               variant="primary"
               size="lg"
               icon={Send}
-              disabled={busy || sent}
+              disabled={busy || sent || photoReading}
               className="w-full py-3.5 font-bold"
             >
               {busy ? 'Registrando…' : sent ? 'Solicitação registrada' : 'Tenho interesse'}

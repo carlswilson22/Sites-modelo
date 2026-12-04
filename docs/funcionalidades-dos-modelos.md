@@ -39,7 +39,7 @@ conservação dos campos e carregamento sob demanda.
 
 Vitrine direta em azul, busca na abertura, veículos em grade e apresentação objetiva. O estoque permite buscar por texto e categoria e ordenar por destaque, preço, ano ou quilometragem. Atendimento e financiamento ficam no anúncio.
 
-O painel oferece início e indicadores, gestão de estoque e fotos, contatos e propostas, agenda e próximas ações, simulador de financiamento, contratos e termos e auditoria/LGPD. As permissões variam conforme o perfil; consulte a matriz abaixo.
+O painel oferece início e indicadores, gestão de estoque e fotos, cadastro demonstrativo por placa, contatos e propostas, agenda e próximas ações, simulador de financiamento, contratos e termos e auditoria/LGPD. As permissões variam conforme o perfil; consulte a matriz abaixo.
 
 ## Modelo 2 — Enterprise Expert
 
@@ -51,6 +51,8 @@ Vitrine panorâmica em tons cinza azulados, com veículos de valor médio, filtr
 - A avaliação de troca registra o interesse e os dados informados, sem calcular oferta automática.
 - O precificador usa marca, modelo, ano, referência informada, custos de preparação e margem, sem consulta FIPE atualizada.
 - O financeiro registra gastos por veículo; as métricas contam eventos deste navegador, sem consolidar visitantes ou dispositivos.
+
+Nos modelos Expert e Premium, o cliente pode anexar até quatro fotos na avaliação de troca. A equipe pode revisar as fotos e registrar observações no contato ou no cadastro. A ferramenta local verifica dimensões e iluminação; não detecta avarias por IA. No site estático, o envio e o painel devem estar no mesmo navegador.
 
 ## Modelo 3 — Enterprise Premium
 
@@ -65,7 +67,7 @@ Showroom editorial em tons âmbar, com veículos de maior valor, fotos amplas e 
     em CSV local, sem publicação em portais. Exclusivo do proprietário.
 13. **Precificador de mercado e leilão:** referência e concorrentes manuais,
     leilão, liquidez, preparação e margem; cálculo compartilhado com servidor.
-    Não pesquisa mercado ou leilões automaticamente.
+    Não pesquisa mercado ou leilões automaticamente. Exibe faixa e mediana dos preços informados, ajustes e estimativa de lance máximo considerando comissão, taxas e transporte.
 14. **Funil de vendas e giro:** etapas, conversão, resposta e estoque parado
     com números de exemplo; não consolida contatos locais.
 15. **Estúdio de Stories:** estoque da loja, três layouts, preço/enquadramento
