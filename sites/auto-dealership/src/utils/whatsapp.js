@@ -3,7 +3,7 @@ import { formatCurrency } from './formatters';
 
 export function buildVehicleWhatsappLink(vehicle, phone = dealershipInfo.whatsapp) {
   const text = 
-    `🚗 *Olá, AutoElite Motors!*\n\n` +
+    `🚗 *Olá, Enterprise Basic!*\n\n` +
     `Tenho interesse no seguinte veículo do estoque:\n` +
     `• *Modelo:* ${vehicle.nome} ${vehicle.versao}\n` +
     `• *Ano:* ${vehicle.ano}\n` +
@@ -17,7 +17,7 @@ export function buildVehicleWhatsappLink(vehicle, phone = dealershipInfo.whatsap
 
 export function buildFinancingWhatsappLink(vehicle, entrada, prazo, parcela, phone = dealershipInfo.whatsapp) {
   const text = 
-    `💰 *Olá, AutoElite Motors!*\n\n` +
+    `💰 *Olá, Enterprise Basic!*\n\n` +
     `Fiz uma simulação de financiamento pelo site e gostaria de análise cadastral:\n` +
     `• *Veículo:* ${vehicle ? `${vehicle.nome} ${vehicle.versao}` : 'Seminovos em Geral'}\n` +
     `• *Valor de Entrada:* ${formatCurrency(entrada)}\n` +
@@ -30,7 +30,7 @@ export function buildFinancingWhatsappLink(vehicle, entrada, prazo, parcela, pho
 
 export function buildTradeInWhatsappLink(tradeIn, phone = dealershipInfo.whatsapp) {
   const text = 
-    `🔄 *Olá, AutoElite Motors! Proposta de Avaliação de Usado*\n\n` +
+    `🔄 *Olá, Enterprise Basic! Proposta de Avaliação de Usado*\n\n` +
     `Gostaria de avaliar meu veículo para dar como entrada:\n` +
     `• *Nome:* ${tradeIn.nome || 'Não informado'}\n` +
     `• *Telefone:* ${tradeIn.telefone || 'Não informado'}\n` +
@@ -44,7 +44,7 @@ export function buildTradeInWhatsappLink(tradeIn, phone = dealershipInfo.whatsap
 }
 
 export function buildGeneralWhatsappLink(customMsg = '', phone = dealershipInfo.whatsapp) {
-  const defaultText = `👋 Olá, AutoElite Motors! Gostaria de falar com um consultor sobre o estoque de seminovos.`;
+  const defaultText = `👋 Olá, Enterprise Basic! Gostaria de falar com um consultor sobre o estoque de seminovos.`;
   const text = customMsg || defaultText;
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }

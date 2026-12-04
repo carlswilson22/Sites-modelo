@@ -17,7 +17,7 @@ de implantação de todos os módulos em produção.
 | Contratante, CNPJ/CPF e representante | A definir |
 | Contratado, CNPJ/CPF e representante | A definir |
 | Nome, marca e unidade da loja | A definir |
-| Modelo: AutoElite / DriveNow / Enterprise | A definir |
+| Modelo: Enterprise Basic / Enterprise Expert / Enterprise Premium | A definir |
 | Modalidade: apresentação demonstrativa ou implantação operacional | A definir |
 | Funcionalidades selecionadas e eventuais exclusões | A definir com a matriz abaixo |
 | Personalizações de layout, conteúdo e identidade | A definir |
@@ -48,7 +48,7 @@ painel não equivale a quantidade de integrações operacionais contratadas.
 | Publicação | Portal e três sites estáticos no GitHub Pages | Site escolhido, ambiente de homologação e ambiente final |
 | Contas e acesso | Cadastro/login local de demonstração; três perfis de equipe | Autenticação de clientes/equipe em servidor, recuperação e gestão de acesso |
 | Estoque, CRM e contatos | Persistência no navegador, separada por loja | Banco central, sincronização, mídia, importação e acesso entre dispositivos |
-| Cadastro por placa | Preenchimento demonstrativo no DriveNow e no Enterprise, com duas placas de exemplo | Provedor, cobertura, custos e condições de consulta real a definir |
+| Cadastro por placa | Preenchimento demonstrativo no Enterprise Expert e no Enterprise Premium, com duas placas de exemplo | Provedor, cobertura, custos e condições de consulta real a definir |
 | Financiamento | Estimativa Price com três bancos ilustrativos no anúncio | Condições reais, custos, eventual integração bancária e autorizações |
 | Atendimento | Assistente automático local e encaminhamento explícito ao WhatsApp | Canais, número da loja e eventual atendimento humano dentro do site |
 | Instagram | Arte PNG e simulação local com histórico | Conta real, permissões, hospedagem da mídia, atualização e teste do adaptador |
@@ -67,8 +67,7 @@ informar credenciais de APIs não conclui uma implantação operacional.
   consulta bancária, aprovação de crédito ou oferta vinculante. Os cálculos não representam CET ou proposta de banco.
 - Fotos, preços, laudos, histórico e indicadores são dados de demonstração.
   Exibir um laudo cadastrado não significa consultar órgão oficial ou certificar o veículo.
-- Favoritos vêm no DriveNow (Expert) e no Enterprise (Premium); a comparação
-  pertence ao Enterprise e é pública. Favoritos exigem conta. O simulador no anúncio exige login nos três modelos.
+- Favoritos e comparação estão disponíveis no Enterprise Expert e no Enterprise Premium; a comparação é pública. Favoritos também funcionam para visitantes no mesmo navegador. O simulador no anúncio é público nos três modelos.
 - WhatsApp abre o canal externo por escolha do visitante. Não há agendamento
   de visitas, aprovação financeira, pagamento ou assinatura eletrônica integrada.
 - CSV de catálogo é exportação de arquivo; publicação direta em portais e

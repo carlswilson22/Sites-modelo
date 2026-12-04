@@ -8,7 +8,7 @@
 
 - Cada requisito tem um **código** (por exemplo `SP-03`) para ser citado no contrato.
 - **Pacote** indica a partir de qual pacote o item é entregue: **Basic (1), Expert (2) ou Premium (3)**. Os pacotes são cumulativos e têm conteúdo padronizado e fixo.
-- Os modelos de demonstração (AutoElite, DriveNow, Enterprise) correspondem a Basic, Expert e Premium.
+- Os modelos de demonstração são Enterprise Basic, Enterprise Expert e Enterprise Premium.
 - Qualquer módulo fora do pacote contratado pode ser comprado **avulso** (ver seção 2.1). Não há pacote com itens removidos: o padrão dos três pacotes se mantém.
 - A lista final de módulos de cada cliente (pacote mais avulsos) fica no anexo do contrato dele.
 - Valores marcados **A definir** dependem de decisão comercial ou de negociação.
@@ -28,12 +28,12 @@ Qualquer cliente, em qualquer pacote, pode contratar módulos avulsos. Cada mód
 | Módulo avulso | Códigos | Já incluso em |
 | --- | --- | --- |
 | Descrição por IA | PN-19, IN-04 | Nenhum pacote (**sempre avulso**) |
-| Comparador de veículos | SP-16 | Premium |
-| Calculadora de custo total (TCO) | SP-18 | Premium |
+| Comparador de veículos | SP-16 | Expert e Premium |
+| Calculadora de custo total (TCO) | SP-18 | Expert e Premium |
 | Dossiê do veículo | SP-19 | Premium |
 | Favoritos | SP-15 | Expert e Premium |
-| Pedido de aviso por condição de preço | SP-20 | Premium |
-| Consultor virtual | SP-21 | Premium |
+| Pedido de aviso por condição de preço | SP-20 | Expert |
+| Consultor virtual | SP-21 | Expert |
 | Clientes vinculados a contratos, Precificador FIPE, Financeiro por veículo, Métricas do site | PN-06 a PN-09 | Conforme requisito abaixo |
 | Consignação, Contratos avançados, DRE, Mercado e leilão, Funil, Stories | PN-10 a PN-15 | Premium |
 | Auditoria e LGPD | PN-16 | Todos os pacotes |
@@ -59,13 +59,13 @@ Os módulos essenciais (início, estoque, contatos, equipe, configurações e co
 | SP-12 | Página de serviços e página de financiamento independente | 2 | Conteúdo editável no painel |
 | SP-13 | Avaliação do usado na troca: dados do cliente e do veículo, registro como lead | 2 | Registro com origem "avaliação de troca". Não calcula oferta automática |
 | SP-14 | Atendimento em tela própria (concierge) | 2 | Acessível do menu |
-| SP-15 | Favoritos (exige login) | 2 | Lista por conta, mantida entre dispositivos |
-| SP-16 | Comparador de 2 a 3 veículos, público | 3 | Resumo de menor preço, menor quilometragem e ano mais recente |
+| SP-15 | Favoritos | 2 | Lista local por visitante ou conta e loja |
+| SP-16 | Comparador de 2 a 3 veículos, público | 2 | Resumo de menor preço, menor quilometragem e ano mais recente |
 | SP-17 | Removido do escopo atual | — | As fotos são apresentadas na galeria do anúncio |
-| SP-18 | Calculadora de custo total (TCO) com premissas ajustáveis | 3 | Premissas identificadas como estimativas |
+| SP-18 | Calculadora de custo total (TCO) com premissas ajustáveis | 2 | Premissas identificadas como estimativas |
 | SP-19 | Removido do escopo atual | — | Dossiê individual não é exibido no anúncio |
-| SP-20 | Pedido de aviso por condição de preço | 3 | Registra contato e valor desejado. Não monitora preço sozinho |
-| SP-21 | Consultor virtual em tela própria | 3 | Sugestões a partir do estoque. Usa IA se o módulo estiver ativo |
+| SP-20 | Pedido de aviso por condição de preço | 2 (Expert) | Registra contato e valor desejado. Não monitora preço sozinho |
+| SP-21 | Consultor virtual em tela própria | 2 (Expert) | Sugestões a partir do estoque. Usa IA se o módulo estiver ativo |
 
 ## 4. Painel do lojista
 

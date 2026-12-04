@@ -5,7 +5,7 @@ demonstrada; a seleção contratual será feita na [base técnica](base-para-con
 
 ## Site público
 
-| Recurso | AutoElite (1) | DriveNow (2) | Enterprise (3) | Condição atual |
+| Recurso | Enterprise Basic (1) | Enterprise Expert (2) | Enterprise Premium (3) | Condição atual |
 | --- | --- | --- | --- | --- |
 | Vídeo, inicial, estoque, destaques e Sobre Nós e Contato | Sim | Sim | Sim | Conteúdo ilustrativo, apresentação própria |
 | Anúncio, galeria principal, ficha e navegação entre veículos | Sim | Sim | Sim | Fotos cadastradas no anúncio |
@@ -14,17 +14,18 @@ demonstrada; a seleção contratual será feita na [base técnica](base-para-con
 | Financiamento no anúncio com três condições ilustrativas | Sim | Sim | Sim | Sem login; sem consulta/aprovação bancária |
 | Solicitação de visita ou test drive | Sim | Sim | Sim | Pedido local na demonstração; sujeito à confirmação da loja |
 | Serviços, financiamento independente e formulário de troca | Não | Sim | Sim | Referências manuais e registro de interesse |
-| Favoritos | Não | Sim | Sim | Exige login; conta/loja local |
-| Comparação de dois a três veículos | Não | Não | Sim | Pública, sem login |
-| TCO e interesse em condição de preço | Não | Não | Sim | Estimativas/cadastro, sem notificações automáticas |
-| Consultor virtual em tela própria | Não | Não | Sim | Respostas programadas, sem IA externa |
+| Favoritos | Não | Sim | Sim | Visitante ou conta local por loja |
+| Comparação de dois a três veículos | Não | Sim | Sim | Pública, sem login |
+| TCO | Não | Sim | Sim | Estimativas, sem consulta externa |
+| Interesse em condição de preço | Não | Sim | Não | Cadastro local; sem notificações automáticas |
+| Consultor virtual em tela própria | Não | Sim | Não | Respostas programadas, sem IA externa |
 
 ## Módulos do painel
 
 **T** = atendente; **G** = gerente; **P** = proprietário. Os perfis indicam
 acesso à rota no frontend, desde que a edição inclua o módulo.
 
-| Rota / módulo | AutoElite | DriveNow | Enterprise | Perfis | Operação na demonstração |
+| Rota / módulo | Enterprise Basic | Enterprise Expert | Enterprise Premium | Perfis | Operação na demonstração |
 | --- | --- | --- | --- | --- | --- |
 | `dashboard` — Início e indicadores | Sim | Sim | Sim | T/G/P | Dados locais |
 | `inventory` — Estoque | Sim | Sim | Sim | T/G/P | Cadastro, edição, publicação e mídia locais |
@@ -44,7 +45,7 @@ acesso à rota no frontend, desde que a edição inclua o módulo.
 | `stories` — Estúdio de Stories | Não | Não | Sim | T/G/P | PNG e publicação fictícia local |
 | `audit_lgpd` — Auditoria e LGPD | Sim | Sim | Sim | P | Clientes de exemplo, sem cobertura de todas as bases |
 
-| Perfil | AutoElite | DriveNow | Enterprise |
+| Perfil | Enterprise Basic | Enterprise Expert | Enterprise Premium |
 | --- | --- | --- | --- |
 | Atendente | 6 | 7 | 9 |
 | Gerente | 6 | 8 | 12 |

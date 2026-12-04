@@ -1,7 +1,7 @@
 export const dealershipInfo = {
-  nome: "Enterprise Veículos",
+  nome: "Enterprise Expert",
   modelo: "Enterprise",
-  slogan: "A suíte mais completa: comparador, favoritos e dossiê do veículo",
+  slogan: "Veículos selecionados, favoritos e ferramentas para escolher com confiança",
   cnpj: "38.991.024/0001-55",
   telefone: "(61) 3361-8800",
   whatsapp: "5561999999999",

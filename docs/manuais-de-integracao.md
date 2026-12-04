@@ -26,7 +26,7 @@ origem e HTTPS. Não reutilizar as contas geradas pelo seed em produção.
 | --- | --- | --- |
 | `VITE_MERCHANT_DEMO` | Frontend: seleciona demonstração explicitamente | Incorporada ao build; não protege dados reais |
 | `PORT` | Servidor: porta, padrão 3001 | Definir no ambiente do processo |
-| `MERCHANT_TIER` | Servidor: nível 1/2/3 | AutoElite/DriveNow/Enterprise; homologar autorizações |
+| `MERCHANT_TIER` | Servidor: nível 1/2/3 | Enterprise Basic/Expert/Premium; homologar autorizações |
 | `DATA_DIR` | SQLite: diretório dos dados | Padrão `server/data`; precisa de persistência e acesso restrito |
 | `DATABASE_PATH` | SQLite: arquivo alternativo | Se definido, substitui o caminho padrão do banco |
 | `DATA_ENCRYPTION_KEY` | Servidor: chave AES-256-GCM | 32 bytes em hexadecimal; gerar por instalação e guardar fora do código |

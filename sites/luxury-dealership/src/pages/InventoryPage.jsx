@@ -1,8 +1,8 @@
 ﻿import React, { useState, useMemo } from 'react';
 import { VehicleCard } from '../components/vehicles/VehicleCard';
-import { Search, RotateCcw, Crown, Heart } from 'lucide-react';
+import { Search, RotateCcw, Crown, Heart, Scale } from 'lucide-react';
 
-export function InventoryPage({ vehicles, onSelectVehicle, isFavorite, onToggleFavorite, onNavigate, favoritesCount = 0 }) {
+export function InventoryPage({ vehicles, onSelectVehicle, isFavorite, onToggleFavorite, onNavigate, favoritesCount = 0, comparedCount = 0 }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedBrand, setSelectedBrand] = useState('todas');
   const [selectedBlindado, setSelectedBlindado] = useState('todos'); // 'todos' | 'sim' | 'nao'
@@ -121,8 +121,9 @@ export function InventoryPage({ vehicles, onSelectVehicle, isFavorite, onToggleF
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-white/5">
+          <div className="flex flex-wrap gap-2 items-center justify-between text-xs text-slate-400 pt-2 border-t border-white/5">
             <span>Exibindo <strong className="text-amber-400">{filteredVehicles.length}</strong> veículos disponíveis</span>
+            {onNavigate && <button type="button" onClick={() => onNavigate('comparador')} className="min-h-11 inline-flex items-center gap-2 rounded-xl border border-amber-500/30 px-3 text-amber-300 hover:bg-amber-500/10 font-semibold"><Scale aria-hidden="true" className="w-4 h-4" />Comparar escolhas<span className="ml-1">{comparedCount}</span></button>}
             {onNavigate && <button type="button" onClick={() => onNavigate('favoritos')} className="min-h-11 inline-flex items-center gap-2 rounded-xl border border-amber-500/30 px-3 text-amber-300 hover:bg-amber-500/10 font-semibold"><Heart aria-hidden="true" className="w-4 h-4" />Meus favoritos<span className="ml-1">{favoritesCount}</span></button>}
             {(searchTerm || selectedBrand !== 'todas' || selectedBlindado !== 'todos') && (
               <button

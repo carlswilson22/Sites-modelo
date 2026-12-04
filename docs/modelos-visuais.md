@@ -4,7 +4,7 @@ Atualizado em **17/11/2026**, referência `3f3961d`. As propostas compartilham
 componentes, mas usam composições próprias. Marca, cores e conteúdo finais
 serão definidos para o cliente.
 
-## AutoElite — vitrine direta
+## Enterprise Basic — vitrine direta
 
 Identidade azul, navegação compacta, abertura dividida entre apresentação/busca
 e animação. O vídeo ocupa a maior coluna no computador e vem primeiro no celular.
@@ -12,7 +12,7 @@ Seleção de até seis veículos em cartões verticais e grade de três colunas 
 computador. Sobre Nós e Contato mantém apresentação direta. Login arredondado
 na paleta do modelo.
 
-## DriveNow — showroom editorial
+## Enterprise Premium — showroom editorial
 
 Identidade âmbar, marca centralizada e abertura cinematográfica. Título/texto
 ocupam menos área para dar destaque ao vídeo. A coleção aparece em sequência,
@@ -22,9 +22,9 @@ Sobre Nós e Contato tem foto panorâmica, história em capítulos, valores em l
 e canais em faixa aberta. Formulário com dados pessoais e mensagem em colunas
 no computador. Login e painel seguem a identidade editorial.
 
-## Enterprise — vitrine panorâmica
+## Enterprise Expert — vitrine panorâmica
 
-Identidade ciano, vídeo largo em faixa própria, título abaixo e filtros
+Identidade cinza azulada, vídeo largo em faixa própria, título abaixo e filtros
 horizontais. Veículos em duas colunas amplas no computador; estoque com filtros
 laterais. Comparação/favoritos ficam no estoque, sem atalhos duplicados na
 abertura ou em Serviços. Coração à esquerda dos acessos de conta/painel, visível

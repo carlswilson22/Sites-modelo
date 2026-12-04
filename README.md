@@ -1,7 +1,6 @@
 # Sites-principal — portal e modelos de sites para lojas de veículos
 
-Repositório do portal de apresentação e dos modelos **AutoElite Seminovos**,
-**DriveNow Multimarcas** e **Enterprise Veículos**.
+Repositório do portal de apresentação e dos modelos **Enterprise Basic**, **Enterprise Expert** e **Enterprise Premium**.
 
 A publicação atual é uma demonstração estática, com dados locais no navegador.
 O servidor Node/SQLite existente no repositório não é executado pelo GitHub Pages.

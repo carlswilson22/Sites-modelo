@@ -18,8 +18,7 @@ recolhe a anterior, inclusive ao trocar entre atendimento, financiamento e
 ferramentas. Abrir uma ferramenta rola o anúncio até o conteúdo; usar
 **Fechar** ou clicar novamente no botão retorna à linha correspondente e
 devolve o foco ao botão correspondente. A rolagem respeita a preferência de
-movimento reduzido. A TCO preserva os valores ao recolher e continua exclusiva do Enterprise na
-configuração inicial.
+movimento reduzido. A TCO preserva os valores ao recolher e está disponível no Expert e no Premium.
 
 O rodapé e os cartões oferecem **Enviar proposta**. No anúncio, a pessoa informa
 um nome e escreve a mensagem; a equipe responde em **Contatos e propostas** no
@@ -55,7 +54,7 @@ Não há preenchimento automático nem botões para experimentar uma conta
 fictícia. A conta de cliente não mostra o Painel do Lojista.
 
 O formulário segue a identidade de cada site: azul e cantos arredondados no
-AutoElite, tons âmbar e acabamento editorial no DriveNow, ciano e linhas de
+Enterprise Basic, tons âmbar e acabamento editorial no Enterprise Premium, cinza azulado e linhas de
 interface no Enterprise. Os campos têm ícones, rótulos visíveis e controle
 para mostrar ou ocultar a senha. O login mantém o anúncio aberto ao fundo.
 

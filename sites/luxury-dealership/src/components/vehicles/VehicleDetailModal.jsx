@@ -12,9 +12,10 @@ import { useDialog } from '../../../../../packages/merchant-core/src/components/
 import { isTopDialog } from '../../../../../packages/merchant-core/src/utils/dialogActivity';
 import { VehicleImage } from '../../../../../packages/merchant-core/src/components/common/VehicleImage.jsx';
 import React, { useState, useEffect, useMemo } from 'react';
-import { X, MessageCircle, ClipboardList, CheckCircle2 } from 'lucide-react';
+import { X, MessageCircle, ClipboardList, CheckCircle2, Calculator } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
+import { TcoCalculatorCard } from '../../../../popular-dealership/src/components/vehicles/TcoCalculatorCard';
 import { formatCurrency, formatKm } from '../../utils/formatters';
 
 export function VehicleDetailModal({ vehicle, onClose, initialFinancing = false, vehicles = [], onSelectVehicle, initialProposal = false }) {
@@ -136,6 +137,7 @@ export function VehicleDetailModal({ vehicle, onClose, initialFinancing = false,
             <VehicleAdTools key={`tools-${vehicle.id}`} theme="amber" tools={[
               { id: 'ficha', label: 'Ficha Técnica Completa', icon: ClipboardList, content: <VehicleTechnicalSheet vehicle={vehicle} /> },
               { id: 'opcionais', label: 'Itens de Série & Opcionais', icon: CheckCircle2, content: <VehicleEquipmentList vehicle={vehicle} /> },
+              { id: 'tco', label: 'Calculadora TCO', icon: Calculator, keepMounted: true, content: <TcoCalculatorCard vehicle={vehicle} /> },
 
             ]} />
 

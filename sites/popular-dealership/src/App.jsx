@@ -82,10 +82,10 @@ function StoreApp() {
 
   useSiteAnalytics('apexluxury', currentPage, selectedVehicleForModal);
 
-  // Renderização Dedicada da Área Restrita do Lojista (Tier 3 Enterprise)
+  // Renderização Dedicada da Área Restrita do Lojista (Tier 2 Expert)
   if (currentPage === 'painel-lojista') {
     return (
-      <MerchantEntry tier={3} storeKey="apexluxury" dealership={dealershipInfo} defaultVehicles={vehiclesData} onExitToSite={() => navigateTo('home')} />
+      <MerchantEntry tier={2} storeKey="apexluxury" dealership={dealershipInfo} defaultVehicles={vehiclesData} onExitToSite={() => navigateTo('home')} />
     );
   }
 

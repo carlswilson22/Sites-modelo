@@ -1,7 +1,7 @@
 export const modelsList = [
   {
     id: 'auto-dealership',
-    title: 'AutoElite Seminovos (Modelo 1)',
+    title: 'Enterprise Basic',
     tagline: 'Vitrine direta · Busca em primeiro plano',
     tier: 'Basic',
     category: 'Pacote Basic',
@@ -20,34 +20,12 @@ export const modelsList = [
     ]
   },
   {
-    id: 'luxury-dealership',
-    title: 'DriveNow Multimarcas (Modelo 2)',
-    tagline: 'Showroom editorial · Fotografia em destaque',
+    id: 'popular-dealership',
+    title: 'Enterprise Expert',
+    tagline: 'Vitrine panorâmica · Escolhas lado a lado',
     tier: 'Expert',
     category: 'Pacote Expert',
     badge: 'Pacote Expert',
-    status: 'available',
-    path: 'luxury-dealership/',
-    previewImage: 'luxury-dealership/images/catalog/porsche-911-gt3-rs-front.jpg',
-    presentation: 'editorial',
-    description: 'Uma experiência de showroom: abertura cinematográfica, marca centralizada e uma coleção de veículos com fotografias amplas. A apresentação convida o cliente a explorar cada escolha com calma.',
-    features: [
-      'Abertura com vídeo e apresentação editorial',
-      'Anúncios horizontais com fotos amplas',
-      'Simulação de financiamento no anúncio',
-      'Avaliação do usado na troca',
-      'Favoritos para o cliente salvar veículos',
-      'Concierge no anúncio e módulos de gestão',
-      'Cadastro rápido por placa no painel'
-    ]
-  },
-  {
-    id: 'popular-dealership',
-    title: 'Enterprise Veículos',
-    tagline: 'Vitrine panorâmica · Escolhas lado a lado',
-    tier: 'Premium',
-    category: 'Pacote Premium',
-    badge: 'Pacote Premium',
     status: 'available',
     path: 'popular-dealership/',
     previewImage: 'popular-dealership/images/catalog/compass-front.jpg',
@@ -60,5 +38,30 @@ export const modelsList = [
       'Calculadora de custo total e dossiê do veículo',
       'Atendimento e financiamento dentro do anúncio'
     ]
+  },
+  {
+    id: 'luxury-dealership',
+    title: 'Enterprise Premium',
+    tagline: 'Showroom editorial · Fotografia em destaque',
+    tier: 'Premium',
+    category: 'Pacote Premium',
+    badge: 'Pacote Premium',
+    status: 'available',
+    path: 'luxury-dealership/',
+    previewImage: 'luxury-dealership/images/catalog/porsche-911-gt3-rs-front.jpg',
+    presentation: 'editorial',
+    description: 'Uma experiência de showroom: abertura cinematográfica, marca centralizada e uma coleção de veículos com fotografias amplas. A apresentação convida o cliente a explorar cada escolha com calma.',
+    features: [
+      'Abertura com vídeo e apresentação editorial',
+      'Anúncios horizontais com fotos amplas',
+      'Simulação de financiamento no anúncio',
+      'Avaliação do usado na troca',
+      'Favoritos para o cliente salvar veículos',
+      'Concierge no anúncio e módulos de gestão',
+      'Cadastro rápido por placa no painel',
+      'Comparação de veículos e calculadora de custo total',
+      'Ferramentas avançadas no painel do lojista'
+    ]
   }
+
 ];

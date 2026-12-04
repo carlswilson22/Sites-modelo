@@ -1,6 +1,6 @@
 export const dealershipInfo = {
-  nome: "DriveNow Multimarcas",
-  modelo: "DriveNow",
+  nome: "Enterprise Premium",
+  modelo: "Enterprise",
   slogan: "Experiência Digital Avançada, Financiamento e Trade-In Online",
   cnpj: "42.880.192/0001-90",
   telefone: "(61) 3344-9000",

@@ -27,16 +27,14 @@ Pages, a conversa é uma demonstração em `localStorage`: site e painel precisa
 estar na mesma origem e no mesmo navegador; não há entrega entre aparelhos.
 No modo conectado, o chat permanece indisponível até existir uma API de mensagens.
 Financiamento também pode ser simulado sem login. O
-comparador Enterprise pode abrir o anúncio com a simulação solicitada.
+comparador nos modelos Expert e Premium pode abrir um dos anúncios.
 Financiamento e TCO preservam valores ao recolher. Cada galeria usa as imagens cadastradas para o veículo escolhido.
 
 Financiamento tem três bancos/taxas ilustrativos, entrada, prazo e resumo;
 detalhamento de custos começa recolhido. Taxa manual fica no simulador
 independente e no painel. Não há aprovação ou contratação bancária.
 
-Enterprise acrescenta TCO e interesse em condição de preço nas
-linhas de ferramentas. O interesse em preço não cria outro WhatsApp no rodapé
-nem dispara notificações.
+Expert e Premium oferecem TCO. O Expert também permite registrar interesse em condição de preço; essa opção não dispara notificações automáticas.
 
 ## Catálogo e informações da loja
 
@@ -82,7 +80,7 @@ Em computador e celular, para cada modelo:
    e reabrir para conferir a conservação dos valores e do veículo.
 4. Enviar proposta no anúncio e responder em **Contatos e propostas** no painel
    aberto no mesmo navegador; voltar ao anúncio e conferir a resposta.
-5. No Enterprise, repetir com TCO, condição de preço e comparador.
+5. No Expert e no Premium, repetir com TCO e comparador; no Expert, conferir a condição de preço.
 6. Conferir a página institucional e a ausência de contatos duplicados.
 
 Testes de estrutura e execução cobrem fluxos específicos. Alinhamento,

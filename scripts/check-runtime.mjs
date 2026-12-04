@@ -660,14 +660,29 @@ for (const [model, scenario] of scenarios) {
       assert(buttons().find(item => item.textContent.includes('Meus favoritos')).textContent.endsWith('1'), 'Atalho do estoque não acompanha os favoritos do Expert');
       document.querySelector('button[aria-label="Remover dos favoritos"]').click();
       await wait(() => favoriteShortcut().dataset.favoritesCount === '0');
-      console.log('OK: DriveNow (favoritos: salvar, abrir, remover e contagem)');
+      const compareButton = buttons().find(item => item.textContent.includes('Comparar escolhas'));
+      assert(compareButton, 'Premium sem comparação no estoque');
+      compareButton.click();
+      await wait(() => document.querySelector('[data-comparison-stage="selection"]'));
+      const comparisonDialog = document.querySelector('[data-comparison-stage="selection"]');
+      const choices = comparisonDialog.querySelectorAll('input[type="checkbox"]');
+      assert(choices.length >= 2, 'Comparador Premium sem veículos');
+      choices[0].click(); choices[1].click();
+      const submit = [...comparisonDialog.querySelectorAll('button')].find(item => /^Comparar veículos/.test(item.textContent.trim()));
+      await wait(() => !submit.disabled);
+      submit.click();
+      await wait(() => document.querySelector('[data-comparison-stage="results"]'));
+      assert.equal(document.querySelectorAll('[data-comparison-vehicle]').length, 2, 'Comparação Premium não mostrou os veículos escolhidos');
+      document.querySelector('[data-comparison-stage] button[aria-label="Fechar comparação"]').click();
+      await wait(() => !document.querySelector('[data-comparison-stage]'));
+      console.log('OK: Enterprise Premium (favoritos e comparação)');
     }
     if (fullFlow && model === 'popular-dealership') {
       button('Serviços').click();
       await wait(() => document.querySelector('h1')?.textContent === 'Serviços da loja');
       assert(!button('Favoritos') && !button('Comparar veículos'), 'Serviços preservou cópias dos atalhos do estoque');
       buttons().find(item => item.textContent.includes('Consultor virtual')).click();
-      await wait(() => document.querySelector('h1')?.textContent === 'Atendimento Enterprise Veículos');
+      await wait(() => document.querySelector('h1')?.textContent === 'Atendimento Enterprise Expert');
       assert(document.querySelector('textarea'), 'Atendimento não abriu para receber uma mensagem');
       assert(!document.querySelector('main').textContent.includes('DriveNow'), 'Atendimento mostra o nome de outra loja');
       button('Estoque').click();
@@ -1073,6 +1088,7 @@ for (const [model, scenario] of scenarios) {
         const menu = document.querySelector('nav[aria-label="Navegação do painel"]');
         const labels = [...menu.querySelectorAll('button')].map(item => item.textContent.trim());
         assert.equal(labels.includes('Auditoria & LGPD'), role === 'proprietario', 'Auditoria deve estar disponível apenas ao proprietário em todos os modelos');
+        assert.equal(labels.includes('Estúdio de Stories 1080p'), model === 'luxury-dealership', 'Ferramentas avançadas devem pertencer ao Enterprise Premium');
         assert.equal(new Set(labels).size, labels.length, 'Itens duplicados no menu do painel');
         assert(!labels.includes('Clientes (CRM)') && !labels.includes('Contratos Avançados & Troca'), 'Menu mantém cadastros ou contratos separados');
         assert([...menu.querySelectorAll('details')].every(group => group.querySelectorAll('button').length > 1), 'Menu contém seção com apenas uma ferramenta');
@@ -1117,7 +1133,7 @@ for (const [model, scenario] of scenarios) {
       await wait(() => document.querySelector('select[aria-label="Perfil de acesso"]'));
       assert.equal(document.querySelector('select[aria-label="Perfil de acesso"]').value, 'atendente', 'Reabrir painel perdeu o perfil escolhido');
       await switchStaffRole('proprietario');
-      if (model === 'popular-dealership') {
+      if (model === 'luxury-dealership') {
         button('Simulador de financiamento').click();
         await wait(() => document.querySelector('main [data-financing-vehicle]'));
         const financing = document.querySelector('main [data-financing-vehicle]');

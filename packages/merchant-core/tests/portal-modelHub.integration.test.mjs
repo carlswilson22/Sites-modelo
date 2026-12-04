@@ -54,9 +54,9 @@ async function renderPortal(code, url, { reducedMotion = false } = {}) {
 }
 
 const models = [
-  { id: 'auto-dealership', title: 'AutoElite Seminovos (Modelo 1)' },
-  { id: 'luxury-dealership', title: 'DriveNow Multimarcas (Modelo 2)' },
-  { id: 'popular-dealership', title: 'Enterprise Veículos' },
+  { id: 'auto-dealership', title: 'Enterprise Basic' },
+  { id: 'luxury-dealership', title: 'Enterprise Premium' },
+  { id: 'popular-dealership', title: 'Enterprise Expert' },
 ];
 
 function panelLink(dialog) {
@@ -72,6 +72,7 @@ for (const base of ['/', '/Sites-principal/']) {
       const document = home.window.document;
       try {
         assert.equal(document.querySelectorAll('.model-card').length, 3);
+        assert.deepEqual([...document.querySelectorAll('.model-card h2')].map(item => item.textContent), ['Enterprise Basic', 'Enterprise Expert', 'Enterprise Premium']);
         assert.equal(document.querySelector('#painel-do-lojista'), null, 'O portal principal não deve exibir seção global de painel');
         assert.equal(document.querySelector('iframe'), null, 'O painel não deve carregar antes da seleção');
         for (const model of models) {
@@ -206,7 +207,7 @@ test('navegação do histórico seleciona o modelo correto e devolve o foco ao s
     dom.window.history.pushState(null, '', '?modelo=luxury-dealership');
     dom.window.dispatchEvent(new dom.window.PopStateEvent('popstate'));
     dialog = await waitFor(() => document.querySelector('[role="dialog"]'), 'Navegação no histórico não abriu o modal');
-    assert.ok(dialog.textContent.includes('DriveNow Multimarcas (Modelo 2)'));
+    assert.ok(dialog.textContent.includes('Enterprise Premium'));
     await waitFor(() => dialog.contains(document.activeElement), 'Foco não entrou no segundo modal');
     dialog.querySelector('[aria-label="Fechar demonstração"]').click();
     const secondCard = document.getElementById('model-luxury-dealership').closest('.model-card');
