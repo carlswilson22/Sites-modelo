@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Car, X } from 'lucide-react';
+import { Car, X, Upload } from 'lucide-react';
 import { QuickPlateRegistration } from '../common/QuickPlateRegistration';
 import { isRemote } from '../../services/remote';
 import { validateVehicleForm, normalizeVehicleForm } from '../../utils/vehicleFormValidation';
+import { MAX_VEHICLE_PHOTOS, processVehiclePhotos } from '../../utils/vehiclePhotos';
 
 // Itens de série padronizados para marcação rápida (E5)
 const STANDARD_FEATURES = [
@@ -70,8 +71,15 @@ export function VehicleForm({ selectedVehicle, vehicles, tier, error, onClose, o
       });
   const [formErrors, setFormErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const [photos, setPhotos] = useState([]);
+  const [photoError, setPhotoError] = useState('');
+  const [readingPhotos, setReadingPhotos] = useState(false);
   const saveInProgress = useRef(false);
   const errorsRef = useRef(null);
+  const readingPhotosRef = useRef(false);
+  const photoSession = useRef(0);
+  useEffect(() => () => { photoSession.current += 1; }, []);
+  const closeForm = () => { photoSession.current += 1; onClose(); };
   useEffect(() => {
     setFormErrors(previous => {
       if (!Object.keys(previous).length) return previous;
@@ -83,7 +91,7 @@ export function VehicleForm({ selectedVehicle, vehicles, tier, error, onClose, o
 
   const handleSaveVehicle = async event => {
     event.preventDefault();
-    if (saveInProgress.current) return;
+    if (saveInProgress.current || readingPhotosRef.current || photoError) return;
     const validationErrors = validateVehicleForm(formData);
     if (Object.keys(validationErrors).length) {
       setFormErrors(validationErrors);
@@ -97,13 +105,34 @@ export function VehicleForm({ selectedVehicle, vehicles, tier, error, onClose, o
       const cleanData = normalizeVehicleForm(formData);
       const vehicle = selectedVehicle ? { ...selectedVehicle, ...cleanData } : {
         ...cleanData,
-        cover_photo: '/images/placeholder-carro.jpg',
-        photos: ['/images/placeholder-carro.jpg']
+        cover_photo: photos[0] || '/images/placeholder-carro.jpg',
+        photos: photos.length ? photos : ['/images/placeholder-carro.jpg']
       };
-      if (await onSave(vehicle)) onClose();
+      if (await onSave(vehicle)) closeForm();
     } finally {
       saveInProgress.current = false;
       setSaving(false);
+    }
+  };
+
+  const addPhotos = async event => {
+    const files = Array.from(event.target.files || []);
+    event.target.value = '';
+    if (!files.length || readingPhotosRef.current) return;
+    const session = photoSession.current;
+    readingPhotosRef.current = true;
+    setReadingPhotos(true);
+    setPhotoError('');
+    try {
+      const added = await processVehiclePhotos(files, photos.length, () => photoSession.current !== session);
+      if (photoSession.current === session) setPhotos(previous => [...new Set([...previous, ...added])]);
+    } catch (failure) {
+      if (photoSession.current === session) setPhotoError(failure.message || 'Não foi possível processar as fotos.');
+    } finally {
+      if (photoSession.current === session) {
+        readingPhotosRef.current = false;
+        setReadingPhotos(false);
+      }
     }
   };
 
@@ -117,7 +146,7 @@ export function VehicleForm({ selectedVehicle, vehicles, tier, error, onClose, o
               </h2>
               <button
                 type="button"
-                onClick={onClose} disabled={saving}
+                onClick={closeForm} disabled={saving}
                 aria-label="Fechar cadastro de veículo"
                 className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
               >
@@ -130,7 +159,7 @@ export function VehicleForm({ selectedVehicle, vehicles, tier, error, onClose, o
               {error && <p role="alert" className="p-3 rounded-xl border border-rose-700 text-rose-200 bg-rose-950/40">{error}</p>}
               {Object.keys(formErrors).length > 0 && <div ref={errorsRef} tabIndex={-1} role="alert" className="p-3 rounded-xl border border-rose-700 text-rose-200 bg-rose-950/40 text-sm"><strong>Revise os campos abaixo:</strong><ul className="list-disc pl-5 mt-1">{Object.values(formErrors).map(message => <li key={message}>{message}</li>)}</ul></div>}
               {tier >= 2 && !selectedVehicle && <QuickPlateRegistration formData={formData} setFormData={setFormData} vehicles={vehicles} isRemote={isRemote} />}
-              <p className="text-xs text-slate-400">Os campos com * são obrigatórios. As fotos podem ser adicionadas após salvar.</p>
+              <p className="text-xs text-slate-400">Os campos com * são obrigatórios.</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="vehicle-brand" className="block text-xs font-semibold text-slate-300 mb-1">Marca *</label>
@@ -273,6 +302,29 @@ export function VehicleForm({ selectedVehicle, vehicles, tier, error, onClose, o
                 </div>
               </div>
 
+              {!selectedVehicle && <section aria-label="Fotos do veículo" className="space-y-3 rounded-xl border border-slate-700 bg-slate-900/40 p-4">
+                <div><h3 className="text-sm font-semibold text-white">Fotos do veículo</h3><p className="mt-1 text-xs text-slate-400">Adicione até 20 fotos JPG, PNG ou WebP, de até 10 MB cada. A primeira será a capa.</p></div>
+                {isRemote ? <p className="text-xs text-slate-400">Neste ambiente, adicione as fotos pela galeria após salvar o veículo.</p> : <>
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm font-semibold text-slate-200">
+                    <Upload className="h-4 w-4" aria-hidden="true" /> Selecionar fotos
+                    <input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={addPhotos} disabled={readingPhotos || photos.length >= MAX_VEHICLE_PHOTOS} className="sr-only" />
+                  </label>
+                  <p className="text-xs text-slate-400">{photos.length} / {MAX_VEHICLE_PHOTOS} fotos selecionadas</p>
+                  {readingPhotos && <p role="status" className="text-xs text-slate-300">Processando fotos…</p>}
+                  {photoError && <div role="alert" className="text-xs text-rose-700"><p>{photoError}</p><button type="button" onClick={() => setPhotoError('')} className="mt-1 font-semibold underline">Descartar seleção inválida</button></div>}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    {photos.map((photo, index) => <div key={photo} className="rounded-xl border border-slate-700 p-2 space-y-2">
+                      <img src={photo} alt={`Foto ${index + 1} do veículo`} className="w-full aspect-video rounded-lg object-cover" />
+                      <p className="text-xs font-semibold text-slate-300">{index === 0 ? 'Foto de capa' : `Foto ${index + 1}`}</p>
+                      <div className="flex flex-wrap gap-2">
+                        {index > 0 && <button type="button" disabled={readingPhotos} onClick={() => setPhotos(previous => [previous[index], ...previous.filter((_, position) => position !== index)])} className="text-xs font-semibold text-blue-600 underline">Usar como capa</button>}
+                        <button type="button" disabled={readingPhotos} onClick={() => setPhotos(previous => previous.filter((_, position) => position !== index))} className="text-xs font-semibold text-rose-700 underline" aria-label={`Remover foto ${index + 1}`}>Remover</button>
+                      </div>
+                    </div>)}
+                  </div>
+                </>}
+              </section>}
+
               {/* Ficha do Anúncio (E5): Descrição Editável */}
               <div>
                 <label htmlFor="vehicle-notes" className="block text-xs font-semibold text-slate-300 mb-1">Descrição do Anúncio (opcional)</label>
@@ -321,14 +373,14 @@ export function VehicleForm({ selectedVehicle, vehicles, tier, error, onClose, o
               <div className="pt-4 border-t border-slate-800 flex items-center justify-end gap-3">
                 <button
                   type="button"
-                  onClick={onClose} disabled={saving}
+                  onClick={closeForm} disabled={saving}
                   className="px-4 py-2 rounded-xl text-slate-400 hover:text-white text-xs font-semibold"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  disabled={saving}
+                  disabled={saving || readingPhotos || Boolean(photoError)}
                   className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs sm:text-sm shadow-lg shadow-blue-600/30"
                 >
                   {saving ? 'Salvando…' : 'Salvar Veículo'}

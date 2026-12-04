@@ -16,6 +16,27 @@ A implantação de uma loja com dados reais precisa ter seu escopo definido.
 Para iniciar, instale as dependências com Node.js 22 e `npm install`, execute
 `npm run dev` e abra `http://localhost:5173/Sites-principal/`.
 
+## Acessos de demonstração dos modelos
+
+As mesmas contas de equipe funcionam nos três modelos, tanto no portal local
+quanto na [demonstração publicada](https://carlswilson22.github.io/Sites-principal/).
+No portal, escolha **Ver demonstração** no modelo desejado e depois
+**Fazer login no painel**. Informe uma das contas abaixo:
+
+| Perfil | E-mail | Senha |
+| --- | --- | --- |
+| Proprietário | `proprietario@demo.invalid` | `Demonstracao@2026` |
+| Gerente | `gerente@demo.invalid` | `Demonstracao@2026` |
+| Atendente | `atendente@demo.invalid` | `Demonstracao@2026` |
+
+Cada perfil apresenta as ferramentas permitidas para ele e para o modelo
+selecionado. As sessões e os dados da demonstração são separados por loja no
+navegador. O acesso de cliente não abre o painel da equipe.
+
+O código também mantém a conta de cliente `cliente@demo.invalid` / `Cliente@2026`
+para testes, mas a vitrine atual não apresenta uma tela pública de login de
+cliente. As credenciais acima são apenas para demonstração.
+
 ## Identificação da loja e do modelo
 
 Nas demonstrações, o nome da loja (`nome`) e a identificação após **Powered By**
@@ -36,4 +57,14 @@ npm run demo -- --color "#0f6cbd" --name "Minha Loja" --open
 
 Sobe a API, o site público e o painel com dados fictícios e fotos de exemplo, e mostra os endereços e os logins.
 Os dados ficam só na memória: ao parar (Ctrl+C) tudo some. Na primeira vez, o site e o painel são compilados sozinhos.
+
+Este ambiente usa **outras contas**, diferentes das contas dos três modelos:
+
+| Perfil | E-mail | Senha |
+| --- | --- | --- |
+| Proprietário | `proprietario@lojaexemplo.com.br` | `Admin@123456` |
+| Gerente | `gerente@lojaexemplo.com.br` | `Admin@123456` |
+| Atendente | `atendente@lojaexemplo.com.br` | `Admin@123456` |
+| Cliente da loja | `cliente@exemplo.com` | `Senha1234` |
+
 Comandos de teste: `npm run test:loja`, `npm run test:painel`, `npm run test:merchant` e `npm run test:server`. O último isola o banco e os arquivos de mídia dos testes em armazenamento temporário.

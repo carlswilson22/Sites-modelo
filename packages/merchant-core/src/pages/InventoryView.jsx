@@ -10,6 +10,7 @@ import { VehicleImage } from '../components/common/VehicleImage';
 import { VehicleForm } from '../components/inventory/VehicleForm';
 import { getVehicleGallery, getVehicle360Images, validateVehicle360Images } from '../utils/vehicleGallery';
 import { hasVehicle360 } from '../utils/storeExperience';
+import { processVehiclePhotos } from '../utils/vehiclePhotos';
 import {
   Car,
   Plus,
@@ -155,51 +156,12 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
     e.target.value = '';
     if (!files.length || readingPhotos.current) return;
 
-    if (currentPhotos.length + files.length > 20) {
-      setError('Limite excedido: selecione no máximo 20 fotos por veículo.');
-      return;
-    }
-
-    for (const file of files) {
-      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-        setError(`Arquivo inválido (${file.name}). Apenas JPEG, PNG e WebP são aceitos.`);
-        return;
-      }
-      if (file.size > 10 * 1024 * 1024) {
-        setError(`Arquivo muito pesado (${file.name}). Tamanho máximo: 10MB.`);
-        return;
-      }
-    }
     const session = photoSession.current;
     readingPhotos.current = true;
     setIsReadingPhotos(true);
     setError('');
     try {
-      // Aguarda o lote inteiro para preservar a ordem e nunca salvar URLs temporárias.
-      const photos = await Promise.all(files.map(file => new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onerror = () => reject(new Error(`Falha ao ler ${file.name}.`));
-        reader.onload = () => {
-          const image = new Image();
-          image.onerror = () => reject(new Error(`A imagem ${file.name} não pôde ser aberta.`));
-          image.onload = () => {
-            try {
-              const scale = Math.min(1, 1280 / Math.max(image.width, image.height));
-              const canvas = document.createElement('canvas');
-              canvas.width = Math.max(1, Math.round(image.width * scale));
-              canvas.height = Math.max(1, Math.round(image.height * scale));
-              const context = canvas.getContext('2d');
-              if (!context) throw new Error('Não foi possível processar a imagem.');
-              context.fillStyle = '#ffffff';
-              context.fillRect(0, 0, canvas.width, canvas.height);
-              context.drawImage(image, 0, 0, canvas.width, canvas.height);
-              resolve(canvas.toDataURL('image/jpeg', 0.8));
-            } catch (failure) { reject(failure); }
-          };
-          image.src = reader.result;
-        };
-        reader.readAsDataURL(file);
-      })));
+      const photos = await processVehiclePhotos(files, currentPhotos.length, () => photoSession.current !== session);
       if (photoSession.current !== session) return;
       setCurrentPhotos(previous => [...previous, ...photos]);
     } catch (failure) {
