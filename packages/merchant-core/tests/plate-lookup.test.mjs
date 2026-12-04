@@ -12,12 +12,17 @@ test('consulta apenas placas de amostra válidas e preserva os dados editados', 
   assert.equal(lookupDemoPlate('ZZZ9999'), null);
   const sample = lookupDemoPlate('abc-1234');
   assert.equal(sample.title, 'Toyota Corolla Cross');
+  assert.equal(sample.checks.restrictions, 'Nenhuma pendência');
+  assert.equal(lookupDemoPlate('BRA2E19').checks.restrictions, 'Pendência administrativa');
   const form = applyPlateSample({ price: 50000, km: 123, notes: 'Revisar', features: [] }, sample);
   assert.equal(form.plate, 'ABC1234');
   assert.equal(form.price, 50000);
   assert.equal(form.km, 123);
   assert.equal(form.notes, 'Revisar');
   assert(!('referencePrice' in form));
+  assert(!('checks' in form), 'As situações simuladas não devem virar dados do veículo');
+  sample.checks.theft = 'Alterado';
+  assert.equal(lookupDemoPlate('ABC1234').checks.theft, 'Nenhum registro');
   sample.title = 'Alterado';
   assert.equal(lookupDemoPlate('ABC1234').title, 'Toyota Corolla Cross');
 });

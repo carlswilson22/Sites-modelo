@@ -342,14 +342,14 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
 
                   {/* Status Badge */}
                   <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider ${
+                    <span data-inventory-status className={`text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider text-white ${
                       car.status === 'vendido'
-                        ? 'bg-emerald-500/90 text-white'
-                        : car.ownership_type === 'consignado'
-                        ? 'bg-purple-600/90 text-white'
-                        : 'bg-blue-600/90 text-white'
+                        ? 'bg-emerald-700'
+                        : car.status === 'reservado'
+                        ? 'bg-amber-700'
+                        : car.status === 'disponivel' ? 'bg-blue-700' : 'bg-slate-600'
                     }`}>
-                      {car.status === 'vendido' ? 'Vendido' : car.ownership_type}
+                      {car.status === 'vendido' ? 'Vendido' : car.status === 'reservado' ? 'Reservado' : car.status === 'disponivel' ? 'Disponível' : 'Não informado'}
                     </span>
 
                     {/* Alerta de Dias em Estoque (> 60 dias) */}
@@ -367,11 +367,13 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
                   <button
                     type="button"
                     onClick={() => handleTogglePublish(car.id)}
-                    className={`absolute top-3 right-3 p-1.5 rounded-lg backdrop-blur-md transition-colors ${
+                    className={`absolute top-3 right-3 h-11 w-11 flex items-center justify-center rounded-xl bg-white shadow-lg ring-1 ring-slate-400 transition-colors ${
                       car.is_published
-                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/30'
-                        : 'bg-rose-500/20 text-rose-400 border border-rose-500/30 hover:bg-rose-500/30'
+                        ? 'text-emerald-700 hover:bg-emerald-50'
+                        : 'text-rose-700 hover:bg-rose-50'
                     }`}
+                    aria-label={car.is_published ? 'Ocultar veículo da vitrine' : 'Publicar veículo na vitrine'}
+                    aria-pressed={Boolean(car.is_published)}
                     title={car.is_published ? 'Publicado na Vitrine (Clique para ocultar)' : 'Oculto na Vitrine (Clique para publicar)'}
                   >
                     {car.is_published ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}

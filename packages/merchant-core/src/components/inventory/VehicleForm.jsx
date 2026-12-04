@@ -1,7 +1,8 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Car, X } from 'lucide-react';
 import { QuickPlateRegistration } from '../common/QuickPlateRegistration';
 import { isRemote } from '../../services/remote';
+import { validateVehicleForm, normalizeVehicleForm } from '../../utils/vehicleFormValidation';
 
 // Itens de série padronizados para marcação rápida (E5)
 const STANDARD_FEATURES = [
@@ -27,13 +28,13 @@ export function VehicleForm({ selectedVehicle, vehicles, tier, error, onClose, o
         marca: selectedVehicle.marca || '',
         title: selectedVehicle.title,
         version: selectedVehicle.version,
-        category: selectedVehicle.category || 'sedan',
+        category: selectedVehicle.category || '',
         year: selectedVehicle.year,
         km: selectedVehicle.km,
         transmission: selectedVehicle.transmission,
         fuel: selectedVehicle.fuel,
         color: selectedVehicle.color,
-        doors: selectedVehicle.doors || 4,
+        doors: selectedVehicle.doors || '',
         engine: selectedVehicle.engine || '',
         power: selectedVehicle.power || '',
         price: selectedVehicle.price,
@@ -46,43 +47,56 @@ export function VehicleForm({ selectedVehicle, vehicles, tier, error, onClose, o
         tags: selectedVehicle.tags || []
       } : {
         plate: '',
+        marca: '',
         title: '',
         version: '',
-        category: 'sedan',
-        year: '2023/2023',
-        km: 20000,
-        transmission: 'Automático',
-        fuel: 'Flex',
-        color: 'Preto',
-        doors: 4,
-        engine: '1.0',
-        power: '100 cv',
-        price: 75000,
-        status: 'disponivel',
-        ownership_type: 'proprio',
+        category: '',
+        year: '',
+        km: '',
+        transmission: '',
+        fuel: '',
+        color: '',
+        doors: '',
+        engine: '',
+        power: '',
+        price: '',
+        status: '',
+        ownership_type: '',
         is_published: 1,
         days_in_stock: 0,
-        notes: 'Veículo em excelente estado de conservação.',
-        features: ['Ar-condicionado Digital', 'Direção Elétrica Progressiva'],
-        tags: ['Garantia']
+        notes: '',
+        features: [],
+        tags: []
       });
-  const [formError, setFormError] = useState('');
+  const [formErrors, setFormErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const saveInProgress = useRef(false);
+  const errorsRef = useRef(null);
+  useEffect(() => {
+    setFormErrors(previous => {
+      if (!Object.keys(previous).length) return previous;
+      const remaining = validateVehicleForm(formData);
+      const next = Object.fromEntries(Object.keys(previous).filter(field => remaining[field]).map(field => [field, remaining[field]]));
+      return Object.keys(next).length === Object.keys(previous).length ? previous : next;
+    });
+  }, [formData]);
 
   const handleSaveVehicle = async event => {
     event.preventDefault();
     if (saveInProgress.current) return;
-    if (!formData.title.trim() || !Number.isFinite(formData.price) || formData.price <= 0) {
-      setFormError('Informe o nome do veículo e um preço maior que zero.');
+    const validationErrors = validateVehicleForm(formData);
+    if (Object.keys(validationErrors).length) {
+      setFormErrors(validationErrors);
+      window.requestAnimationFrame(() => errorsRef.current?.focus());
       return;
     }
-    setFormError('');
+    setFormErrors({});
     saveInProgress.current = true;
     setSaving(true);
     try {
-      const vehicle = selectedVehicle ? { ...selectedVehicle, ...formData } : {
-        ...formData,
+      const cleanData = normalizeVehicleForm(formData);
+      const vehicle = selectedVehicle ? { ...selectedVehicle, ...cleanData } : {
+        ...cleanData,
         cover_photo: '/images/placeholder-carro.jpg',
         photos: ['/images/placeholder-carro.jpg']
       };
@@ -111,14 +125,21 @@ export function VehicleForm({ selectedVehicle, vehicles, tier, error, onClose, o
               </button>
             </div>
 
-            <form onSubmit={handleSaveVehicle} className="flex-1 overflow-y-auto p-4 sm:p-6">
+            <form data-vehicle-form onSubmit={handleSaveVehicle} noValidate className="flex-1 overflow-y-auto p-4 sm:p-6">
               <fieldset disabled={saving} className="space-y-5">
-              {(formError || error) && <p role="alert" className="p-3 rounded-xl border border-rose-700 text-rose-200 bg-rose-950/40">{formError || error}</p>}
+              {error && <p role="alert" className="p-3 rounded-xl border border-rose-700 text-rose-200 bg-rose-950/40">{error}</p>}
+              {Object.keys(formErrors).length > 0 && <div ref={errorsRef} tabIndex={-1} role="alert" className="p-3 rounded-xl border border-rose-700 text-rose-200 bg-rose-950/40 text-sm"><strong>Revise os campos abaixo:</strong><ul className="list-disc pl-5 mt-1">{Object.values(formErrors).map(message => <li key={message}>{message}</li>)}</ul></div>}
               {tier === 3 && !selectedVehicle && <QuickPlateRegistration formData={formData} setFormData={setFormData} vehicles={vehicles} isRemote={isRemote} />}
+              <p className="text-xs text-slate-400">Os campos com * são obrigatórios. As fotos podem ser adicionadas após salvar.</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Modelo / Título *</label>
+                  <label htmlFor="vehicle-brand" className="block text-xs font-semibold text-slate-300 mb-1">Marca *</label>
+                  <input id="vehicle-brand" name="marca" type="text" required maxLength={60} aria-invalid={!!formErrors.marca} value={formData.marca} onChange={e => setFormData({ ...formData, marca: e.target.value })} className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs sm:text-sm focus:border-blue-500 focus:outline-none" placeholder="Ex: Chevrolet" />
+                </div>
+                <div>
+                  <label htmlFor="vehicle-title" className="block text-xs font-semibold text-slate-300 mb-1">Modelo / Título *</label>
                   <input
+                    id="vehicle-title" name="title" maxLength={120} aria-invalid={!!formErrors.title}
                     type="text"
                     required
                     value={formData.title}
@@ -129,8 +150,9 @@ export function VehicleForm({ selectedVehicle, vehicles, tier, error, onClose, o
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Versão Completa</label>
+                  <label htmlFor="vehicle-version" className="block text-xs font-semibold text-slate-300 mb-1">Versão Completa *</label>
                   <input
+                    id="vehicle-version" name="version" required maxLength={120} aria-invalid={!!formErrors.version}
                     type="text"
                     value={formData.version}
                     onChange={(e) => setFormData({ ...formData, version: e.target.value })}
@@ -140,22 +162,24 @@ export function VehicleForm({ selectedVehicle, vehicles, tier, error, onClose, o
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Preço de Venda (R$) *</label>
+                  <label htmlFor="vehicle-price" className="block text-xs font-semibold text-slate-300 mb-1">Preço de Venda (R$) *</label>
                   <input
+                    id="vehicle-price" name="price" aria-invalid={!!formErrors.price}
                     type="number"
                     required
                     min="0.01"
                     step="0.01"
                     value={formData.price}
-                    onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) || 0 })}
+                    onChange={(e) => setFormData({ ...formData, price: e.target.value })}
                     className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs sm:text-sm focus:border-blue-500 focus:outline-none"
                     placeholder="119900"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Ano Modelo / Fab</label>
+                  <label htmlFor="vehicle-year" className="block text-xs font-semibold text-slate-300 mb-1">Ano de fabricação / modelo *</label>
                   <input
+                    id="vehicle-year" name="year" required maxLength={9} aria-invalid={!!formErrors.year}
                     type="text"
                     value={formData.year}
                     onChange={(e) => setFormData({ ...formData, year: e.target.value })}
@@ -165,18 +189,20 @@ export function VehicleForm({ selectedVehicle, vehicles, tier, error, onClose, o
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Quilometragem (KM)</label>
+                  <label htmlFor="vehicle-km" className="block text-xs font-semibold text-slate-300 mb-1">Quilometragem (km) *</label>
                   <input
+                    id="vehicle-km" name="km" required min="0" max="3000000" step="1" aria-invalid={!!formErrors.km}
                     type="number"
                     value={formData.km}
-                    onChange={(e) => setFormData({ ...formData, km: parseInt(e.target.value) || 0 })}
+                    onChange={(e) => setFormData({ ...formData, km: e.target.value })}
                     className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs sm:text-sm focus:border-blue-500 focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Cor</label>
+                  <label htmlFor="vehicle-color" className="block text-xs font-semibold text-slate-300 mb-1">Cor *</label>
                   <input
+                    id="vehicle-color" name="color" required maxLength={40} aria-invalid={!!formErrors.color}
                     type="text"
                     value={formData.color}
                     onChange={(e) => setFormData({ ...formData, color: e.target.value })}
@@ -185,12 +211,46 @@ export function VehicleForm({ selectedVehicle, vehicles, tier, error, onClose, o
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Tipo de Estoque (E3)</label>
+                  <label htmlFor="vehicle-category" className="block text-xs font-semibold text-slate-300 mb-1">Categoria *</label>
+                  <select id="vehicle-category" name="category" required aria-invalid={!!formErrors.category} value={formData.category} onChange={e => setFormData({ ...formData, category: e.target.value })} className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs sm:text-sm focus:border-blue-500 focus:outline-none">
+                    <option value="">Selecione a categoria</option>
+                    {formData.category && !['sedan', 'hatch', 'suv', 'pickup', 'esportivo', 'outro'].includes(formData.category) && <option value={formData.category}>{formData.category}</option>}
+                    <option value="sedan">Sedã</option><option value="hatch">Hatch</option><option value="suv">SUV</option><option value="pickup">Picape</option><option value="esportivo">Esportivo</option><option value="outro">Outro</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="vehicle-transmission" className="block text-xs font-semibold text-slate-300 mb-1">Câmbio *</label>
+                  <input id="vehicle-transmission" name="transmission" type="text" required maxLength={40} aria-invalid={!!formErrors.transmission} value={formData.transmission} onChange={e => setFormData({ ...formData, transmission: e.target.value })} placeholder="Ex: Automático 6 marchas" className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs sm:text-sm focus:border-blue-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label htmlFor="vehicle-fuel" className="block text-xs font-semibold text-slate-300 mb-1">Combustível *</label>
+                  <select id="vehicle-fuel" name="fuel" required aria-invalid={!!formErrors.fuel} value={formData.fuel} onChange={e => setFormData({ ...formData, fuel: e.target.value })} className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs sm:text-sm focus:border-blue-500 focus:outline-none">
+                    <option value="">Selecione o combustível</option>
+                    {formData.fuel && !['Flex', 'Gasolina', 'Etanol', 'Diesel', 'Elétrico', 'Híbrido', 'GNV', 'Outro'].includes(formData.fuel) && <option value={formData.fuel}>{formData.fuel}</option>}
+                    {['Flex', 'Gasolina', 'Etanol', 'Diesel', 'Elétrico', 'Híbrido', 'GNV', 'Outro'].map(value => <option key={value} value={value}>{value}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="vehicle-doors" className="block text-xs font-semibold text-slate-300 mb-1">Portas *</label>
+                  <input id="vehicle-doors" name="doors" type="number" required min="1" max="10" step="1" aria-invalid={!!formErrors.doors} value={formData.doors} onChange={e => setFormData({ ...formData, doors: e.target.value })} className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs sm:text-sm focus:border-blue-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label htmlFor="vehicle-engine" className="block text-xs font-semibold text-slate-300 mb-1">Motor *</label>
+                  <input id="vehicle-engine" name="engine" type="text" required maxLength={60} aria-invalid={!!formErrors.engine} value={formData.engine} onChange={e => setFormData({ ...formData, engine: e.target.value })} placeholder="Ex: 1.2 Turbo" className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs sm:text-sm focus:border-blue-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label htmlFor="vehicle-power" className="block text-xs font-semibold text-slate-300 mb-1">Potência *</label>
+                  <input id="vehicle-power" name="power" type="text" required maxLength={40} aria-invalid={!!formErrors.power} value={formData.power} onChange={e => setFormData({ ...formData, power: e.target.value })} placeholder="Ex: 133 cv" className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs sm:text-sm focus:border-blue-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label htmlFor="vehicle-ownership" className="block text-xs font-semibold text-slate-300 mb-1">Tipo de Estoque *</label>
                   <select
+                    id="vehicle-ownership" name="ownership_type" required aria-invalid={!!formErrors.ownership_type}
                     value={formData.ownership_type}
                     onChange={(e) => setFormData({ ...formData, ownership_type: e.target.value })}
                     className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs sm:text-sm focus:border-blue-500 focus:outline-none"
                   >
+                    <option value="">Selecione o tipo de estoque</option>
                     <option value="proprio">Próprio da Loja</option>
                     <option value="consignado">Consignado de Terceiro</option>
                     <option value="parceiro">Parceiro / Repasse</option>
@@ -198,12 +258,14 @@ export function VehicleForm({ selectedVehicle, vehicles, tier, error, onClose, o
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Situação de Venda</label>
+                  <label htmlFor="vehicle-status" className="block text-xs font-semibold text-slate-300 mb-1">Situação de Venda *</label>
                   <select
+                    id="vehicle-status" name="status" required aria-invalid={!!formErrors.status}
                     value={formData.status}
                     onChange={(e) => setFormData({ ...formData, status: e.target.value })}
                     className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs sm:text-sm focus:border-blue-500 focus:outline-none"
                   >
+                    <option value="">Selecione a situação</option>
                     <option value="disponivel">Disponível</option>
                     <option value="reservado">Reservado</option>
                     <option value="vendido">Vendido</option>
@@ -213,8 +275,9 @@ export function VehicleForm({ selectedVehicle, vehicles, tier, error, onClose, o
 
               {/* Ficha do Anúncio (E5): Descrição Editável */}
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Descrição do Anúncio (E5)</label>
+                <label htmlFor="vehicle-notes" className="block text-xs font-semibold text-slate-300 mb-1">Descrição do Anúncio (opcional)</label>
                 <textarea
+                  id="vehicle-notes" name="notes" maxLength={2000} aria-invalid={!!formErrors.notes}
                   rows={3}
                   value={formData.notes}
                   onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
