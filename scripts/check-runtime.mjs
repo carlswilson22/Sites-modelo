@@ -1124,7 +1124,9 @@ for (const [model, scenario] of scenarios) {
         assert.equal(labels.includes('Auditoria & LGPD'), role === 'proprietario', 'Auditoria deve estar disponível apenas ao proprietário em todos os modelos');
         assert.equal(labels.includes('Estúdio de Stories 1080p'), model === 'luxury-dealership', 'Ferramentas avançadas devem pertencer ao Enterprise Premium');
         assert.equal(new Set(labels).size, labels.length, 'Itens duplicados no menu do painel');
-        assert(!labels.includes('Clientes (CRM)') && !labels.includes('Contratos Avançados & Troca'), 'Menu mantém cadastros ou contratos separados');
+        assert(!labels.includes('Contratos Avançados & Troca'), 'Menu mantém contratos separados');
+        // CRM de clientes faz parte do Expert e do Premium (contrato v6, Anexo II).
+        assert.equal(labels.includes('Clientes (CRM)'), model !== 'auto-dealership', 'CRM de clientes deve estar no Expert e no Premium');
         assert([...menu.querySelectorAll('details')].every(group => group.querySelectorAll('button').length > 1), 'Menu contém seção com apenas uma ferramenta');
         const icons = [...menu.querySelectorAll('button svg')].map(icon => icon.getAttribute('class'));
         assert.equal(new Set(icons).size, icons.length, 'Menu contém ícones repetidos');
