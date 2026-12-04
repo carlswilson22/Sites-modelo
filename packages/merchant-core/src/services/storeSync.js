@@ -10,6 +10,7 @@
 
 const EVENT_PREFIX = 'merchant_store_update_';
 import { normalizeVehicle } from '../utils/vehicles.js';
+import { findVehicleByPlate } from '../utils/plateLookup.js';
 import { marketingAttribution } from '../utils/marketing.js';
 import { reconcileCatalogMedia } from '../utils/catalogMedia.js';
 import { createRecordId } from '../utils/recordId.js';
@@ -129,8 +130,11 @@ const localStoreSync = {
   /**
    * Salva ou atualiza um veículo no estoque da loja
    */
-  saveVehicle(storeKey, vehicle, fallbackData = []) {
+  saveVehicle(storeKey, vehicle, fallbackData = [], options = {}) {
     const list = readVehicles(storeKey, fallbackData);
+    if (options.enforceUniquePlate && vehicle.plate && findVehicleByPlate(list, vehicle.plate, vehicle.id)) {
+      throw new Error('Esta placa já está cadastrada no estoque.');
+    }
     let updated;
     const exists = list.some(v => v.id === vehicle.id);
     if (exists) {

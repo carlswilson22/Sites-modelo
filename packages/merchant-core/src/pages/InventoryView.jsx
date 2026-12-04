@@ -7,8 +7,7 @@ import { MerchantModalTransition } from '../components/common/MerchantModalTrans
 import { storeSync } from '../services/storeSync';
 import { isRemote } from '../services/remote';
 import { VehicleImage } from '../components/common/VehicleImage';
-import { QuickPlateRegistration } from '../components/common/QuickPlateRegistration';
-import { findVehicleByPlate } from '../utils/plateLookup';
+import { VehicleForm } from '../components/inventory/VehicleForm';
 import { getVehicleGallery, getVehicle360Images, validateVehicle360Images } from '../utils/vehicleGallery';
 import { hasVehicle360 } from '../utils/storeExperience';
 import {
@@ -33,24 +32,6 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
-// Itens de série padronizados para marcação rápida (E5)
-const STANDARD_FEATURES = [
-  'Ar-condicionado Digital',
-  'Direção Elétrica Progressiva',
-  'Central Multimídia com Apple CarPlay / Android Auto',
-  'Câmera de Ré com Linhas Guias',
-  'Sensor de Estacionamento Traseiro',
-  'Controle Eletrônico de Estabilidade (ESP)',
-  'Assistente de Partida em Rampas (Hill Assist)',
-  'Faróis e Lanternas Full LED',
-  'Rodas de Liga Leve Diamantadas',
-  'Bancos em Couro com Ajuste de Altura',
-  'Chave Presencial com Partida por Botão (Start/Stop)',
-  'Airbags Frontais, Laterais e de Cortina',
-  'Freios ABS com Distribuição Eletrônica (EBD)',
-  'Piloto Automático Adaptativo / Cruise Control'
-];
-
 export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], dealership, tier = 1 }) {
   const { hasRole } = useAuth();
   const [vehicles, setVehicles] = useState([]);
@@ -63,29 +44,7 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
   const [isReadingPhotos, setIsReadingPhotos] = useState(false);
   const photoSession = useRef(0);
   const readingPhotos = useRef(false);
-
-  // Estado do formulário de veículo (E3, E5)
-  const [formData, setFormData] = useState({
-    title: '',
-    version: '',
-    category: 'sedan',
-    year: '2023/2023',
-    km: 25000,
-    transmission: 'Automático',
-    fuel: 'Flex',
-    color: 'Branco',
-    doors: 4,
-    engine: '1.0 Turbo',
-    power: '120 cv',
-    price: 85000,
-    status: 'disponivel',
-    ownership_type: 'proprio',
-    is_published: 1,
-    days_in_stock: 15,
-    notes: 'Veículo revisado. Confira laudo e documentação com a loja.',
-    features: ['Ar-condicionado Digital', 'Direção Elétrica Progressiva', 'Central Multimídia com Apple CarPlay / Android Auto'],
-    tags: ['Único Dono', 'Laudo Cautelar Aprovado', 'Garantia']
-  });
+  const formSession = useRef(0);
 
   // Estado do gestor de fotos (E4: até 20 fotos, capa, ordem, remoção)
   const [photosList, setPhotosList] = useState([]);
@@ -97,9 +56,9 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
 
   useEffect(() => () => { photoSession.current += 1; }, []);
 
-  const saveVehicle = async vehicle => {
+  const saveVehicle = async (vehicle, options) => {
     try {
-      setVehicles(await storeSync.saveVehicle(storeKey, vehicle, defaultVehicles));
+      setVehicles(await storeSync.saveVehicle(storeKey, vehicle, defaultVehicles, options));
       setError('');
       return true;
     } catch (failure) {
@@ -148,87 +107,11 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
   }, [vehicles, searchTerm, filterStatus]);
 
   // Abertura de modal para criar ou editar
-  const handleOpenEdit = (v = null) => {
+  const handleOpenEdit = (vehicle = null) => {
     setError('');
-    if (v) {
-      setSelectedVehicle(v);
-      setFormData({
-        plate: v.plate || '',
-        marca: v.marca || '',
-        title: v.title,
-        version: v.version,
-        category: v.category || 'sedan',
-        year: v.year,
-        km: v.km,
-        transmission: v.transmission,
-        fuel: v.fuel,
-        color: v.color,
-        doors: v.doors || 4,
-        engine: v.engine || '',
-        power: v.power || '',
-        price: v.price,
-        status: v.status,
-        ownership_type: v.ownership_type,
-        is_published: v.is_published,
-        days_in_stock: v.days_in_stock,
-        notes: v.notes || '',
-        features: v.features || [],
-        tags: v.tags || []
-      });
-    } else {
-      setSelectedVehicle(null);
-      setFormData({
-        plate: '',
-        title: '',
-        version: '',
-        category: 'sedan',
-        year: '2023/2023',
-        km: 20000,
-        transmission: 'Automático',
-        fuel: 'Flex',
-        color: 'Preto',
-        doors: 4,
-        engine: '1.0',
-        power: '100 cv',
-        price: 75000,
-        status: 'disponivel',
-        ownership_type: 'proprio',
-        is_published: 1,
-        days_in_stock: 0,
-        notes: 'Veículo em excelente estado de conservação.',
-        features: ['Ar-condicionado Digital', 'Direção Elétrica Progressiva'],
-        tags: ['Garantia']
-      });
-    }
+    formSession.current += 1;
+    setSelectedVehicle(vehicle);
     setIsModalOpen(true);
-  };
-
-  // Salvar veículo (E3, E5) com storeSync
-  const handleSaveVehicle = async (e) => {
-    e.preventDefault();
-    if (!formData.title.trim() || !Number.isFinite(formData.price) || formData.price <= 0) {
-      setError('Informe o nome do veículo e um preço maior que zero.');
-      return;
-    }
-    if (!isRemote && formData.plate && findVehicleByPlate(storeSync.getVehicles(storeKey, defaultVehicles), formData.plate, selectedVehicle?.id)) {
-      setError('Esta placa já está cadastrada no estoque.');
-      return;
-    }
-
-    if (selectedVehicle) {
-      // Editar
-      const updatedItem = { ...selectedVehicle, ...formData };
-      if (!(await saveVehicle(updatedItem))) return;
-    } else {
-      // Criar
-      const newVehicle = {
-        ...formData,
-        cover_photo: '/images/placeholder-carro.jpg',
-        photos: ['/images/placeholder-carro.jpg']
-      };
-      if (!(await saveVehicle(newVehicle))) return;
-    }
-    setIsModalOpen(false);
   };
 
   // Alternar visibilidade no site (Publicado / Oculto)
@@ -561,185 +444,10 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
         })}
       </div>
 
-      {/* 4. Modal de Cadastro e Edição (E3, E5) */}
+      {/* O formulário atualiza sem redesenhar a lista de veículos. */}
       <MerchantModalTransition open={isModalOpen}>{isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-[#0b1324] border border-slate-800 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-            <div className="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between">
-              <h2 className="font-bold text-white text-base sm:text-lg flex items-center gap-2">
-                <Car className="w-5 h-5 text-blue-400" />
-                {selectedVehicle ? 'Editar Veículo' : 'Cadastrar Novo Veículo no Estoque'}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveVehicle} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
-              {error && <p role="alert" className="p-3 rounded-xl border border-rose-700 text-rose-200 bg-rose-950/40">{error}</p>}
-              {tier === 3 && !selectedVehicle && <QuickPlateRegistration formData={formData} setFormData={setFormData} vehicles={vehicles} isRemote={isRemote} />}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Modelo / Título *</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.title}
-                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs sm:text-sm focus:border-blue-500 focus:outline-none"
-                    placeholder="Ex: Chevrolet Tracker"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Versão Completa</label>
-                  <input
-                    type="text"
-                    value={formData.version}
-                    onChange={(e) => setFormData({ ...formData, version: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs sm:text-sm focus:border-blue-500 focus:outline-none"
-                    placeholder="Ex: 1.2 Turbo Premier AT"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Preço de Venda (R$) *</label>
-                  <input
-                    type="number"
-                    required
-                    min="0.01"
-                    step="0.01"
-                    value={formData.price}
-                    onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) || 0 })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs sm:text-sm focus:border-blue-500 focus:outline-none"
-                    placeholder="119900"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Ano Modelo / Fab</label>
-                  <input
-                    type="text"
-                    value={formData.year}
-                    onChange={(e) => setFormData({ ...formData, year: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs sm:text-sm focus:border-blue-500 focus:outline-none"
-                    placeholder="2023/2023"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Quilometragem (KM)</label>
-                  <input
-                    type="number"
-                    value={formData.km}
-                    onChange={(e) => setFormData({ ...formData, km: parseInt(e.target.value) || 0 })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs sm:text-sm focus:border-blue-500 focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Cor</label>
-                  <input
-                    type="text"
-                    value={formData.color}
-                    onChange={(e) => setFormData({ ...formData, color: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs sm:text-sm focus:border-blue-500 focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Tipo de Estoque (E3)</label>
-                  <select
-                    value={formData.ownership_type}
-                    onChange={(e) => setFormData({ ...formData, ownership_type: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs sm:text-sm focus:border-blue-500 focus:outline-none"
-                  >
-                    <option value="proprio">Próprio da Loja</option>
-                    <option value="consignado">Consignado de Terceiro</option>
-                    <option value="parceiro">Parceiro / Repasse</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Situação de Venda</label>
-                  <select
-                    value={formData.status}
-                    onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs sm:text-sm focus:border-blue-500 focus:outline-none"
-                  >
-                    <option value="disponivel">Disponível</option>
-                    <option value="reservado">Reservado</option>
-                    <option value="vendido">Vendido</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Ficha do Anúncio (E5): Descrição Editável */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Descrição do Anúncio (E5)</label>
-                <textarea
-                  rows={3}
-                  value={formData.notes}
-                  onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs sm:text-sm focus:border-blue-500 focus:outline-none"
-                  placeholder="Descreva destaques, revisões e diferenciais do carro..."
-                />
-              </div>
-
-              {/* Ficha do Anúncio (E5): Itens de Série com Lista de Marcação */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-2">Itens de Série (Marcação Rápida - E5)</label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-44 overflow-y-auto p-2 rounded-xl bg-slate-950/60 border border-slate-800">
-                  {STANDARD_FEATURES.map((item, idx) => {
-                    const isChecked = formData.features.includes(item);
-                    return (
-                      <label
-                        key={idx}
-                        className={`flex items-center gap-2 p-2 rounded-lg text-xs cursor-pointer transition-colors ${
-                          isChecked ? 'bg-blue-600/10 text-blue-300 font-semibold' : 'text-slate-400 hover:bg-slate-900'
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={isChecked}
-                          onChange={() => {
-                            if (isChecked) {
-                              setFormData({ ...formData, features: formData.features.filter(f => f !== item) });
-                            } else {
-                              setFormData({ ...formData, features: [...formData.features, item] });
-                            }
-                          }}
-                          className="rounded text-blue-600 focus:ring-0"
-                        />
-                        <span>{item}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="pt-4 border-t border-slate-800 flex items-center justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-slate-400 hover:text-white text-xs font-semibold"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs sm:text-sm shadow-lg shadow-blue-600/30"
-                >
-                  Salvar Veículo
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <VehicleForm key={formSession.current} selectedVehicle={selectedVehicle} vehicles={vehicles} tier={tier} error={error}
+          onClose={() => setIsModalOpen(false)} onSave={vehicle => saveVehicle(vehicle, { enforceUniquePlate: true })} />
       )}</MerchantModalTransition>
 
       {/* 5. Modal do Gestor de Fotos (E4: até 20 fotos, capa, reordenar, remover) */}

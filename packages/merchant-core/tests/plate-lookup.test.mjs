@@ -35,5 +35,10 @@ test('placa aplicada persiste no estoque e permite identificar duplicidade', () 
   assert.equal(findVehicleByPlate(saved, 'bra-2e19').id, vehicle.id);
   assert.equal(findVehicleByPlate(saved, 'BRA2E19', vehicle.id), undefined);
   assert.equal(findVehicleByPlate(saved, ''), undefined);
+  const before = values.get('store_vehicles_apexluxury');
+  assert.throws(() => storeSync.saveVehicle('apexluxury', { ...vehicle, id: undefined, plate: 'bra-2e19' }, [], { enforceUniquePlate: true }), /já está cadastrada/);
+  assert.equal(values.get('store_vehicles_apexluxury'), before, 'Uma placa repetida não deve alterar o estoque');
+  const updated = storeSync.saveVehicle('apexluxury', { ...vehicle, title: 'Tracker editado' }, [], { enforceUniquePlate: true });
+  assert.equal(updated[0].title, 'Tracker editado');
   assert.deepEqual(storeSync.getVehicles('autoelite'), []);
 });
