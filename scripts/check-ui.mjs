@@ -76,6 +76,13 @@ for (const [name, Component, props] of [
   try {
     const html = renderToString(React.createElement(StoreAccessProvider, { storeKey: 'qa', storeName: 'Loja de teste' }, React.createElement(Component, props)));
     if (!html.length) throw new Error('Conteúdo vazio');
+    if (name === 'portal') {
+      for (const model of modelsList) {
+        const hasPlate = model.features.some(feature => /cadastro rápido por placa/i.test(feature));
+        if (hasPlate !== (model.id !== 'auto-dealership')) throw new Error('Destaque de cadastro por placa não corresponde ao modelo');
+      }
+      if (/visualizador 360|giro 360|visão 360/i.test(html)) throw new Error('Portal ainda divulga o visualizador removido');
+    }
     if (name === 'modelo-1') {
       const originalRandom = Math.random;
       let first, second;

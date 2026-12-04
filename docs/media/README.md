@@ -13,7 +13,7 @@ ano, versão, mercado e acabamento podem diferir do anúncio de demonstração.
 A galeria exibe esse aviso e os créditos de cada foto.
 
 A revisão de mídia troca apenas o conjunto original conhecido, identificado
-por loja, ID, nome, capa, lista de fotos e quadros 360°. Preço, situação e
+por loja, ID, nome, capa, lista de fotos e metadados legados. Preço, situação e
 fotos personalizadas são preservados. Nenhum anúncio excluído é recriado.
 Uma revisão antiga só é atualizada quando sua mídia continua intacta.
 

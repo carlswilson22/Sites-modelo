@@ -130,7 +130,7 @@ Acrescenta:
 
 ### Painel — quinze entradas para o proprietário
 
-Inclui os dez anteriores e acrescenta:
+Inclui os dez anteriores, inclusive o cadastro rápido demonstrativo por placa no estoque, e acrescenta:
 
 10. **Consignação:** consignante, comissão, taxas, diárias, vigência,
     prazo e cálculo de repasse; gravação local na demonstração.

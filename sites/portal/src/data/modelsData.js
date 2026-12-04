@@ -37,7 +37,8 @@ export const modelsList = [
       'Simulação de financiamento no anúncio',
       'Avaliação do usado na troca',
       'Favoritos para o cliente salvar veículos',
-      'Concierge no anúncio e módulos de gestão'
+      'Concierge no anúncio e módulos de gestão',
+      'Cadastro rápido por placa no painel'
     ]
   },
   {
@@ -55,7 +56,7 @@ export const modelsList = [
     features: [
       'Vídeo panorâmico e filtros na página inicial',
       'Comparação de até três veículos e favoritos',
-      'Galeria de fotos em cada anúncio',
+      'Cadastro rápido por placa no painel',
       'Calculadora de custo total e dossiê do veículo',
       'Atendimento e financiamento dentro do anúncio'
     ]

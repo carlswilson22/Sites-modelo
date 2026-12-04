@@ -48,6 +48,7 @@ painel não equivale a quantidade de integrações operacionais contratadas.
 | Publicação | Portal e três sites estáticos no GitHub Pages | Site escolhido, ambiente de homologação e ambiente final |
 | Contas e acesso | Cadastro/login local de demonstração; três perfis de equipe | Autenticação de clientes/equipe em servidor, recuperação e gestão de acesso |
 | Estoque, CRM e contatos | Persistência no navegador, separada por loja | Banco central, sincronização, mídia, importação e acesso entre dispositivos |
+| Cadastro por placa | Preenchimento demonstrativo no DriveNow e no Enterprise, com duas placas de exemplo | Provedor, cobertura, custos e condições de consulta real a definir |
 | Financiamento | Estimativa Price com três bancos ilustrativos no anúncio | Condições reais, custos, eventual integração bancária e autorizações |
 | Atendimento | Assistente automático local e encaminhamento explícito ao WhatsApp | Canais, número da loja e eventual atendimento humano dentro do site |
 | Instagram | Arte PNG e simulação local com histórico | Conta real, permissões, hospedagem da mídia, atualização e teste do adaptador |
