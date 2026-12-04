@@ -89,6 +89,11 @@ Não inclui comparador, TCO, dossiê ampliado ou 360° padrão.
 
 Inclui as sete entradas anteriores e acrescenta:
 
+O estoque também demonstra o cadastro rápido pelas placas `ABC1234`
+e `BRA2E19`, com situações simuladas para roubo/furto, restrições e leilão.
+Os dados podem ser editados e o preço de referência é opcional;
+não há consulta oficial, FIPE ou verificação de roubo, restrições e leilão.
+
 1. **Precificador FIPE:** marca, modelo e ano do estoque; referência manual,
    preparação e margem com resultado atualizado ao alterar os valores. Sem consulta FIPE atualizada.
 2. **Financeiro e margens:** cadastrar/editar/remover gastos por veículo;
@@ -128,11 +133,6 @@ Acrescenta:
 ### Painel — quinze entradas para o proprietário
 
 Inclui os dez anteriores e acrescenta:
-
-O estoque também demonstra o cadastro rápido pelas placas `ABC1234`
-e `BRA2E19`, com situações simuladas para roubo/furto, restrições e leilão.
-Os dados podem ser editados e o preço de referência é opcional;
-não há consulta oficial, FIPE ou verificação de roubo, restrições e leilão.
 
 10. **Consignação:** consignante, comissão, taxas, diárias, vigência,
     prazo e cálculo de repasse; gravação local na demonstração.

@@ -32,7 +32,7 @@ acesso à rota no frontend, desde que a edição inclua o módulo.
 | --- | --- | --- | --- | --- | --- |
 | `dashboard` — Início e indicadores | Sim | Sim | Sim | T/G/P | Dados locais |
 | `inventory` — Estoque | Sim | Sim | Sim | T/G/P | Cadastro, edição, publicação e mídia locais |
-| Cadastro rápido por placa no estoque | Não | Não | Sim | T/G/P | Placas fictícias; sem consulta oficial ou FIPE |
+| Cadastro rápido por placa no estoque | Não | Sim | Sim | T/G/P | Placas de demonstração; sem consulta oficial ou FIPE |
 | `leads` — Contatos e propostas | Sim | Sim | Sim | T/G/P | Situações, observações, histórico e conversa local |
 | `agenda` — Agenda e próximas ações | Sim | Sim | Sim | T/G/P | Lembretes, pedidos e acompanhamento de contatos |
 | `financing` — Financiamento | Sim | Sim | Sim | T/G/P | Estimativa com taxa manual |

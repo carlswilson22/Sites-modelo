@@ -129,7 +129,7 @@ export function VehicleForm({ selectedVehicle, vehicles, tier, error, onClose, o
               <fieldset disabled={saving} className="space-y-5">
               {error && <p role="alert" className="p-3 rounded-xl border border-rose-700 text-rose-200 bg-rose-950/40">{error}</p>}
               {Object.keys(formErrors).length > 0 && <div ref={errorsRef} tabIndex={-1} role="alert" className="p-3 rounded-xl border border-rose-700 text-rose-200 bg-rose-950/40 text-sm"><strong>Revise os campos abaixo:</strong><ul className="list-disc pl-5 mt-1">{Object.values(formErrors).map(message => <li key={message}>{message}</li>)}</ul></div>}
-              {tier === 3 && !selectedVehicle && <QuickPlateRegistration formData={formData} setFormData={setFormData} vehicles={vehicles} isRemote={isRemote} />}
+              {tier >= 2 && !selectedVehicle && <QuickPlateRegistration formData={formData} setFormData={setFormData} vehicles={vehicles} isRemote={isRemote} />}
               <p className="text-xs text-slate-400">Os campos com * são obrigatórios. As fotos podem ser adicionadas após salvar.</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>

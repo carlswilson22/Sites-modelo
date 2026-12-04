@@ -884,7 +884,7 @@ for (const [model, scenario] of scenarios) {
       button('Cadastrar Veículo').click();
       await wait(() => button('Salvar Veículo'));
       const platePanel = document.querySelector('[data-plate-lookup]');
-      assert.equal(Boolean(platePanel), model === 'popular-dealership', 'Cadastro por placa deve aparecer apenas no Enterprise');
+      assert.equal(Boolean(platePanel), model !== 'auto-dealership', 'Cadastro por placa deve aparecer no DriveNow e no Enterprise');
       if (platePanel) {
         await changeField(platePanel.querySelector('input'), 'ZZZ9999');
         button('Consultar placa').click();
