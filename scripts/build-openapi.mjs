@@ -10,7 +10,7 @@ if (missing.length) {
 }
 const spec = renderSpec();
 if (process.argv.includes('--check')) {
-  const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+  const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') : '';
   if (current !== spec) {
     console.error(`${file} está desatualizado. Rode: npm run openapi`);
     process.exit(1);

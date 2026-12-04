@@ -33,5 +33,5 @@ test('Contrato OpenAPI: perfis e módulos espelham a política (ex.: financeiro 
 test('Contrato OpenAPI: contracts/openapi.yaml está atualizado', () => {
   const file = path.join(root, 'contracts/openapi.yaml');
   assert.ok(fs.existsSync(file), 'rode npm run openapi');
-  assert.equal(fs.readFileSync(file, 'utf8'), renderSpec(), 'contrato desatualizado: rode npm run openapi');
+  assert.equal(fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n'), renderSpec(), 'contrato desatualizado: rode npm run openapi');
 });
