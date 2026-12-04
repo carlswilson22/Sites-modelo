@@ -31,6 +31,7 @@ acesso à rota no frontend, desde que a edição inclua o módulo.
 | `inventory` — Estoque | Sim | Sim | Sim | T/G/P | Cadastro, edição, publicação e mídia locais |
 | Cadastro rápido por placa no estoque | Não | Sim | Sim | T/G/P | Placas de demonstração; sem consulta oficial ou FIPE |
 | `leads` — Contatos e propostas | Sim | Sim | Sim | T/G/P | Situações, observações, histórico e conversa local |
+| Chat OLX no atendimento | Não | Não | Sim | T/G/P | Conversas simuladas no navegador; não conecta à OLX |
 | `agenda` — Agenda e próximas ações | Sim | Sim | Sim | T/G/P | Lembretes, pedidos e acompanhamento de contatos |
 | `financing` — Financiamento | Sim | Sim | Sim | T/G/P | Estimativa com taxa manual |
 | `contracts` — Contratos e termos | Sim | Sim | Sim | T/G/P | Minutas básicas, histórico e impressão |

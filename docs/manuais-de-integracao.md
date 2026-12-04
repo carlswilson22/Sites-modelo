@@ -53,6 +53,7 @@ hospedagem. Nunca colocar segredos em variáveis `VITE_*`, commits ou anexos do 
 
 | Serviço | Implementação atual | Preparação para operação real |
 | --- | --- | --- |
+| Chat OLX | Aba de demonstração no Premium, sem envio ou recebimento real | Autorização da conta, credenciais, servidor, webhook e homologação da integração |
 | Instagram | PNG, conta/publicação/histórico fictícios locais; adaptador HTTP separado | Conta autorizada, permissões vigentes, mídia acessível, atualização do adaptador e teste real |
 | IA de descrição | Adaptador opcional; texto programado sem chave ou em falha | Revisão do modelo/endpoint, segurança dos dados enviados, custos e validação humana do texto |
 | FIPE | Interface de referência manual; adaptador de valores fixos com cache em memória | Fonte autorizada/atualizada, competência dos valores e tratamento de indisponibilidade |
@@ -61,6 +62,10 @@ hospedagem. Nunca colocar segredos em variáveis `VITE_*`, commits ou anexos do 
 | Portais | Arquivo CSV local; servidor possui exportação CSV/JSON | Formato aceito pelo destino, credenciais/condições e desenvolvimento para envio direto |
 | Web Push | Não há fluxo completo de inscrição, entrega e Service Worker nesta implementação | Implementar e homologar se selecionado; não basta informar chaves VAPID |
 | E-mail | Sem envio operacional de recuperação ou formulário | Provedor, templates, URLs, entrega e fluxo de recuperação a implementar |
+
+### Chat OLX
+
+A aba no painel Premium é uma demonstração local e não acessa conversas reais. Para operar, é necessário implementar autenticação OAuth com permissão de chat, receber mensagens por webhook em servidor acessível e enviar respostas por API, conforme a documentação oficial da OLX: [recebimento](https://developers.olx.com.br/chat/receive_message.html) e [envio](https://developers.olx.com.br/chat/send_message.html). É necessário configurar e homologar a conta e a integração antes do uso real. O GitHub Pages não executa o servidor.
 
 ### Instagram
 

@@ -54,7 +54,7 @@ Vitrine panorâmica em tons cinza azulados, com veículos de valor médio, filtr
 
 ## Modelo 3 — Enterprise Premium
 
-Showroom editorial em tons âmbar, com veículos de maior valor, fotos amplas e abertura cinematográfica. A vitrine oferece favoritos, comparação, calculadora TCO, financiamento, troca e atendimento. O painel inclui as funções do Expert, o cadastro demonstrativo por placa e as ferramentas avançadas abaixo:
+Showroom editorial em tons âmbar, com veículos de maior valor, fotos amplas e abertura cinematográfica. A vitrine oferece favoritos, comparação, calculadora TCO, financiamento, troca e atendimento. O painel inclui as funções do Expert, o cadastro demonstrativo por placa e as ferramentas avançadas abaixo. Em Contatos e propostas, a aba **Chat OLX** mostra conversas de exemplo e respostas armazenadas somente neste navegador; não há conexão real com a OLX.
 
 10. **Consignação:** consignante, comissão, taxas, diárias, vigência,
     prazo e cálculo de repasse; gravação local na demonstração.

@@ -1098,6 +1098,7 @@ for (const [model, scenario] of scenarios) {
           [...menu.querySelectorAll('button')].find(item => item.textContent.trim() === label).click();
           await wait(() => menu.querySelector('button[aria-current="page"]')?.textContent.trim() === label && document.querySelector('main h1'));
           assert(document.querySelector('[data-merchant-view]'), 'Ferramenta sem transição de entrada');
+          if (label === 'Contatos e propostas') assert.equal(Boolean(button('Chat OLX')), model === 'luxury-dealership', 'O acesso OLX deve aparecer apenas no Premium');
           assert(!document.querySelector('main').textContent.includes('Não foi possível abrir esta seção'), `Rota com erro: ${model}/${role}/${label}`);
           checkedRoutes += 1;
         }
@@ -1134,6 +1135,20 @@ for (const [model, scenario] of scenarios) {
       assert.equal(document.querySelector('select[aria-label="Perfil de acesso"]').value, 'atendente', 'Reabrir painel perdeu o perfil escolhido');
       await switchStaffRole('proprietario');
       if (model === 'luxury-dealership') {
+        button('Contatos e propostas').click();
+        await wait(() => button('Chat OLX'));
+        button('Chat OLX').click();
+        await wait(() => document.querySelector('[data-olx-demo]'));
+        assert(document.querySelector('[data-olx-demo]').textContent.includes('nenhuma mensagem é enviada à OLX'), 'Amostra OLX não informa o limite da demonstração');
+        const olx = () => document.querySelector('[data-olx-demo]');
+        await changeField(olx().querySelector('textarea'), 'Resposta para demonstração');
+        olx().querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+        await wait(() => olx().textContent.includes('Resposta para demonstração'));
+        button('Contatos do site').click();
+        await wait(() => !olx());
+        button('Chat OLX').click();
+        await wait(() => olx()?.textContent.includes('Resposta para demonstração'));
+        assert.equal(JSON.parse(window.localStorage.getItem('store_olx_demo_' + storeKey)).length, 1, 'Resposta OLX não foi preservada');
         button('Simulador de financiamento').click();
         await wait(() => document.querySelector('main [data-financing-vehicle]'));
         const financing = document.querySelector('main [data-financing-vehicle]');

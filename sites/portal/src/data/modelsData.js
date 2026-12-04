@@ -60,7 +60,8 @@ export const modelsList = [
       'Concierge no anúncio e módulos de gestão',
       'Cadastro rápido por placa no painel',
       'Comparação de veículos e calculadora de custo total',
-      'Ferramentas avançadas no painel do lojista'
+      'Ferramentas avançadas no painel do lojista',
+      'Demonstração do chat OLX no painel'
     ]
   }
 
