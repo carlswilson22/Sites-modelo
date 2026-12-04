@@ -129,6 +129,10 @@ Acrescenta:
 
 Inclui os dez anteriores e acrescenta:
 
+O estoque também demonstra o cadastro rápido pelas placas fictícias `ABC1234`
+e `BRA2E19`. Os dados podem ser editados e o preço de referência é opcional;
+não há consulta oficial, FIPE ou verificação de roubo, restrições e leilão.
+
 10. **Consignação:** consignante, comissão, taxas, diárias, vigência,
     prazo e cálculo de repasse; gravação local na demonstração.
 11. **Contratos avançados e troca:** disponíveis em Contratos e termos para gerente

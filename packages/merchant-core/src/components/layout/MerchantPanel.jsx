@@ -69,7 +69,7 @@ export function MerchantPanel({ storeKey, dealership, defaultVehicles, onExitToS
     <MerchantViewTransition active={active} tier={tier} role={role}>{visible => {
       const View = merchantRoutes[visible]?.component;
       return <PanelErrorBoundary key={`${visible}-${storeKey}`} onRecover={() => setTab('dashboard')}>
-        {View ? <View storeKey={storeKey} defaultVehicles={defaultVehicles} vehicles={vehicles}
+        {View ? <View storeKey={storeKey} defaultVehicles={defaultVehicles} vehicles={vehicles} tier={tier}
           dealership={{ ...dealership, ...dealership.endereco }} selectedClient={client}
           onNavigateTo={setTab} onClientPrefilled={() => setClient(null)} onOpenContractWithClient={selected => { setClient(selected); setTab('contracts'); }} />
           : <p role="status">Selecione uma funcionalidade no menu.</p>}

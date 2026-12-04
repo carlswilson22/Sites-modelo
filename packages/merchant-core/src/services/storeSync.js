@@ -170,20 +170,22 @@ const localStoreSync = {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (!Array.isArray(parsed)) return [];
-        // Quem abriu a demonstração antes recebe os contatos de exemplo novos, sem perder nada.
-        if (parsed.length === 2 && parsed.every(lead => String(lead?.name).includes('(Fictício)'))) {
-          const upgraded = [...parsed, ...demoLeads(storeKey)];
+        // Atualiza apenas os dois exemplos originais, preservando contatos e alterações existentes.
+        const legacyExamples = { 'roberto.alves@exemplo.com.br': 'Roberto Alves (Fictício)', 'mariana.costa@exemplo.com.br': 'Mariana Costa (Fictício)' };
+        const upgraded = parsed.map(lead => legacyExamples[lead?.email] === lead.name
+          ? { ...lead, name: lead.name.replace(' (Fictício)', '') } : lead);
+        if (parsed.length === 2 && parsed.every(lead => String(lead?.name).includes('(Fictício)'))) upgraded.push(...demoLeads(storeKey));
+        if (upgraded.length !== parsed.length || upgraded.some((lead, index) => lead !== parsed[index])) {
           localStorage.setItem(`store_leads_${storeKey}`, JSON.stringify(upgraded));
-          return upgraded;
         }
-        return parsed;
+        return upgraded;
       }
 
       // Seed inicial de demonstração fictício
       const initialLeads = [
         {
           id: 1,
-          name: 'Roberto Alves (Fictício)',
+          name: 'Roberto Alves',
           phone: '(11) 98888-0001',
           email: 'roberto.alves@exemplo.com.br',
           vehicleName: 'Chevrolet Tracker 1.2 Turbo',
@@ -197,7 +199,7 @@ const localStoreSync = {
         },
         {
           id: 2,
-          name: 'Mariana Costa (Fictício)',
+          name: 'Mariana Costa',
           phone: '(11) 97777-0002',
           email: 'mariana.costa@exemplo.com.br',
           vehicleName: 'Toyota Corolla Cross',

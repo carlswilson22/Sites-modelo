@@ -881,6 +881,37 @@ for (const [model, scenario] of scenarios) {
       assert.equal(document.querySelector('#merchant-navigation')?.dataset.open, 'false', 'Menu móvel não iniciou o fechamento');
       button('Estoque de Veículos').click();
       await wait(() => document.querySelector(`[data-inventory-vehicle-id="${initialAdId}"]`));
+      button('Cadastrar Veículo').click();
+      await wait(() => button('Salvar Veículo'));
+      const platePanel = document.querySelector('[data-plate-lookup]');
+      assert.equal(Boolean(platePanel), model === 'popular-dealership', 'Cadastro por placa deve aparecer apenas no Enterprise');
+      if (platePanel) {
+        await changeField(platePanel.querySelector('input'), 'ZZZ9999');
+        button('Consultar placa').click();
+        await wait(() => platePanel.textContent.includes('Nenhuma amostra'));
+        await changeField(platePanel.querySelector('input'), 'abc-1234');
+        button('Consultar placa').click();
+        await wait(() => document.querySelector('[data-plate-result]'));
+        assert(button('Aplicar preço ao anúncio').disabled, 'Preço aplicado antes da seleção do veículo');
+        button('Preencher dados do veículo').click();
+        await wait(() => platePanel.textContent.includes('Dados preenchidos'));
+        assert(!button('Aplicar preço ao anúncio').disabled);
+        button('Aplicar preço ao anúncio').click();
+        await wait(() => [...button('Salvar Veículo').form.querySelectorAll('input')].some(input => input.value === '142500'));
+        button('Salvar Veículo').form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+        await wait(() => !button('Salvar Veículo'));
+        const savedPlate = JSON.parse(window.localStorage.getItem(`store_vehicles_${storeKey}`)).find(car => car.plate === 'ABC1234');
+        assert.equal(savedPlate?.price, 142500, 'Veículo ou preço da amostra não persistiu');
+        button('Cadastrar Veículo').click();
+        await wait(() => document.querySelector('[data-plate-lookup]'));
+        await changeField(document.querySelector('[data-plate-lookup] input'), 'ABC1234');
+        button('Consultar placa').click();
+        await wait(() => button('Preencher dados do veículo'));
+        button('Preencher dados do veículo').click();
+        await wait(() => document.querySelector('[data-plate-lookup] [role="alert"]')?.textContent.includes('já está cadastrada'));
+      }
+      button('Salvar Veículo').form.parentElement.querySelector('h2').parentElement.querySelector('button').click();
+      await wait(() => !button('Salvar Veículo'));
       const inventoryCard = document.querySelector(`[data-inventory-vehicle-id="${initialAdId}"]`);
       const photoButton = [...inventoryCard.querySelectorAll('button')].find(item => item.textContent.includes('Fotos ('));
       assert.equal(Number(photoButton.textContent.match(/Fotos \((\d+)\)/)?.[1]), initialAdPhotos, 'Painel e anúncio contam fotos diferentes');

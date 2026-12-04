@@ -7,6 +7,8 @@ import { MerchantModalTransition } from '../components/common/MerchantModalTrans
 import { storeSync } from '../services/storeSync';
 import { isRemote } from '../services/remote';
 import { VehicleImage } from '../components/common/VehicleImage';
+import { QuickPlateRegistration } from '../components/common/QuickPlateRegistration';
+import { findVehicleByPlate } from '../utils/plateLookup';
 import { getVehicleGallery, getVehicle360Images, validateVehicle360Images } from '../utils/vehicleGallery';
 import { hasVehicle360 } from '../utils/storeExperience';
 import {
@@ -49,7 +51,7 @@ const STANDARD_FEATURES = [
   'Piloto Automático Adaptativo / Cruise Control'
 ];
 
-export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], dealership }) {
+export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], dealership, tier = 1 }) {
   const { hasRole } = useAuth();
   const [vehicles, setVehicles] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -151,6 +153,8 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
     if (v) {
       setSelectedVehicle(v);
       setFormData({
+        plate: v.plate || '',
+        marca: v.marca || '',
         title: v.title,
         version: v.version,
         category: v.category || 'sedan',
@@ -174,6 +178,7 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
     } else {
       setSelectedVehicle(null);
       setFormData({
+        plate: '',
         title: '',
         version: '',
         category: 'sedan',
@@ -203,6 +208,10 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
     e.preventDefault();
     if (!formData.title.trim() || !Number.isFinite(formData.price) || formData.price <= 0) {
       setError('Informe o nome do veículo e um preço maior que zero.');
+      return;
+    }
+    if (!isRemote && formData.plate && findVehicleByPlate(storeSync.getVehicles(storeKey, defaultVehicles), formData.plate, selectedVehicle?.id)) {
+      setError('Esta placa já está cadastrada no estoque.');
       return;
     }
 
@@ -572,6 +581,7 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
 
             <form onSubmit={handleSaveVehicle} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
               {error && <p role="alert" className="p-3 rounded-xl border border-rose-700 text-rose-200 bg-rose-950/40">{error}</p>}
+              {tier === 3 && !selectedVehicle && <QuickPlateRegistration formData={formData} setFormData={setFormData} vehicles={vehicles} isRemote={isRemote} />}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1">Modelo / Título *</label>
