@@ -34,7 +34,7 @@ export function MerchantNavbar({ onToggleMobileMenu, mobileMenuOpen, storeName =
             <ShieldCheck className="w-4 h-4" />
           </div>
           <div>
-            <div className="flex flex-wrap items-baseline gap-x-2">
+            <div className="flex flex-col items-start">
               <span className="font-bold text-slate-900 text-sm sm:text-base tracking-tight">{storeName}</span>
               {modelName && <span data-model-attribution className="text-xs font-semibold text-slate-600">Powered By {modelName}</span>}
             </div>
