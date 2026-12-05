@@ -2,7 +2,7 @@
 
 **Status:** proposta para aprovação (Fase 2). Não é compromisso contratual.
 **Data:** 17/11/2026.
-**Base:** estudo do repositório Sites-principal (commit `3f3961d`) e pesquisa de APIs da Fase 1.
+**Base:** estudo do repositório Sites-modelo (commit `3f3961d`) e pesquisa de APIs da Fase 1.
 
 ## 1. Decisões já tomadas
 

@@ -10,7 +10,7 @@ npm install
 npm run dev
 ```
 
-Abrir `http://localhost:5173/Sites-principal/` e usar os cartões. O comando
+Abrir `http://localhost:5173/Sites-modelo/` e usar os cartões. O comando
 inicia o portal e os três modelos com atualização automática. Para outro
 aparelho na mesma rede, usar o endereço **Network** exibido no terminal;
 as aplicações compartilham endereço/porta pública, com servidores internos
@@ -29,7 +29,7 @@ npm run check:dev
 ```
 
 Confere portal, modelos, uma imagem por modelo e conexões de atualização.
-Para outra porta: `npm run check:dev -- http://localhost:5183/Sites-principal/`.
+Para outra porta: `npm run check:dev -- http://localhost:5183/Sites-modelo/`.
 
 Para validação do código e da versão compilada:
 
@@ -42,7 +42,7 @@ npm run check:runtime
 npm run preview
 ```
 
-A prévia abre em `http://127.0.0.1:4173/Sites-principal/`. `check:runtime`
+A prévia abre em `http://127.0.0.1:4173/Sites-modelo/`. `check:runtime`
 usa os arquivos compilados; por isso precisa de build anterior. O GitHub Actions
 executa testes de núcleo/API, UI, build e runtime antes de publicar `dist`.
 

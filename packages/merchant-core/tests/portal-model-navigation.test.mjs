@@ -4,7 +4,7 @@ import { legacyModelHref } from '../../../sites/portal/src/data/modelNavigation.
 import { modelsList } from '../../../sites/portal/src/data/modelsData.js';
 
 test('links antigos abrem diretamente a vitrine escolhida em cada base', () => {
-  for (const base of ['/', '/Sites-principal/', '/outra-base/']) {
+  for (const base of ['/', '/Sites-modelo/', '/outra-base/']) {
     for (const model of modelsList) {
       assert.equal(legacyModelHref(base, `?modelo=${model.id}&origem=teste`, '#escolhas', modelsList), `${base}${model.path}?origem=teste#escolhas`);
     }

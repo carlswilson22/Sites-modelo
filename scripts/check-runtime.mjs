@@ -29,7 +29,7 @@ for (const [model, scenario] of scenarios) {
   virtualConsole.on('jsdomError', error => failures.push(error.message));
   virtualConsole.on('error', (...args) => failures.push(args.map(String).join(' ')));
   const origin = scenario === 'lan-http' ? 'http://192.168.1.10' : 'https://carlswilson22.github.io';
-  const dom = new JSDOM(html, { url: `${origin}/Sites-principal/${model}/${scenario === 'staff-entry' ? '#painel-lojista' : ''}`, runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole });
+  const dom = new JSDOM(html, { url: `${origin}/Sites-modelo/${model}/${scenario === 'staff-entry' ? '#painel-lojista' : ''}`, runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole });
   const { window } = dom;
   // O JSDOM não carrega folhas adicionadas pelo pré-carregamento de módulos do Vite.
   const appendHead = window.document.head.appendChild.bind(window.document.head);

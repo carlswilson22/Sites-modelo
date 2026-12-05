@@ -6,7 +6,7 @@ import { normalizeVehicle, isPublishedVehicle } from '../src/utils/vehicles.js';
 import { resolveAssetUrl } from '../src/utils/assets.js';
 
 test('imagens locais respeitam a subpasta sem duplicar a base e preservam URLs externas', () => {
-  const base = '/Sites-principal/luxury-dealership/';
+  const base = '/Sites-modelo/luxury-dealership/';
   for (const input of ['/images/a.jpg', 'images/a.jpg', `${base}images/a.jpg`, '/Sites-principal/auto-dealership/images/a.jpg']) {
     assert.equal(resolveAssetUrl(input, base), `${base}images/a.jpg`);
   }

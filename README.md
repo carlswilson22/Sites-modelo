@@ -1,4 +1,4 @@
-# Sites-principal — portal e modelos de sites para lojas de veículos
+# Sites-modelo — portal e modelos de sites para lojas de veículos
 
 Repositório do portal de apresentação e dos modelos **Enterprise Basic**, **Enterprise Expert** e **Enterprise Premium**.
 
@@ -13,12 +13,12 @@ A implantação de uma loja com dados reais precisa ter seu escopo definido.
 - [Atribuições e licenças de terceiros](NOTICE)
 
 Para iniciar, instale as dependências com Node.js 22 e `npm install`, execute
-`npm run dev` e abra `http://localhost:5173/Sites-principal/`.
+`npm run dev` e abra `http://localhost:5173/Sites-modelo/`.
 
 ## Acessos de demonstração dos modelos
 
 As mesmas contas de equipe funcionam nos três modelos, tanto no portal local
-quanto na [demonstração publicada](https://carlswilson22.github.io/Sites-principal/).
+quanto na [demonstração publicada](https://carlswilson22.github.io/Sites-modelo/).
 No portal, escolha **Ver demonstração** no modelo desejado para abrir o site.
 No site, selecione **Entrar** e informe uma das contas da equipe abaixo:
 

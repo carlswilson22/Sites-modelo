@@ -1,5 +1,5 @@
 # ==============================================================================
-# .github/workflows/ci.yml – Pipeline de Integração Contínua do monorepo Sites-principal
+# .github/workflows/ci.yml – Pipeline de Integração Contínua do monorepo Sites-modelo
 #
 # NOTA: Este CI é específico para o monorepo de sites tiered (Portal Hub + 3 modelos).
 #       Ele verifica o build do monorepo sem fazer deploy.

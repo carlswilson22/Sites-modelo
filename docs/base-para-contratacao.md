@@ -2,7 +2,7 @@
 
 **Situação:** documento preparatório, sem contratação formalizada.
 **Atualizado em:** 17/11/2026.
-**Produto:** modelos do repositório Sites-principal.
+**Produto:** modelos do repositório Sites-modelo.
 **Versão técnica examinada:** `3f3961dae0655117776e6f7d70fcdb45729ff1b1`.
 
 Este documento organiza as decisões necessárias para redigir o contrato e seu

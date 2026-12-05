@@ -20,7 +20,7 @@ function removeIntermediateBuild(directory) {
 }
 
 // Determina base path baseado no repositório GitHub Pages
-const repoName = process.env.GITHUB_REPOSITORY ? process.env.GITHUB_REPOSITORY.split('/')[1] : 'Sites-principal';
+const repoName = process.env.GITHUB_REPOSITORY ? process.env.GITHUB_REPOSITORY.split('/')[1] : 'Sites-modelo';
 const baseRoot = `/${repoName}/`;
 
 console.log(`🚀 [Build Monorepo] Iniciando pipeline multi-sites para [${repoName}] (base: ${baseRoot})...\n`);

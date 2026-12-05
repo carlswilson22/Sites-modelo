@@ -19,6 +19,7 @@ test('galeria aceita dados do site, uma única foto e imagens enviadas pelo loji
   assert.deepEqual(getVehicleGallery({ cover_photo: upload, photos: [upload, '/images/segunda.jpg'] }), [upload, '/images/segunda.jpg']);
   assert.deepEqual(getVehicleGallery({ imagemPrincipal: '/images/placeholder-carro.jpg' }), []);
   assert.deepEqual(getVehicleGallery({ cover_photo: 'https://example.com/Sites-principal/images/placeholder-carro.jpg?x=1', photos: [] }), []);
+  assert.deepEqual(getVehicleGallery({ cover_photo: 'https://example.com/Sites-modelo/images/placeholder-carro.jpg?x=1', photos: [] }), []);
   assert.deepEqual(getVehicleGallery(null), []);
 });
 

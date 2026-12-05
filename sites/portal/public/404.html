@@ -9,14 +9,14 @@
         var search = window.location.search;
         var hash = window.location.hash;
 
-        // Se for um modelo sem a barra final (ex: /Sites-principal/auto-dealership)
+        // Se for um modelo sem a barra final (ex: /Sites-modelo/auto-dealership)
         if (!path.endsWith('/') && !path.includes('.')) {
           window.location.replace(path + '/' + search + hash);
           return;
         }
 
         // Se a rota cair fora do base, redireciona para o hub principal
-        var repoName = 'Sites-principal';
+        var repoName = 'Sites-modelo';
         if (!path.includes(repoName)) {
           window.location.replace('/' + repoName + '/');
         } else {
@@ -27,7 +27,7 @@
   </head>
   <body style="font-family: sans-serif; text-align: center; padding: 40px; background: #f8fafc; color: #334155;">
     <h2>Redirecionando para a demonstração...</h2>
-    <p>Aguarde um instante ou <a href="/Sites-principal/" style="color: #2563eb; font-weight: bold;">clique aqui para acessar o Hub Principal</a>.</p>
+    <p>Aguarde um instante ou <a href="/Sites-modelo/" style="color: #2563eb; font-weight: bold;">clique aqui para acessar o Hub Principal</a>.</p>
   </body>
 </html>
 

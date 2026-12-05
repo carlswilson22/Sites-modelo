@@ -18,7 +18,7 @@
     "test:server": "node scripts/check-server.mjs",
     "check:ui": "node scripts/check-ui.mjs",
     "check:dev": "node scripts/check-dev.mjs",
-    "preview": "vite preview --base /Sites-principal/ --outDir dist --host 127.0.0.1 --port 4173",
+    "preview": "vite preview --base /Sites-modelo/ --outDir dist --host 127.0.0.1 --port 4173",
     "check:runtime": "node --experimental-vm-modules scripts/check-runtime.mjs",
     "build:loja": "npm --workspace=loja run build",
     "test:loja": "npm run build:loja && node --test sites/loja/tests/*.test.mjs",

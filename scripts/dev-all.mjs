@@ -12,7 +12,7 @@ const portIndex = args.indexOf('--port');
 const portArgument = args.find(argument => argument.startsWith('--port='));
 const port = Number(portArgument?.slice(7) ?? (portIndex >= 0 ? args[portIndex + 1] : 5173));
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Informe uma porta válida com --port.');
-const baseSegment = (process.env.BASE_PATH || 'Sites-principal').replace(/^\/+|\/+$/g, '');
+const baseSegment = (process.env.BASE_PATH || 'Sites-modelo').replace(/^\/+|\/+$/g, '');
 const base = baseSegment ? `/${baseSegment}/` : '/';
 const servers = [];
 let closing;

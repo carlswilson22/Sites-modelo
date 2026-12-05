@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 const urls = process.argv.slice(2);
-if (!urls.length) urls.push('http://localhost:5173/Sites-principal/');
+if (!urls.length) urls.push('http://localhost:5173/Sites-modelo/');
 const models = ['auto-dealership', 'luxury-dealership', 'popular-dealership'];
 
 async function checkHmr(url) {

@@ -9,7 +9,7 @@ const models = [
   { id: 'luxury-dealership', title: 'Enterprise Premium' },
 ];
 
-for (const base of ['/', '/Sites-principal/']) {
+for (const base of ['/', '/Sites-modelo/']) {
   const code = buildSync({
     stdin: {
       contents: `import React from 'react'; import { createRoot } from 'react-dom/client'; import App from './sites/portal/src/App.jsx'; createRoot(document.getElementById('root')).render(React.createElement(App));`,
