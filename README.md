@@ -19,7 +19,7 @@ Para iniciar, instale as dependências com Node.js 22 e `npm install`, execute
 
 As mesmas contas de equipe funcionam nos três modelos, tanto no portal local
 quanto na [demonstração publicada](https://carlswilson22.github.io/Sites-principal/).
-No portal, escolha **Ver demonstração** e **Acessar o site** no modelo desejado.
+No portal, escolha **Ver demonstração** no modelo desejado para abrir o site.
 No site, selecione **Entrar** e informe uma das contas da equipe abaixo:
 
 | Perfil | E-mail | Senha |

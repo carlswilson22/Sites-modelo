@@ -1,9 +1,8 @@
 import React from 'react';
 import { ExternalLink, Check, Clock } from 'lucide-react';
 import { ModelPreview } from './ModelPreview';
-import { modelHubHref } from '../data/modelNavigation';
 
-export const ModelCard = ({ model, onOpen }) => {
+export const ModelCard = ({ model }) => {
   const isAvailable = model.status === 'available';
   const tierBadges = {
     'Basic': 'bg-blue-50 text-blue-800 border-blue-200',
@@ -27,7 +26,6 @@ export const ModelCard = ({ model, onOpen }) => {
           <span className="w-2 h-2 rounded-full bg-current" aria-hidden="true" />
           {model.badge}
         </span>
-        {model.highlight && <span className="absolute top-4 left-4 inline-flex items-center px-3 py-1.5 rounded-full text-sm font-bold bg-amber-400 text-slate-900 shadow-sm">{model.highlight}</span>}
       </div>
 
       <h2 id={`model-${model.id}`} className="mx-6 mt-6 sm:mx-7 text-2xl leading-tight font-extrabold text-slate-900 group-hover:text-blue-700 transition-colors">{model.title}</h2>
@@ -45,11 +43,7 @@ export const ModelCard = ({ model, onOpen }) => {
       </div>
 
       <div className="model-card-action mx-6 mb-6 sm:mx-7 sm:mb-7 pt-4 border-t border-slate-200">
-        {isAvailable ? <a href={modelHubHref(import.meta.env.BASE_URL, model.id)} onClick={(event) => {
-          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-          event.preventDefault();
-          onOpen(model, event.currentTarget);
-        }} aria-haspopup="dialog" aria-label={`Acessar demonstração de ${model.title}`} className="w-full min-h-12 py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-base inline-flex items-center justify-center gap-2 text-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600">
+        {isAvailable ? <a href={`${import.meta.env.BASE_URL}${model.path}`} aria-label={`Acessar demonstração de ${model.title}`} className="w-full min-h-12 py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-base inline-flex items-center justify-center gap-2 text-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600">
           Ver demonstração <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
         </a> : <button disabled className="w-full min-h-12 py-3 px-4 rounded-xl bg-slate-100 text-slate-500 font-medium text-base inline-flex items-center justify-center gap-2 border border-slate-200">
           <Clock className="w-4 h-4" /> Em desenvolvimento
