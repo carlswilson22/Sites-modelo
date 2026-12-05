@@ -1194,6 +1194,18 @@ for (const [model, scenario] of scenarios) {
         await wait(() => document.querySelector('[data-pricing-max]')?.textContent.includes('98.000'));
         await changeField(margin, '10');
         await wait(() => document.querySelector('[data-pricing-max]')?.textContent.includes('88.000'));
+        await changeField(reference, '2280000,25');
+        assert.equal(reference.value, '2.280.000,25', 'Valor deve usar a formatação brasileira');
+        await changeField(margin, '0');
+        await wait(() => document.querySelector('[data-pricing-max]')?.textContent.includes('2.278.000,25'));
+        await changeField(reference, 'R$ 2.280.000,99');
+        assert.equal(reference.value, '2.280.000,99', 'Valor colado deve manter os centavos');
+        await wait(() => document.querySelector('[data-pricing-max]')?.textContent.includes('2.278.000,99'));
+        reference.focus();
+        reference.setSelectionRange(2, 2);
+        reference.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true }));
+        await wait(() => reference.value === '280.000,99');
+        assert.equal(reference.selectionStart, 0, 'Edição junto ao separador deve manter o cursor');
       }
       await switchStaffRole('atendente');
       assert(!document.querySelector('main').textContent.includes('Métricas do Site'), 'Troca de perfil manteve uma tela restrita');

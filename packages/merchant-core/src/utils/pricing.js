@@ -12,9 +12,10 @@ export function calculatePricing({ fipePrice, prepCost = 2000, targetMarginPct =
   }
   const marginPct = percentage / 100;
 
-  const suggestedSalePrice = Math.round(fipe * 1.0);
-  const targetProfit = Math.round(suggestedSalePrice * marginPct);
-  const maxPurchasePrice = Math.max(0, suggestedSalePrice - prep - targetProfit);
+  const roundMoney = value => Math.round((value + Number.EPSILON) * 100) / 100;
+  const suggestedSalePrice = fipe;
+  const targetProfit = roundMoney(suggestedSalePrice * marginPct);
+  const maxPurchasePrice = Math.max(0, roundMoney(suggestedSalePrice - prep - targetProfit));
 
   return {
     fipePrice: fipe,

@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Calculator, Tags } from 'lucide-react';
 import { calculatePricing } from '../utils/pricing';
+import { formatRealInput, parseRealInput } from '../utils/realInput';
 
 const money = amount => Number(amount).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const field = 'mt-1 w-full min-h-11 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100';
@@ -19,6 +20,41 @@ export function FipePricingView({ vehicles = [] }) {
   const [prepCost, setPrepCost] = useState('2500');
   const [margin, setMargin] = useState('12');
   const [history, setHistory] = useState([]);
+  const priceInput = useRef(null);
+  const nextCaret = useRef(null);
+
+  useEffect(() => {
+    if (nextCaret.current !== null && document.activeElement === priceInput.current) {
+      priceInput.current.setSelectionRange(nextCaret.current, nextCaret.current);
+    }
+    nextCaret.current = null;
+  }, [fipePrice]);
+
+  const setFormattedPrice = (value, selectionStart) => {
+    const formatted = formatRealInput(value);
+    if (formatted === null || formatted === fipePrice) return;
+    let remaining = value.slice(selectionStart ?? value.length).replace(/[^\d,]/g, '').length;
+    let cursor = formatted.length;
+    while (remaining > 0 && cursor > 0) {
+      cursor -= 1;
+      if (/[\d,]/.test(formatted[cursor])) remaining -= 1;
+    }
+    nextCaret.current = cursor;
+    setFipePrice(formatted);
+  };
+  const updatePrice = event => setFormattedPrice(event.target.value, event.target.selectionStart);
+  const handlePriceKeyDown = event => {
+    const input = event.currentTarget;
+    const position = input.selectionStart;
+    if (position !== input.selectionEnd) return;
+    if (event.key === 'Backspace' && position > 1 && input.value[position - 1] === '.') {
+      event.preventDefault();
+      setFormattedPrice(input.value.slice(0, position - 2) + input.value.slice(position), position - 2);
+    } else if (event.key === 'Delete' && input.value[position] === '.' && position + 1 < input.value.length) {
+      event.preventDefault();
+      setFormattedPrice(input.value.slice(0, position) + input.value.slice(position + 2), position);
+    }
+  };
 
   const models = [...new Set(catalog.filter(vehicle => vehicle.brand === brand).map(vehicle => vehicle.model))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   const years = [...new Set(catalog.filter(vehicle => vehicle.brand === brand && vehicle.model === model).map(vehicle => vehicle.year).filter(Boolean))].sort().reverse();
@@ -31,7 +67,7 @@ export function FipePricingView({ vehicles = [] }) {
   if (fipePrice !== '' || prepCost === '' || margin === '') {
     try {
       if (fipePrice === '' || prepCost === '' || margin === '') throw new Error('Preencha os valores e a margem para calcular.');
-      result = calculatePricing({ fipePrice, prepCost, targetMarginPct: margin });
+      result = calculatePricing({ fipePrice: parseRealInput(fipePrice), prepCost, targetMarginPct: margin });
     } catch (failure) { error = failure.message; }
   }
   const save = () => {
@@ -48,7 +84,7 @@ export function FipePricingView({ vehicles = [] }) {
         <div className="grid gap-4 sm:grid-cols-2"><label className="text-sm text-slate-300">Marca<select aria-label="Marca / Fabricante" value={brand} onChange={event => setBrand(event.target.value)} disabled={!brands.length} className={field}>{!brands.length && <option value="">Sem marcas no estoque</option>}{brands.map(item => <option key={item} value={item}>{item}</option>)}</select></label>
           <label className="text-sm text-slate-300">Modelo<select aria-label="Modelo" value={model} onChange={event => setModel(event.target.value)} disabled={!models.length} className={field}>{!models.length && <option value="">Selecione uma marca</option>}{models.map(item => <option key={item} value={item}>{item}</option>)}</select></label></div>
         <label className="block text-sm text-slate-300">Ano referência<select aria-label="Ano referência" value={year} onChange={event => setYear(event.target.value)} disabled={!years.length} className={field}>{!years.length && <option value="">Ano não informado</option>}{years.map(item => <option key={item} value={item}>{item}</option>)}</select></label>
-        <label className="block text-sm text-slate-300">Valor de referência informado (R$)<input aria-label="Valor de referência informado" type="number" min="0.01" step="0.01" value={fipePrice} onChange={event => setFipePrice(event.target.value)} className={field} /></label>
+        <label className="block text-sm text-slate-300">Valor de referência informado (R$)<input ref={priceInput} aria-label="Valor de referência informado" type="text" inputMode="decimal" autoComplete="off" placeholder="0,00" value={fipePrice} onChange={updatePrice} onKeyDown={handlePriceKeyDown} onBlur={() => { const value = parseRealInput(fipePrice); if (value !== null) setFipePrice(value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })); }} className={field} /></label>
         <p className="text-xs text-slate-400">Confira o valor para o veículo e ano selecionados. Não há consulta automática à FIPE nesta tela.</p>
         <div className="grid gap-4 sm:grid-cols-2"><label className="text-sm text-slate-300">Custos de preparação (R$)<input aria-label="Custos de preparação" type="number" min="0" step="0.01" value={prepCost} onChange={event => setPrepCost(event.target.value)} className={field} /></label><label className="text-sm text-slate-300">Margem alvo (%)<input aria-label="Margem alvo" type="number" min="0" max="100" step="0.01" value={margin} onChange={event => setMargin(event.target.value)} className={field} /></label></div>
       </section>
