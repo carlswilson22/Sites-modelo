@@ -100,7 +100,6 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
       if (filterStatus === 'consignado') return v.ownership_type === 'consignado';
       if (filterStatus === 'parceiro') return v.ownership_type === 'parceiro';
       if (filterStatus === 'vendido') return v.status === 'vendido';
-      if (filterStatus === 'oculto') return v.is_published === 0;
 
       return true;
     });
@@ -255,8 +254,7 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
             { id: 'proprio', label: 'Próprios' },
             { id: 'consignado', label: 'Consignados' },
             { id: 'parceiro', label: 'Parceiros' },
-            { id: 'vendido', label: 'Vendidos' },
-            { id: 'oculto', label: 'Ocultos' }
+            { id: 'vendido', label: 'Vendidos' }
           ].map(f => (
             <button
               key={f.id}
