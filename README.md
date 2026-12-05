@@ -19,8 +19,8 @@ Para iniciar, instale as dependências com Node.js 22 e `npm install`, execute
 
 As mesmas contas de equipe funcionam nos três modelos, tanto no portal local
 quanto na [demonstração publicada](https://carlswilson22.github.io/Sites-principal/).
-No portal, escolha **Ver demonstração** no modelo desejado e depois
-**Fazer login no painel**. Informe uma das contas abaixo:
+No portal, escolha **Ver demonstração** e **Acessar o site** no modelo desejado.
+No site, selecione **Entrar** e informe uma das contas da equipe abaixo:
 
 | Perfil | E-mail | Senha |
 | --- | --- | --- |
@@ -32,9 +32,9 @@ Cada perfil apresenta as ferramentas permitidas para ele e para o modelo
 selecionado. As sessões e os dados da demonstração são separados por loja no
 navegador. O acesso de cliente não abre o painel da equipe.
 
-O código também mantém a conta de cliente `cliente@demo.invalid` / `Cliente@2026`
-para testes, mas a vitrine atual não apresenta uma tela pública de login de
-cliente. As credenciais acima são apenas para demonstração.
+O mesmo formulário aceita a conta de cliente `cliente@demo.invalid` / `Cliente@2026`
+e permite criar contas de cliente. O login é opcional para navegar e usar as
+funcionalidades públicas. As credenciais acima são apenas para demonstração.
 
 ## Identificação da loja e do modelo
 

@@ -30,8 +30,9 @@ fluxos próprios. Em **Sobre Nós e Contato**, o número aparece para consulta.
 
 ## Cliente
 
-Ao usar uma ferramenta pessoal, o site abre o login e mantém a página atual.
-Cancelar preserva a navegação; entrar retoma a ação solicitada.
+O login é opcional para navegar, consultar anúncios e usar as ferramentas públicas.
+O botão **Entrar** no cabeçalho abre a página de conta compartilhada entre clientes
+e equipe; o retorno à vitrine também está disponível nessa página.
 
 - Nos três modelos: simulação de financiamento dentro do anúncio.
 - Nos modelos 2 e 3: página de financiamento e avaliação do usado na troca.
@@ -51,17 +52,17 @@ de acesso ou cargo. Para testar uma conta de cliente, digite:
 | `cliente@demo.invalid` | `Cliente@2026` |
 
 Não há preenchimento automático nem botões para experimentar uma conta
-fictícia. A conta de cliente não mostra o Painel do Lojista.
+fictícia. A conta de cliente não mostra nem abre o Painel do Lojista.
 
 O formulário segue a identidade de cada site: azul e cantos arredondados no
 Enterprise Basic, tons âmbar e acabamento editorial no Enterprise Premium, cinza azulado e linhas de
 interface no Enterprise. Os campos têm ícones, rótulos visíveis e controle
-para mostrar ou ocultar a senha. O login mantém o anúncio aberto ao fundo.
+para mostrar ou ocultar a senha.
 
 As abas **Fazer login** e **Criar conta** organizam o formulário.
 O cadastro está habilitado nos três modelos, com nome, e-mail, senha de 8 a 128
-caracteres e confirmação. Após salvar, inicia uma sessão de cliente e retoma
-a ferramenta solicitada. E-mails duplicados e os acessos reservados à equipe
+caracteres e confirmação. Após salvar, inicia uma sessão de cliente e retorna
+à vitrine. E-mails duplicados e os acessos reservados à equipe
 são rejeitados. Não é possível escolher um cargo no cadastro.
 
 As contas de demonstração são locais a este navegador e a esta loja. A senha
@@ -77,17 +78,15 @@ exibem credenciais de teste nem enviam ou prometem um e-mail. Autenticação em
 servidor, sincronização entre dispositivos e recuperação por e-mail ficam para
 a instalação do cliente.
 
-No Enterprise, o coração ao lado da conta aparece também para visitantes,
-solicitando login ou cadastro antes de abrir a lista. Após entrar, mostra a
-quantidade de favoritos e mantém as escolhas da conta. **Comparar escolhas**
+Nos modelos com favoritos, o coração aparece também para visitantes, que podem
+abrir a lista sem login. **Comparar escolhas**
 é público: visitantes podem selecionar até três veículos e comparar sem login.
 **Comparar escolhas** e **Meus favoritos** ficam na página de estoque; os atalhos foram retirados da
-abertura e de Serviços. Os outros modelos não exibem o coração, pois não
-possuem favoritos.
+abertura e de Serviços.
 
 ## Equipe da loja
 
-No mesmo formulário **Entrar**, digite o e-mail e a senha de funcionário.
+No site do modelo escolhido, use **Entrar** e digite o e-mail e a senha de funcionário.
 O perfil autenticado libera apenas os módulos permitidos; a senha de cliente
 não autentica um funcionário. Contas de teste:
 

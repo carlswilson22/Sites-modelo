@@ -17,6 +17,7 @@ import { vehiclesData } from './data/vehicles';
 import { dealershipInfo } from './data/dealershipInfo';
 import { storeSync } from '../../../packages/merchant-core/src/services/storeSync';
 import { MerchantEntry } from '../../../packages/merchant-core/src/components/layout/MerchantEntry';
+import { LoginView } from '../../../packages/merchant-core/src/pages/LoginView';
 import { PublicModalTransition } from '../../../packages/merchant-core/src/components/common/PublicModalTransition';
 import { BookingPage } from '../../../packages/merchant-core/src/components/common/BookingForm';
 import { selectPublicVehicles } from '../../../packages/merchant-core/src/utils/storeExperience';
@@ -75,6 +76,8 @@ function StoreApp() {
   const favoriteHandler = allows('favorites') ? toggleFavorite : undefined;
 
   useSiteAnalytics('drivenow', currentPage, selectedVehicleForModal);
+
+  if (currentPage === 'login') return <LoginView staffOnly={false} storeKey="drivenow" storeName={dealershipInfo.nome} modelName={dealershipInfo.modelo} onCancel={() => navigateTo('home')} onLoginSuccess={user => navigateTo(user.role === 'cliente' ? 'home' : 'painel-lojista')} />;
 
   // Renderização Dedicada da Área Restrita do Lojista (Tier 3 Premium)
   if (currentPage === 'painel-lojista') {

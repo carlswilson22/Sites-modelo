@@ -20,6 +20,7 @@ import { useFavorites } from './hooks/useFavorites';
 import { useComparator } from './hooks/useComparator';
 import { storeSync } from '../../../packages/merchant-core/src/services/storeSync';
 import { MerchantEntry } from '../../../packages/merchant-core/src/components/layout/MerchantEntry';
+import { LoginView } from '../../../packages/merchant-core/src/pages/LoginView';
 import { PublicModalTransition } from '../../../packages/merchant-core/src/components/common/PublicModalTransition';
 import { BookingPage } from '../../../packages/merchant-core/src/components/common/BookingForm';
 import { selectPublicVehicles } from '../../../packages/merchant-core/src/utils/storeExperience';
@@ -89,6 +90,8 @@ function StoreApp() {
 
 
   useSiteAnalytics('apexluxury', currentPage, selectedVehicleForModal);
+
+  if (currentPage === 'login') return <LoginView staffOnly={false} storeKey="apexluxury" storeName={dealershipInfo.nome} modelName={dealershipInfo.modelo} onCancel={() => navigateTo('home')} onLoginSuccess={user => navigateTo(user.role === 'cliente' ? 'home' : 'painel-lojista')} />;
 
   // Renderização Dedicada da Área Restrita do Lojista (Tier 2 Expert)
   if (currentPage === 'painel-lojista') {

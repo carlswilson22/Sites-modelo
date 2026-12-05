@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, LayoutDashboard, Store, X } from 'lucide-react';
+import { ArrowRight, Store, X } from 'lucide-react';
 
 const accents = {
   'auto-dealership': { label: 'text-blue-700', icon: 'bg-blue-50 text-blue-700', button: 'bg-blue-700 hover:bg-blue-800' },
@@ -87,22 +87,14 @@ export default function ModelHub({ model, onClose, returnFocus }) {
         </header>
 
           <div className="model-dialog-choices">
-            <p className="text-sm leading-relaxed text-slate-600">Escolha como deseja conhecer este modelo.</p>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            <p className="text-sm leading-relaxed text-slate-600">Conheça o site e acesse o painel pela página de login do lojista.</p>
+            <div className="mt-5 grid gap-4">
               <section aria-labelledby="demo-site-title" className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5">
                 <span className={`inline-flex h-11 w-11 items-center justify-center rounded-xl ${accent.icon}`}><Store className="h-5 w-5" aria-hidden="true" /></span>
                 <h3 id="demo-site-title" className="mt-4 text-lg font-bold">Conhecer o site</h3>
-                <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600">Explore a vitrine e as funcionalidades disponíveis para os clientes da loja.</p>
+                <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600">Explore a vitrine. A equipe acessa o painel pelo botão Entrar no site, usando suas credenciais.</p>
                 <a href={siteUrl} className={`mt-5 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 py-3 text-center text-sm font-bold text-white transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600 ${accent.button}`}>
                   Acessar o site <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </a>
-              </section>
-              <section aria-labelledby="demo-panel-title" className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5">
-                <span className={`inline-flex h-11 w-11 items-center justify-center rounded-xl ${accent.icon}`}><LayoutDashboard className="h-5 w-5" aria-hidden="true" /></span>
-                <h3 id="demo-panel-title" className="mt-4 text-lg font-bold">Painel do lojista</h3>
-                <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600">Faça login para conhecer as ferramentas de gestão da loja.</p>
-                <a href={`${siteUrl}#painel-lojista`} className="mt-5 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-center text-sm font-bold text-slate-800 transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600">
-                  Fazer login no painel <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </a>
               </section>
             </div>

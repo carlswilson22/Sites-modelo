@@ -124,10 +124,13 @@ for (const [model, scenario] of scenarios) {
     await wait(() => failure ? form.querySelector('[role="alert"]') : !loginForm());
   };
   const signInStaff = async role => {
-    window.location.hash = '#painel-lojista';
+    if (!loginForm()) {
+      assert(button('Entrar'), 'Site sem acesso compartilhado à conta');
+      button('Entrar').click();
+    }
     await wait(() => loginForm());
     assert.equal(document.querySelector('[data-account-theme]').dataset.accountTheme, { 'auto-dealership': 'classic', 'luxury-dealership': 'editorial', 'popular-dealership': 'workspace' }[model]);
-    assert(!button('Criar conta'), 'O acesso da equipe nao deve oferecer cadastro de clientes');
+    assert(button('Criar conta'), 'Login compartilhado deve oferecer cadastro de cliente');
     assert.equal(loginForm().elements.namedItem('email').value, '');
     assert.equal(loginForm().elements.namedItem('password').value, '');
     await setLoginFields('cliente@demo.invalid', 'Cliente@2026');
@@ -142,8 +145,6 @@ for (const [model, scenario] of scenarios) {
     button('Voltar ao login').click();
     await wait(() => loginForm());
     assert.equal(loginForm().elements.namedItem('password').type, 'password');
-    await submitLogin('cliente@demo.invalid', 'Cliente@2026', true);
-    assert.equal(window.sessionStorage.getItem(`store_access_${storeKey}`), null, 'Cliente nao pode acessar o painel');
     await submitLogin('proprietario@demo.invalid', 'senha-incorreta', true);
     assert.equal(window.sessionStorage.getItem(`store_access_${storeKey}`), null, 'Senha incorreta abriu sessao');
     await submitLogin(`${role}@demo.invalid`, 'Demonstracao@2026');
@@ -233,7 +234,40 @@ for (const [model, scenario] of scenarios) {
       button('Início').click();
       await wait(() => document.querySelectorAll('[data-vehicle-id]').length >= 5);
     }
-    assert(!button('Entrar') && !document.querySelector('button[aria-label="Painel do lojista"]'), 'Visitante nao deve ver login ou painel');
+    assert(button('Entrar') && !document.querySelector('button[aria-label="Painel do lojista"]'), 'Visitante deve ver o login compartilhado sem acessar o painel');
+    if (fullFlow) {
+      button('Entrar').click();
+      await wait(() => loginForm());
+      assert.equal(window.location.hash, '#entrar', 'Login deve ter um endereço no site');
+      await submitLogin('cliente@demo.invalid', 'Cliente@2026');
+      await wait(() => document.querySelector('[data-store-layout]'));
+      assert(!document.querySelector('[data-merchant-panel]') && !document.querySelector('button[aria-label="Painel do lojista"]'), 'Cliente não pode acessar o painel');
+      window.location.hash = '#painel-lojista';
+      await wait(() => loginForm());
+      assert(!document.querySelector('[data-merchant-panel]'), 'Endereço do painel não pode abrir acesso de cliente');
+      button('Voltar para a vitrine').click();
+      await wait(() => document.querySelector('[data-store-layout]'));
+      document.querySelector('button[aria-label="Minha conta"]').click();
+      await wait(() => document.querySelector('[role="menuitem"]'));
+      document.querySelector('[role="menuitem"]').click();
+      await wait(() => button('Entrar'));
+      if (model === 'auto-dealership' && scenario === 'normal') {
+        button('Entrar').click();
+        await wait(() => button('Criar conta'));
+        button('Criar conta').click();
+        await wait(() => document.querySelector('form[aria-label="Criar conta de cliente"]'));
+        const createAccount = document.querySelector('form[aria-label="Criar conta de cliente"]');
+        for (const [name, value] of Object.entries({ name: 'Cliente de teste', email: 'novo@exemplo.invalid', password: 'SenhaTeste@2026', confirmPassword: 'SenhaTeste@2026' })) await changeField(createAccount.elements.namedItem(name), value);
+        createAccount.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+        await wait(() => document.querySelector('[data-store-layout]'));
+        assert.equal(JSON.parse(window.sessionStorage.getItem(`store_access_${storeKey}`)).user.role, 'cliente');
+        assert(!document.querySelector('button[aria-label="Painel do lojista"]'), 'Cadastro público não pode dar acesso ao painel');
+        document.querySelector('button[aria-label="Minha conta"]').click();
+        await wait(() => document.querySelector('[role="menuitem"]'));
+        document.querySelector('[role="menuitem"]').click();
+        await wait(() => button('Entrar'));
+      }
+    }
     assert(!document.querySelector('select[aria-label="Perfil de acesso"]'), 'Visitante recebeu perfis da equipe');
     if (model === 'popular-dealership') {
       assert(!document.querySelector('a[href="#explorar-enterprise"]'), 'Atalho de rolagem continua na abertura');

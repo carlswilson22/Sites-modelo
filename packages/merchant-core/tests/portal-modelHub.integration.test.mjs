@@ -59,13 +59,9 @@ const models = [
   { id: 'popular-dealership', title: 'Enterprise Expert' },
 ];
 
-function panelLink(dialog) {
-  return [...dialog.querySelectorAll('a')].find(link => link.textContent.includes('Fazer login no painel'));
-}
-
 for (const base of ['/', '/Sites-principal/']) {
   for (const origin of ['http://localhost:5173', 'http://192.168.1.5:5173', 'https://carlswilson22.github.io']) {
-    test(`portal abre modal com site e painel de cada modelo em ${origin}${base}`, async () => {
+    test(`portal abre o site de cada modelo em ${origin}${base}`, async () => {
       const code = bundlePortal(base);
       const mainUrl = new URL(base, origin).href;
       const home = await renderPortal(code, mainUrl);
@@ -89,13 +85,10 @@ for (const base of ['/', '/Sites-principal/']) {
           assert.ok(document.getElementById(dialog.getAttribute('aria-labelledby')).textContent.includes(model.title));
           await waitFor(() => dialog.contains(document.activeElement), 'O foco inicial deve entrar no modal');
           assert.match(dialog.textContent, /Conhecer o site/);
-          assert.match(dialog.textContent, /Painel do lojista/);
+          assert.match(dialog.textContent, /Entrar no site/);
           const site = [...dialog.querySelectorAll('a')].find(item => item.textContent.includes('Acessar o site'));
           assert.equal(site?.href, `${mainUrl}${model.id}/`);
-          const login = panelLink(dialog);
-          assert.ok(login, 'Acesso ao painel ausente');
-          assert.equal(login.href, `${mainUrl}${model.id}/#painel-lojista`, 'O painel deve abrir na página do modelo');
-          assert.ok(!login.target || login.target === '_self', 'O painel deve abrir na mesma aba');
+          assert.equal(dialog.querySelector('a[href*="#painel-lojista"]'), null, 'O login deve ser acessado pelo site');
           assert.equal(dialog.querySelector('iframe'), null, 'O painel não deve abrir dentro do modal');
           dialog.querySelector('[aria-label="Fechar demonstração"]').click();
           await waitFor(() => !document.querySelector('[role="dialog"]'), 'Modal não fechou');
@@ -227,9 +220,9 @@ test('links antigos para modelo abrem o modal sobre o portal; seleção inválid
       assert.equal(document.querySelectorAll('.model-card').length, 3);
       const dialog = await waitFor(() => document.querySelector('[role="dialog"]'), 'Link antigo não abriu o modal');
       assert.ok(dialog.textContent.includes(model.title));
-      const login = panelLink(dialog);
-      assert.equal(login?.href, `${base}${model.id}/#painel-lojista`, 'O link antigo deve apresentar o painel correto');
-      assert.ok(!login.target || login.target === '_self', 'O painel deve abrir na mesma aba');
+      const site = [...dialog.querySelectorAll('a')].find(item => item.textContent.includes('Acessar o site'));
+      assert.equal(site?.href, `${base}${model.id}/`, 'O link antigo deve apresentar o site correto');
+      assert.equal(dialog.querySelector('a[href*="#painel-lojista"]'), null, 'O login deve ser acessado pelo site');
       assert.equal(dialog.querySelector('iframe'), null, 'O link antigo não deve embutir o painel no modal');
       dialog.querySelector('[aria-label="Fechar demonstração"]').click();
       await waitFor(() => !document.querySelector('[role="dialog"]'), 'Modal não fechou');

@@ -12,6 +12,7 @@ import { VehicleDetailModal } from './components/vehicles/VehicleDetailModal';
 import { vehiclesData } from './data/vehicles';
 import { storeSync } from '../../../packages/merchant-core/src/services/storeSync';
 import { MerchantEntry } from '../../../packages/merchant-core/src/components/layout/MerchantEntry';
+import { LoginView } from '../../../packages/merchant-core/src/pages/LoginView';
 import { PublicModalTransition } from '../../../packages/merchant-core/src/components/common/PublicModalTransition';
 import { BookingPage } from '../../../packages/merchant-core/src/components/common/BookingForm';
 import { selectFixedPublicVehicles } from '../../../packages/merchant-core/src/utils/storeExperience';
@@ -66,6 +67,8 @@ function StoreApp() {
 
 
   useSiteAnalytics('autoelite', currentPage, selectedVehicleForModal);
+
+  if (currentPage === 'login') return <LoginView staffOnly={false} storeKey="autoelite" storeName={dealershipInfo.nome} modelName={dealershipInfo.modelo} onCancel={() => navigateTo('home')} onLoginSuccess={user => navigateTo(user.role === 'cliente' ? 'home' : 'painel-lojista')} />;
 
   // Renderização Dedicada da Área Restrita do Lojista (Tier 1 Essential)
   if (currentPage === 'painel-lojista') {
