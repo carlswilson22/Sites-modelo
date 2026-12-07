@@ -2,7 +2,7 @@ import React, { useId, useState } from 'react';
 import { storeSync } from '../../services/storeSync';
 import { validateStoreRequest } from '../../utils/concierge';
 
-export function StoreRequestForm({ storeKey, context = '', vehicle = null }) {
+export function StoreRequestForm({ storeKey, context = '', vehicle = null, showWhatsApp = true }) {
   const id = useId();
   const [form, setForm] = useState({ name: '', phone: '', notes: '' });
   const [error, setError] = useState('');
@@ -19,7 +19,7 @@ export function StoreRequestForm({ storeKey, context = '', vehicle = null }) {
       setError('');
     } catch (failure) { setError(failure.message || 'Não foi possível registrar. Tente novamente.'); }
   };
-  if (saved) return <div role="status" className="p-5 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-slate-200 space-y-2"><p className="font-semibold">Preferência registrada.</p><p className="text-sm">{storeSync.isRemote ? 'A equipe da loja já recebeu o seu pedido.' : 'O registro está disponível no painel deste navegador.'} Converse com a equipe pelo WhatsApp da loja para combinar os próximos passos.</p><button type="button" onClick={() => { setSaved(false); setForm({ name: '', phone: '', notes: '' }); }} className="underline text-sm">Registrar outro pedido</button></div>;
+  if (saved) return <div role="status" className="p-5 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-slate-200 space-y-2"><p className="font-semibold">Preferência registrada.</p><p className="text-sm">{storeSync.isRemote ? 'A equipe da loja já recebeu o seu pedido.' : 'O registro está disponível no painel deste navegador.'} {showWhatsApp ? 'Converse com a equipe pelo WhatsApp da loja para combinar os próximos passos.' : 'A equipe poderá entrar em contato para combinar os próximos passos.'}</p><button type="button" onClick={() => { setSaved(false); setForm({ name: '', phone: '', notes: '' }); }} className="underline text-sm">Registrar outro pedido</button></div>;
   return <form onSubmit={submit} className="space-y-4">
     <p className="text-sm text-slate-300">Deixe sua preferência registrada no painel de atendimento. Ao enviar, você autoriza a loja a usar seu nome e telefone para responder.</p>
     {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}

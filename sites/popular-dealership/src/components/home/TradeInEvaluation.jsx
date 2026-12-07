@@ -151,7 +151,7 @@ export function TradeInEvaluation({ vehicles = [] }) {
               disabled={busy || sent}
               className="w-full py-3.5 font-bold"
             >
-              {busy ? 'Registrando…' : sent ? 'Solicitação registrada' : 'Tenho interesse'}
+              {busy ? 'Registrando…' : sent ? 'Solicitação registrada' : 'Enviar Pedido de Avaliação'}
             </Button>
           </div>
         </form>

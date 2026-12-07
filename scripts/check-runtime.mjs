@@ -673,6 +673,11 @@ for (const [model, scenario] of scenarios) {
       if (model === 'luxury-dealership') {
         buttons().find(item => item.textContent.includes('Concierge VIP')).click();
         await wait(() => document.querySelector('h1')?.textContent === 'Concierge VIP');
+        assert(!document.querySelector('main a[href*="wa.me"]'), 'Concierge VIP mantém o botão de WhatsApp');
+        const conciergeInput = document.querySelector('main textarea');
+        await changeField(conciergeInput, 'Quero falar com um vendedor');
+        conciergeInput.closest('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+        await wait(() => document.querySelector('[role="log"]').textContent.includes('use “Registrar preferência”'));
         button('Voltar para serviços').click();
         await wait(() => document.querySelector('h1')?.textContent === 'Serviços da loja');
       }
@@ -684,6 +689,7 @@ for (const [model, scenario] of scenarios) {
       buttons().find(item => item.textContent.includes('Avaliação de troca')).click();
       await wait(() => document.querySelector('form input[name="marca"]'));
       const tradeForm = document.querySelector('form input[name="marca"]').closest('form');
+      assert.equal(tradeForm.querySelector('button[type="submit"]').textContent.trim(), 'Enviar Pedido de Avaliação');
       for (const [name, value] of Object.entries({ nome: 'Cliente Troca', telefone: '(61) 99999-4321', marca: 'Fiat', modelo: 'Argo' })) {
         await changeField(tradeForm.querySelector(`[name="${name}"]`), value);
       }

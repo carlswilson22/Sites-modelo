@@ -152,7 +152,7 @@ function StoreApp() {
         {currentPage === 'sobre-contato' && (
           <AboutContactPage />
         )}
-        {currentPage === 'concierge' && <React.Suspense fallback={<p role="status" className="p-6 text-slate-300">Carregando atendimento…</p>}><StoreConciergePage dealership={dealershipInfo} storeKey="drivenow" vehicles={publishedVehicles} onSelectVehicle={openVehicle} onNavigate={navigateTo} title="Concierge VIP" /></React.Suspense>}
+        {currentPage === 'concierge' && <React.Suspense fallback={<p role="status" className="p-6 text-slate-300">Carregando atendimento…</p>}><StoreConciergePage dealership={dealershipInfo} storeKey="drivenow" vehicles={publishedVehicles} onSelectVehicle={openVehicle} onNavigate={navigateTo} title="Concierge VIP" showWhatsApp={false} /></React.Suspense>}
       </main>
 
       {/* Rodapé com Links entre Páginas */}

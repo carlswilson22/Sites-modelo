@@ -6,13 +6,16 @@ import { StoreRequestForm } from '../components/common/StoreRequestForm';
 import { VehicleImage } from '../components/common/VehicleImage';
 
 const money = amount => Number(amount || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-export function StoreConciergePage({ dealership, storeKey, vehicles = [], onSelectVehicle, onNavigate, title = 'Atendimento no site', embedded = false, vehicle = null, onShowFinancing, onReady }) {
+export function StoreConciergePage({ dealership, storeKey, vehicles = [], onSelectVehicle, onNavigate, title = 'Atendimento no site', embedded = false, vehicle = null, onShowFinancing, onReady, showWhatsApp = true }) {
   const storageKey = `concierge_chat_${storeKey}${vehicle ? `:vehicle:${vehicle.id}` : ''}`;
   const Heading = embedded ? 'h3' : 'h1';
+  const adaptReply = reply => !showWhatsApp && reply.role !== 'user' && reply.action === 'human'
+    ? { ...reply, text: 'Para falar com a equipe, use “Registrar preferência” e informe seus dados para que a loja entre em contato.', action: 'request' }
+    : reply;
   const [messages, setMessages] = useState(() => {
     try {
       const stored = JSON.parse(sessionStorage.getItem(storageKey) || '[]');
-      return Array.isArray(stored) ? stored.filter(item => ['user', 'assistant'].includes(item.role) && typeof item.text === 'string').slice(-40) : [];
+      return Array.isArray(stored) ? stored.filter(item => ['user', 'assistant'].includes(item.role) && typeof item.text === 'string').slice(-40).map(adaptReply) : [];
     } catch { return []; }
   });
   const [input, setInput] = useState('');
@@ -25,7 +28,7 @@ export function StoreConciergePage({ dealership, storeKey, vehicles = [], onSele
   }, [messages, storageKey]);
   const send = text => {
     if (!text.trim()) return;
-    const reply = conciergeReply(text, vehicles, dealership, vehicle);
+    const reply = adaptReply(conciergeReply(text, vehicles, dealership, vehicle));
     setMessages(current => [...current, { role: 'user', text: text.trim() }, { role: 'assistant', ...reply }].slice(-40));
     setInput('');
   };
@@ -53,8 +56,8 @@ export function StoreConciergePage({ dealership, storeKey, vehicles = [], onSele
         <button type="submit" disabled={!input.trim()} aria-label="Enviar mensagem" className="min-h-12 min-w-12 flex justify-center items-center rounded-xl bg-blue-600 text-white disabled:opacity-40"><Send aria-hidden="true" className="w-5 h-5" /></button>
       </form>
     </div>
-    <div className="flex flex-wrap gap-3"><button type="button" onClick={() => setRequest(value => value ? null : 'preference')} aria-expanded={Boolean(request)} className="min-h-11 px-4 py-3 rounded-xl border border-slate-600 text-white">Registrar preferência</button>{!embedded && whatsapp && <a href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(handoff)}`} target="_blank" rel="noopener noreferrer" className="min-h-11 px-4 py-3 rounded-xl bg-emerald-500 text-slate-950 font-semibold inline-flex items-center gap-2"><WhatsAppIcon className="w-4 h-4 shrink-0" />Tenho interesse</a>}</div>
+    <div className="flex flex-wrap gap-3"><button type="button" onClick={() => setRequest(value => value ? null : 'preference')} aria-expanded={Boolean(request)} className="min-h-11 px-4 py-3 rounded-xl border border-slate-600 text-white">Registrar preferência</button>{!embedded && showWhatsApp && whatsapp && <a href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(handoff)}`} target="_blank" rel="noopener noreferrer" className="min-h-11 px-4 py-3 rounded-xl bg-emerald-500 text-slate-950 font-semibold inline-flex items-center gap-2"><WhatsAppIcon className="w-4 h-4 shrink-0" />Tenho interesse</a>}</div>
     {embedded && <p className="text-xs text-slate-400">Para conversar diretamente com a loja, use “Tenho interesse” no final do anúncio.</p>}
-    {request && <div className="p-5 rounded-2xl border border-slate-700 bg-slate-900"><StoreRequestForm storeKey={storeKey} vehicle={vehicle} context={messages.filter(message => message.role === 'user').slice(-5).map(message => message.text).join('\n')} /></div>}
+    {request && <div className="p-5 rounded-2xl border border-slate-700 bg-slate-900"><StoreRequestForm storeKey={storeKey} vehicle={vehicle} showWhatsApp={showWhatsApp} context={messages.filter(message => message.role === 'user').slice(-5).map(message => message.text).join('\n')} /></div>}
   </section>;
 }

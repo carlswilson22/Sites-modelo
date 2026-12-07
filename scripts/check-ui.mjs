@@ -51,6 +51,7 @@ for (const [name, Component, props] of [
   ['selecao-comparacao', VehicleComparatorModal, { vehicles: popularVehicles, comparedVehicles: [], onClose: () => {}, onConfirm: () => {}, onSelectVehicle: () => {} }],
   ['servicos-modelo-2', StoreServicesPage, { premium: true, onNavigate: () => {} }],
   ['servicos-modelo-3', StoreServicesPage, { onNavigate: () => {} }],
+  ['concierge-vip', StoreConciergePage, { dealership: luxuryInfo, storeKey: 'drivenow', vehicles: luxuryVehicles, onSelectVehicle: () => {}, onNavigate: () => {}, title: 'Concierge VIP', showWhatsApp: false }],
   ['sobre-modelo-1', AboutWithFooter, { Page: AutoAbout, dealership: autoInfo }],
   ['sobre-modelo-2', AboutWithFooter, { Page: LuxuryAbout, dealership: luxuryInfo }],
   ['sobre-modelo-3', AboutWithFooter, { Page: PopularAbout, dealership: popularInfo }],
@@ -111,9 +112,11 @@ for (const [name, Component, props] of [
       if (whatsappLinks.length !== 1 || elementText(whatsappLinks[0]) !== 'Tenho interesse') throw new Error('Contato público ausente, duplicado ou com texto incorreto');
     }
     if (name.startsWith('financiamento-publico-') && (whatsappLinks.length || !html.includes('Quero ver minha parcela') || !html.includes('Condição C'))) throw new Error('Simulador público deve reunir as condições e o formulário de contato');
-    if (name.startsWith('sobre-modelo-') || name.startsWith('troca-publica-') || name === 'condicao-preco-3') {
+    if (name.startsWith('sobre-modelo-') || name === 'condicao-preco-3') {
       if (whatsappLinks.length !== 0 || interestButtons.length !== 1) throw new Error('Formulário de contato sem ação única Tenho interesse');
     }
+    if (name.startsWith('troca-publica-') && (whatsappLinks.length || interestButtons.length || !html.includes('Enviar Pedido de Avaliação'))) throw new Error('Formulário de troca sem o botão de envio esperado');
+    if (name === 'concierge-vip' && (whatsappLinks.length || !html.includes('Registrar preferência'))) throw new Error('Concierge VIP sem registro de preferência ou com botão de WhatsApp');
     if (name.startsWith('destaques-modelo-')) {
       if (whatsappLinks.length) throw new Error('Destaques ainda redirecionam para WhatsApp');
       if (name === 'destaques-modelo-2' && html.includes('Ativar Serviço de Concierge')) throw new Error('Concierge ainda aparece nos destaques');
