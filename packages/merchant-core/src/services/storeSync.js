@@ -59,7 +59,10 @@ function readVehicles(storeKey, fallbackData) {
     const migrated = seed?.laudoCautelar?.status === 'Não informado' && report?.codigoLaudo === seed.laudoCautelar.codigoLaudo && legacyStatus.test(report?.status || '')
       ? { ...vehicle, laudoCautelar: { ...report, status: seed.laudoCautelar.status } }
       : vehicle;
-    return normalizeVehicle(raw === null && migrated.days_in_stock == null ? { ...migrated, days_in_stock: demoDaysInStock(index) } : migrated);
+    const withExample = seed?.demoComparison && !migrated.createdAt && !migrated.updatedAt
+      ? { ...migrated, demoComparison: seed.demoComparison }
+      : migrated;
+    return normalizeVehicle(raw === null && withExample.days_in_stock == null ? { ...withExample, days_in_stock: demoDaysInStock(index) } : withExample);
   });
 }
 

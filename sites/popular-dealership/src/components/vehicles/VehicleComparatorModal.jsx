@@ -6,6 +6,7 @@ import { isPublishedVehicle } from '../../../../../packages/merchant-core/src/ut
 import { comparisonNumber, comparisonSelection, comparisonSummary } from '../../utils/comparison.js';
 import { getDossierSummary } from '../../utils/dossier.js';
 import { formatCurrency, formatKm, calculateFipeDiff } from '../../utils/formatters';
+import { demoComparisonVehicle } from '../../../../../packages/merchant-core/src/utils/demoVehicleComparison.js';
 
 const name = vehicle => `${vehicle.nome || vehicle.title || 'Veículo'} ${vehicle.versao || vehicle.version || ''}`.trim();
 const value = data => data == null || data === '' ? 'Não informado' : data;
@@ -16,8 +17,13 @@ const dossier = (vehicle, index) => getDossierSummary(vehicle.dossieOficial || {
 const sections = [
   { id: 'prices', title: 'Preço e referência FIPE', Icon: DollarSign, rows: [
     ['Preço anunciado', vehicle => money(vehicle.preco)],
-    ['Referência FIPE do anúncio', vehicle => money(vehicle.fipeReferencia)],
-    ['Diferença para a referência', vehicle => calculateFipeDiff(vehicle.preco, vehicle.fipeReferencia)?.label || 'Não informada'],
+    ['Referência de preço do anúncio', vehicle => vehicle.isDemoComparison ? `${money(vehicle.fipeReferencia)} (simulada; não é FIPE)` : money(vehicle.fipeReferencia)],
+    ['Diferença para a referência', vehicle => {
+      const difference = calculateFipeDiff(vehicle.preco, vehicle.fipeReferencia);
+      if (!difference) return 'Não informada';
+      if (!vehicle.isDemoComparison) return difference.label;
+      return difference.diff === 0 ? 'Igual à referência simulada' : `${difference.formattedDiff} ${difference.diff < 0 ? 'abaixo' : 'acima'} da referência simulada`;
+    }],
     ['Plano informado', vehicle => comparisonNumber(vehicle.parcela?.valor) !== null && comparisonNumber(vehicle.parcela?.vezes) !== null ? `${vehicle.parcela.vezes}x de ${formatCurrency(vehicle.parcela.valor)}` : 'Não informado'],
     ['Entrada do plano', vehicle => comparisonNumber(vehicle.parcela?.entrada, true) !== null ? formatCurrency(vehicle.parcela.entrada) : 'Não informada']
   ] },
@@ -65,9 +71,10 @@ function ComparisonAnalysis({ vehicles }) {
       <div className="grid sm:grid-cols-3 gap-2">{[['Menor preço', summary.price], ['Menor quilometragem', summary.mileage], ['Ano mais recente', summary.year]].map(([label, result]) => <div key={label} className="rounded-xl border border-cyan-300/15 bg-cyan-300/5 p-3"><p className="text-xs text-cyan-200">{label}{result?.tied ? ' · Empate' : ''}</p><p className="mt-1 text-sm font-semibold text-white">{winners(result)}{label === 'Ano mais recente' && result ? ` (${result.value})` : ''}</p></div>)}</div>
     </section>
     <p className="text-xs text-slate-400">Dados dos anúncios. Confirme laudos, documentos e condições com a loja. <span className="sm:hidden">Deslize as tabelas para ver todas as colunas.</span></p>
+    {vehicles.some(vehicle => vehicle.isDemoComparison) && <p data-demo-comparison className="text-xs text-slate-400">Os veículos identificados como demonstração incluem dados simulados; a referência de preço não é uma consulta à FIPE e o histórico não foi verificado.</p>}
     {sections.map(({ id, title, Icon, rows }, index) => <details key={id} open={index === 0} className="group rounded-2xl border border-slate-800 bg-slate-950/70 overflow-hidden">
       <summary className="list-none cursor-pointer min-h-14 p-4 flex items-center gap-3 text-sm font-semibold text-cyan-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-200"><Icon aria-hidden="true" className="w-4 h-4 shrink-0" /><span>{index + 1}. {title}</span><ChevronDown aria-hidden="true" className="ml-auto w-5 h-5 shrink-0 transition-transform group-open:rotate-180" /></summary>
-      <div className="overflow-x-auto px-4 pb-4"><table className="w-full text-left text-xs sm:text-sm table-fixed" style={{ minWidth: vehicles.length === 3 ? 800 : 600 }}><caption className="sr-only">{title}</caption><thead><tr><th scope="col" className="w-36 p-3 text-slate-400 font-medium">Informação</th>{vehicles.map(vehicle => <th scope="col" key={vehicle.id} className="p-3 font-semibold text-white break-words">{vehicle.nome || vehicle.title}</th>)}</tr></thead><tbody>{rows.map(([label, getValue]) => <tr key={label} className="border-t border-slate-800"><th scope="row" className="p-3 text-slate-400 font-medium align-top">{label}</th>{vehicles.map(vehicle => <td key={vehicle.id} className="p-3 text-slate-200 align-top break-words">{getValue(vehicle)}</td>)}</tr>)}</tbody></table></div>
+      <div className="overflow-x-auto px-4 pb-4"><table className="w-full text-left text-xs sm:text-sm table-fixed" style={{ minWidth: vehicles.length === 3 ? 800 : 600 }}><caption className="sr-only">{title}</caption><thead><tr><th scope="col" className="w-36 p-3 text-slate-400 font-medium">Informação</th>{vehicles.map(vehicle => <th scope="col" key={vehicle.id} className="p-3 font-semibold text-white break-words">{vehicle.nome || vehicle.title}{vehicle.isDemoComparison && <span className="block text-xs font-normal">Demonstração</span>}</th>)}</tr></thead><tbody>{rows.map(([label, getValue]) => <tr key={label} className="border-t border-slate-800"><th scope="row" className="p-3 text-slate-400 font-medium align-top">{label}</th>{vehicles.map(vehicle => <td key={vehicle.id} className="p-3 text-slate-200 align-top break-words">{getValue(vehicle)}</td>)}</tr>)}</tbody></table></div>
     </details>)}
   </div>;
 }
@@ -82,7 +89,7 @@ export function VehicleComparatorModal({ vehicles = [], comparedVehicles = [], o
   const available = vehicles.filter(isPublishedVehicle);
   const ids = comparisonSelection(draft, available);
   const selected = ids.map(id => available.find(vehicle => String(vehicle.id) === id));
-  const results = comparedVehicles.filter(vehicle => available.some(item => String(item.id) === String(vehicle.id)));
+  const results = comparedVehicles.filter(vehicle => available.some(item => String(item.id) === String(vehicle.id))).map(demoComparisonVehicle);
   const showingResults = stage === 'results' && results.length >= 2;
   const filtered = available.filter(vehicle => name(vehicle).toLocaleLowerCase('pt-BR').includes(search.trim().toLocaleLowerCase('pt-BR')));
   useEffect(() => { titleRef.current?.focus({ preventScroll: true }); }, [stage]);

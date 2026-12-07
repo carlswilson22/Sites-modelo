@@ -1,4 +1,5 @@
 import React from 'react';
+import { demoComparisonVehicle } from '../../utils/demoVehicleComparison.js';
 
 export function VehicleAdFacts({ items }) {
   return <dl data-ad-facts className="divide-y divide-slate-700/60 text-sm">
@@ -16,8 +17,9 @@ export function VehicleEquipmentList({ vehicle }) {
 }
 
 export function VehicleTechnicalSheet({ vehicle }) {
-  const fields = { motor: vehicle.motor, potencia: vehicle.potencia, aceleracao: vehicle.aceleracao,
-    ...(typeof vehicle.blindado === 'boolean' ? { blindagem: vehicle.blindado ? 'Sim' : 'Não' } : {}),
-    ...vehicle.fichaTecnica };
-  return <VehicleAdFacts items={Object.entries(fields).filter(([, value]) => value != null && value !== '').map(([key, value]) => [key.replace(/([A-Z])/g, ' $1').replace(/^./, letter => letter.toUpperCase()), value])} />;
+  const details = demoComparisonVehicle(vehicle);
+  const fields = { motor: details.motor, potencia: details.potencia, aceleracao: details.aceleracao,
+    ...(typeof details.blindado === 'boolean' ? { blindagem: details.blindado ? 'Sim' : 'Não' } : {}),
+    ...details.fichaTecnica };
+  return <>{details.isDemoComparison && <p className="mb-2 text-xs text-slate-400">Dados de exemplo; valores indicados como simulação são ilustrativos.</p>}<VehicleAdFacts items={Object.entries(fields).filter(([, value]) => value != null && value !== '').map(([key, value]) => [key.replace(/([A-Z])/g, ' $1').replace(/^./, letter => letter.toUpperCase()), value])} /></>;
 }

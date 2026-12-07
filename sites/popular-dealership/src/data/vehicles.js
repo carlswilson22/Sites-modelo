@@ -1,4 +1,5 @@
 import { applyCatalogMedia } from '../../../../packages/merchant-core/src/utils/catalogMedia.js';
+import { addDemoComparisonData } from '../../../../packages/merchant-core/src/utils/demoVehicleComparison.js';
 ﻿const catalogVehicles = [
   {
     id: 1,
@@ -476,4 +477,4 @@ import { applyCatalogMedia } from '../../../../packages/merchant-core/src/utils/
   }
 ];
 
-export const vehiclesData = catalogVehicles.map(applyCatalogMedia);
+export const vehiclesData = catalogVehicles.map((vehicle, index) => addDemoComparisonData(applyCatalogMedia(vehicle), index));

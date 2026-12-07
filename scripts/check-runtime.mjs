@@ -766,6 +766,10 @@ for (const [model, scenario] of scenarios) {
       submit.click();
       await wait(() => document.querySelector('[data-comparison-stage="results"]'));
       assert.equal(document.querySelectorAll('[data-comparison-vehicle]').length, 2, 'Comparação Premium não mostrou os veículos escolhidos');
+      const comparisonResults = document.querySelector('[data-comparison-stage="results"]');
+      assert(comparisonResults.querySelector('[data-demo-comparison]')?.textContent.includes('não é uma consulta à FIPE'), 'Comparador não identifica os dados simulados');
+      assert([...comparisonResults.querySelectorAll('table')].every(table => !/não informad[oa]s?/i.test(table.textContent)), 'Comparador Premium contém dados ausentes nos veículos de demonstração');
+      assert(comparisonResults.textContent.includes('referência simulada'), 'Comparação de preços não identifica a referência simulada');
       document.querySelector('[data-comparison-stage] button[aria-label="Fechar comparação"]').click();
       await wait(() => !document.querySelector('[data-comparison-stage]'));
       console.log('OK: Enterprise Premium (favoritos e comparação)');

@@ -65,6 +65,9 @@ export function VehicleDetailModal({
 
   const currentImage = images[imageIndex] || '/images/placeholder-carro.jpg';
   const fipe = calculateFipeDiff(vehicle.preco, vehicle.fipeReferencia);
+  const fipeLabel = vehicle.demoComparison && !vehicle.createdAt && !vehicle.updatedAt && fipe
+    ? `${fipe.formattedDiff} abaixo da referência simulada`
+    : fipe?.label;
 
   return (
     <div data-vehicle-ad data-vehicle-id={vehicle.id} ref={dialogRef} role="dialog" aria-modal="true" aria-label={vehicle.nome} tabIndex={-1} onClick={event => { if (event.target === event.currentTarget) onClose(); }} className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto bg-black/85 animate-fade-in">
@@ -80,7 +83,7 @@ export function VehicleDetailModal({
             </span>
             {fipe && fipe.isBelow && (
               <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30">
-                {fipe.label}
+                {fipeLabel}
               </span>
             )}
           </div>
