@@ -12,6 +12,6 @@ export function Navbar({ currentPage = 'home', onNavigate, favoritesCount = 0, c
     { id: 'servicos', label: 'Serviços' },
     { id: 'sobre-contato', label: 'Sobre Nós e Contato' }
   ];
-  const activePage = currentPage === 'comparador' ? 'estoque' : ['consultor-ia', 'simulador', 'troca', 'agendamento'].includes(currentPage) ? 'servicos' : currentPage;
+  const activePage = currentPage === 'comparador' ? 'estoque' : ['consultor-ia', 'simulador', 'agendamento'].includes(currentPage) ? 'servicos' : currentPage;
   return <SiteHeader variant="workspace" currentPage={activePage} onNavigate={onNavigate} links={navLinks.filter(link => allowsPage(link.id))} name={dealershipInfo.nome} modelName={dealershipInfo.modelo} Logo={AutomatchLogo} favoritesEnabled={allows('favorites')} favoritesCount={favoritesCount} favoritesActive={currentPage === 'favoritos'} />;
 }

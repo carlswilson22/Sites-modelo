@@ -9,7 +9,6 @@ import { HomePage } from './pages/HomePage';
 import { InventoryPage } from './pages/InventoryPage';
 import { FeaturedPage } from './pages/FeaturedPage';
 import { FinancingPage } from './pages/FinancingPage';
-import { TradeInPage } from './pages/TradeInPage';
 import { FavoritesPage } from './pages/FavoritesPage';
 import { AIConsultantPage } from './pages/AIConsultantPage';
 import { AboutContactPage } from './pages/AboutContactPage';
@@ -44,7 +43,8 @@ function StoreApp() {
   const publishedVehicles = React.useMemo(() => selectPublicVehicles(vehicles), [vehicles]);
   const [requestedPage, setCurrentPage] = useStorePage();
   // Página de recurso fora do pacote contratado volta para o início.
-  const currentPage = allowsPage(requestedPage) ? requestedPage : 'home';
+  const isPageAllowed = page => page !== 'troca' && allowsPage(page);
+  const currentPage = isPageAllowed(requestedPage) ? requestedPage : 'home';
   const [selectedVehicleForModal, setSelectedVehicleForModal] = useState(null);
   const [initialProposal, setInitialProposal] = useState(false);
   const openVehicle = (vehicle, options) => { setInitialProposal(Boolean(options?.proposal)); setSelectedVehicleForModal(vehicle); };
@@ -70,7 +70,7 @@ function StoreApp() {
   } = useComparator(publishedVehicles);
 
   const navigateTo = (page, params = {}) => authorizeNavigation(page, () => {
-    if (!allowsPage(page)) { setCurrentPage('home'); return; }
+    if (!isPageAllowed(page)) { setCurrentPage('home'); return; }
     if (page === 'comparador') { setComparisonOpen(true); return; }
     setCurrentPage(page === 'visitas' ? 'sobre-contato' : page === 'agenda' ? 'agendamento' : page);
 
@@ -155,7 +155,7 @@ function StoreApp() {
           />
         )}
 
-        {['simulador', 'troca', 'consultor-ia'].includes(currentPage) && <ServiceBackButton onNavigate={navigateTo} />}
+        {['simulador', 'consultor-ia'].includes(currentPage) && <ServiceBackButton onNavigate={navigateTo} />}
 
         {currentPage === 'consultor-ia' && (
           <AIConsultantPage
@@ -165,17 +165,13 @@ function StoreApp() {
           />
         )}
 
-        {['servicos', 'agendamento'].includes(currentPage) && <StoreServicesPage onNavigate={navigateTo} allowPage={allowsPage} booking={currentPage === 'agendamento'} storeKey="apexluxury" dealership={dealershipInfo} vehicles={publishedVehicles} />}
+        {['servicos', 'agendamento'].includes(currentPage) && <StoreServicesPage onNavigate={navigateTo} allowPage={isPageAllowed} booking={currentPage === 'agendamento'} storeKey="apexluxury" dealership={dealershipInfo} vehicles={publishedVehicles} />}
 
         {currentPage === 'simulador' && (
           <FinancingPage
             vehicles={publishedVehicles}
             preselectedVehicle={financingPreselectedVehicle}
           />
-        )}
-
-        {currentPage === 'troca' && (
-          <TradeInPage vehicles={publishedVehicles} />
         )}
 
         {currentPage === 'favoritos' && (

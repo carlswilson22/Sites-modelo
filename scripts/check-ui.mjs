@@ -31,7 +31,6 @@ import { FeaturedPage as PopularFeatured } from './sites/popular-dealership/src/
 import { FinancingPage as LuxuryFinancing } from './sites/luxury-dealership/src/pages/FinancingPage.jsx';
 import { FinancingPage as PopularFinancing } from './sites/popular-dealership/src/pages/FinancingPage.jsx';
 import { TradeInPage as LuxuryTrade } from './sites/luxury-dealership/src/pages/TradeInPage.jsx';
-import { TradeInPage as PopularTrade } from './sites/popular-dealership/src/pages/TradeInPage.jsx';
 import { PriceAlertModal } from './sites/popular-dealership/src/components/vehicles/PriceAlertModal.jsx';
 import { VehicleDetailModal as AutoModal } from './sites/auto-dealership/src/components/vehicles/VehicleDetailModal.jsx';
 import { VehicleDetailModal as LuxuryModal } from './sites/luxury-dealership/src/components/vehicles/VehicleDetailModal.jsx';
@@ -59,7 +58,6 @@ for (const [name, Component, props] of [
   ['financiamento-publico-2', LuxuryFinancing, { vehicles: luxuryVehicles }],
   ['financiamento-publico-3', PopularFinancing, { vehicles: popularVehicles }],
   ['troca-publica-2', LuxuryTrade, { vehicles: luxuryVehicles }],
-  ['troca-publica-3', PopularTrade, { vehicles: popularVehicles }],
   ['condicao-preco-3', PriceAlertModal, { vehicle: popularVehicles[0], onClose: () => {} }],
   ...[[AutoCard, autoVehicles[0]], [LuxuryCard, luxuryVehicles[0]], [PopularCard, popularVehicles[0]]].map(([Component, vehicle], index) => ['card-modelo-' + (index + 1), Component, { vehicle, onSelect: () => {} }]),
   ...[[autoInfo, 'autoelite', autoVehicles], [luxuryInfo, 'drivenow', luxuryVehicles], [popularInfo, 'apexluxury', popularVehicles]].flatMap(([dealership, storeKey, vehicles], index) => [
@@ -125,6 +123,7 @@ for (const [name, Component, props] of [
     if (name === 'troca-publica-2' && html.includes('Avaliação de Alto Padrão')) throw new Error('Selo antigo ainda aparece na avaliação de troca');
     if (name.startsWith('modelo-') && (html.includes('Voltar ao Topo') || html.includes('Auto-Dealership'))) throw new Error('Texto genérico ou atalho antigo presente');
     if (name.startsWith('modelo-') && ((html.match(/data-vehicle-id=/g) || []).length !== 4 || (html.match(/class="store-featured-badge"/g) || []).length !== 4)) throw new Error('Página inicial deve apresentar quatro veículos com selo de destaque');
+    if (name === 'modelo-3' && html.includes('Conheça a loja e nossa equipe')) throw new Error('Página inicial do Expert ainda tem o atalho para Sobre nós');
     if (name === 'portal' && html.includes('a-la-carte-title')) throw new Error('Ferramentas à la carte ainda presentes no portal');
     if (name.startsWith('modelo-') || name.startsWith('sobre-modelo-')) {
       if (html.includes('data-store-highlight=') || ['Carros entregues com sucesso', 'Veículos periciados', 'Pré-análise de crédito', 'Veículos disponíveis'].some(label => html.includes(label))) throw new Error('Indicadores antigos ainda presentes');
