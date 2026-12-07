@@ -1,34 +1,26 @@
 import React from 'react';
-import { ShieldCheck, Award, Zap, Wrench, FileCheck, ThumbsUp } from 'lucide-react';
+import { ShieldCheck, Award, Zap, Wrench } from 'lucide-react';
 import { dealershipInfo } from '../../data/dealershipInfo';
 
 export function WhyUsSection() {
   const differentials = [
     {
       icon: ShieldCheck,
-      color: 'text-emerald-400',
-      bgColor: 'bg-emerald-950/60 border-emerald-500/30',
       title: 'Informações do veículo',
       description: 'Consulte os dados e documentos informados pela loja em cada anúncio.'
     },
     {
       icon: Award,
-      color: 'text-blue-400',
-      bgColor: 'bg-blue-950/60 border-blue-500/30',
       title: 'Atendimento personalizado',
       description: 'Converse com a equipe para esclarecer dúvidas sobre cada veículo e suas condições.'
     },
     {
       icon: Wrench,
-      color: 'text-amber-400',
-      bgColor: 'bg-amber-950/60 border-amber-500/30',
       title: 'Detalhes para sua escolha',
       description: 'Compare os veículos disponíveis e confirme os detalhes com a loja.'
     },
     {
       icon: Zap,
-      color: 'text-purple-400',
-      bgColor: 'bg-purple-950/60 border-purple-500/30',
       title: 'Simulação de Financiamento',
       description: 'Estime entrada e parcelas no anúncio. A pré-aprovação e as condições finais dependem da análise de crédito pela instituição financeira.'
     }
@@ -57,8 +49,8 @@ export function WhyUsSection() {
               className="p-6 rounded-3xl bg-slate-900/60 border border-slate-800 hover:border-slate-700 transition-all duration-300 flex flex-col justify-between space-y-4 hover:translate-y-[-2px]"
             >
               <div className="space-y-4">
-                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center border ${item.bgColor}`}>
-                  <Icon className={`w-6 h-6 ${item.color}`} />
+                <div className="w-12 h-12 rounded-2xl flex items-center justify-center border" style={{ backgroundColor: 'var(--store-feature)', borderColor: 'var(--store-border)', color: 'var(--store-accent)' }}>
+                  <Icon aria-hidden="true" className="w-6 h-6" />
                 </div>
                 <h3 className="font-heading font-bold text-lg text-white">
                   {item.title}
