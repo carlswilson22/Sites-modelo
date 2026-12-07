@@ -1,6 +1,7 @@
 import { VehicleCardFacts } from '../../../../../packages/merchant-core/src/components/common/VehicleCardFacts';
 import { VehicleCardYearMileage } from '../../../../../packages/merchant-core/src/components/common/VehicleCardYearMileage';
 import { VehicleImage } from '../../../../../packages/merchant-core/src/components/common/VehicleImage.jsx';
+import { FeaturedBadge } from '../../../../../packages/merchant-core/src/components/common/FeaturedBadge';
 ﻿import React from 'react';
 import { Heart, Scale, ArrowRight } from 'lucide-react';
 import { formatCurrency, formatKm } from '../../utils/formatters';
@@ -31,7 +32,7 @@ export function VehicleCard({
       <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
         <div>
           <div className="flex items-center justify-between gap-2 text-xs mb-1">
-            <span className="text-cyan-400 uppercase tracking-wider font-semibold">{vehicle.marca}{vehicle.destaque ? ' · Destaque' : ''}</span>
+            <div className="flex flex-wrap items-center gap-2"><span className="text-cyan-400 uppercase tracking-wider font-semibold">{vehicle.marca}</span>{vehicle.destaque && <FeaturedBadge />}</div>
             <div className="flex items-center gap-1">
               {onToggleCompare && <button type="button" onClick={() => onToggleCompare(vehicle.id)} aria-pressed={Boolean(isComparing)} aria-label={isComparing ? 'Remover da comparação' : 'Comparar este veículo'} className="min-w-11 min-h-11 rounded-full inline-flex items-center justify-center border border-cyan-500/40 text-cyan-400"><Scale aria-hidden="true" className="w-4 h-4" /></button>}
               {onToggleFavorite && <button type="button" onClick={() => onToggleFavorite(vehicle.id)} aria-pressed={Boolean(isFavorite)} aria-label={isFavorite ? 'Remover dos favoritos' : 'Salvar nos favoritos'} className="min-w-11 min-h-11 rounded-full inline-flex items-center justify-center border border-rose-500/40 text-rose-400"><Heart aria-hidden="true" className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} /></button>}

@@ -20,7 +20,7 @@ export function HomePage({ vehicles = [], onNavigate, onSelectVehicle }) {
           <Button variant="outline" size="md" icon={ArrowRight} onClick={() => onNavigate('estoque')} className="self-start sm:self-auto">Ver estoque completo</Button>
         </div>
         {selection.length ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
             {selection.map(vehicle => <VehicleCard key={vehicle.id} vehicle={vehicle} onSelect={onSelectVehicle} />)}
           </div>
         ) : (

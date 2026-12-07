@@ -1,6 +1,7 @@
 import { VehicleImage } from '../../../../../packages/merchant-core/src/components/common/VehicleImage.jsx';
 import React from 'react';
-import { Sparkles, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import { FeaturedBadge } from '../../../../../packages/merchant-core/src/components/common/FeaturedBadge';
 import { Button } from '../ui/Button';
 import { formatCurrency, formatKm } from '../../utils/formatters';
 
@@ -9,8 +10,8 @@ export function FeaturedSection({ vehicle, onSelect }) {
 
 
   return (
-    <section id="destaques" className="py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-      <div className="relative rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900/90 to-blue-950/40 border border-slate-700/80 p-6 sm:p-10 lg:p-12 overflow-hidden shadow-2xl">
+    <section id="destaques" className="px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+      <div className="store-featured-panel relative rounded-3xl border border-slate-700/80 p-6 sm:p-10 lg:p-12 overflow-hidden shadow-2xl">
         {/* Glow de fundo */}
         <div className="absolute top-0 right-0 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -18,10 +19,7 @@ export function FeaturedSection({ vehicle, onSelect }) {
           {/* Coluna Visual (Imagem do Carro) */}
           <div className="lg:col-span-7 space-y-4">
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-800/90 text-slate-300 border border-slate-700/60">
-                <Sparkles className="w-3.5 h-3.5" />
-                Destaque
-              </span>
+              <FeaturedBadge />
             </div>
 
             <div className="relative aspect-[16/10] rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 shadow-xl group cursor-pointer" onClick={() => onSelect(vehicle)}>

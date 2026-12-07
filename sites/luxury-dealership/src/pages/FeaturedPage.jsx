@@ -3,7 +3,7 @@ import { VehicleCard } from '../components/vehicles/VehicleCard';
 import { Sparkles } from 'lucide-react';
 
 export function FeaturedPage({ vehicles, onNavigate, onSelectVehicle, isFavorite, onToggleFavorite }) {
-  const featured = vehicles.filter(v => v.destaque).slice(0, 2);
+  const featured = vehicles.filter(v => v.destaque).slice(0, 4);
 
   return (
     <div className="pb-20 space-y-10">
@@ -18,7 +18,7 @@ export function FeaturedPage({ vehicles, onNavigate, onSelectVehicle, isFavorite
             Acervo em Destaque VIP
           </h1>
           <p className="text-slate-400 text-sm sm:text-base max-w-2xl mt-2 font-light">
-            Conheça dois veículos da nossa seleção e consulte os detalhes de cada anúncio.
+            Conheça os veículos da nossa seleção e consulte os detalhes de cada anúncio.
           </p>
         </div>
       </div>

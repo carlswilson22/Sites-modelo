@@ -13,7 +13,7 @@ export function FeaturedPage({
   onToggleCompare,
   onOpenPriceAlert
 }) {
-  const featured = vehicles.filter(v => v.destaque).slice(0, 2);
+  const featured = vehicles.filter(v => v.destaque).slice(0, 4);
 
   return (
     <div className="pb-20 space-y-10">
@@ -28,7 +28,7 @@ export function FeaturedPage({
             Veículos em Destaque
           </h1>
           <p className="text-slate-400 text-sm sm:text-base max-w-2xl mt-2 font-light">
-            Conheça dois veículos da nossa seleção e consulte os detalhes de cada anúncio.
+            Conheça os veículos da nossa seleção e consulte os detalhes de cada anúncio.
           </p>
         </div>
       </div>

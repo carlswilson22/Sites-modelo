@@ -1,9 +1,9 @@
 import { vehicleCardFacts } from '../../../../../packages/merchant-core/src/utils/storeExperience';
 import { VehicleImage } from '../../../../../packages/merchant-core/src/components/common/VehicleImage.jsx';
 import React, { useEffect, useState } from 'react';
-import { Eye, Sparkles } from 'lucide-react';
+import { Eye } from 'lucide-react';
 import { Button } from '../ui/Button';
-import { Badge } from '../ui/Badge';
+import { FeaturedBadge } from '../../../../../packages/merchant-core/src/components/common/FeaturedBadge';
 import { formatCurrency, formatKm } from '../../utils/formatters';
 
 export function VehicleCard({ vehicle, onSelect }) {
@@ -32,7 +32,7 @@ export function VehicleCard({ vehicle, onSelect }) {
           {/* Título & Versão */}
           <div className="mb-3 min-w-0">
             <div className="flex h-6 items-start">
-              {vehicle.destaque && <Badge size="xs" icon={Sparkles}>Destaque</Badge>}
+              {vehicle.destaque && <FeaturedBadge />}
             </div>
             <div className="flex min-h-[3rem] flex-wrap items-baseline justify-between gap-x-3 gap-y-2 min-w-0">
               <div className="min-w-0 flex-[1_1_10rem]">

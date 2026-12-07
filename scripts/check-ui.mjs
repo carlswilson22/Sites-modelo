@@ -124,7 +124,7 @@ for (const [name, Component, props] of [
     if (name === 'servicos-modelo-2' && !html.includes('Concierge VIP')) throw new Error('Concierge VIP ausente dos serviços');
     if (name === 'troca-publica-2' && html.includes('Avaliação de Alto Padrão')) throw new Error('Selo antigo ainda aparece na avaliação de troca');
     if (name.startsWith('modelo-') && (html.includes('Voltar ao Topo') || html.includes('Auto-Dealership'))) throw new Error('Texto genérico ou atalho antigo presente');
-    if (name.startsWith('modelo-') && (html.match(/data-vehicle-id=/g) || []).length !== 2) throw new Error('Página inicial deve apresentar os dois destaques');
+    if (name.startsWith('modelo-') && ((html.match(/data-vehicle-id=/g) || []).length !== 4 || (html.match(/class="store-featured-badge"/g) || []).length !== 4)) throw new Error('Página inicial deve apresentar quatro veículos com selo de destaque');
     if (name === 'portal' && html.includes('a-la-carte-title')) throw new Error('Ferramentas à la carte ainda presentes no portal');
     if (name.startsWith('modelo-') || name.startsWith('sobre-modelo-')) {
       if (html.includes('data-store-highlight=') || ['Carros entregues com sucesso', 'Veículos periciados', 'Pré-análise de crédito', 'Veículos disponíveis'].some(label => html.includes(label))) throw new Error('Indicadores antigos ainda presentes');

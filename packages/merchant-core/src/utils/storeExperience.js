@@ -4,7 +4,7 @@ import { isPublishedVehicle } from './vehicles.js';
 export function selectPublicVehicles(vehicles = [], random = Math.random) {
   const available = vehicles.filter(isPublishedVehicle);
   const candidates = [...available];
-  const count = Math.min(2, candidates.length);
+  const count = Math.min(4, candidates.length);
   for (let index = 0; index < count; index += 1) {
     const chosen = index + Math.floor(random() * (candidates.length - index));
     [candidates[index], candidates[chosen]] = [candidates[chosen], candidates[index]];
@@ -18,13 +18,13 @@ export function selectFixedPublicVehicles(vehicles = []) {
   const featured = new Set([
     ...available.filter(vehicle => vehicle.destaque),
     ...available.filter(vehicle => !vehicle.destaque),
-  ].slice(0, 2));
+  ].slice(0, 4));
   return available.map(vehicle => ({ ...vehicle, destaque: featured.has(vehicle) }));
 }
 
 export function selectHomeVehicles(vehicles = []) {
   const available = vehicles.filter(isPublishedVehicle);
-  return available.filter(vehicle => vehicle.destaque);
+  return available.filter(vehicle => vehicle.destaque).slice(0, 4);
 }
 
 export function vehicleCardFacts(vehicle = {}) {

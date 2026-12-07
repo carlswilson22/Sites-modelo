@@ -1,6 +1,6 @@
 /* Identidades fixas das vitrines. O painel e os diálogos conservam suas próprias superfícies. */
 [data-store-theme="classic"], [data-account-theme="classic"], [data-merchant-theme="classic"] {
-  --store-page: #e1edfc;
+  --store-page: #d3e3f7;
   --store-surface: #f5f9ff;
   --store-header: #c1dbff;
   --store-feature: #d0e4ff;
@@ -36,6 +36,8 @@
   --store-action: #285a76;
 }
 [data-store-theme] { background: var(--store-page); color: var(--store-ink); }
+[data-store-theme] .store-featured-badge { display: inline-flex; align-items: center; gap: .25rem; padding: .2rem .6rem; border: 1px solid var(--store-border); border-radius: 9999px; background: var(--store-feature); color: var(--store-accent); font-size: .6875rem; font-weight: 600; line-height: 1.3; letter-spacing: normal; text-transform: none; }
+[data-store-theme="classic"] .store-featured-panel { background-image: linear-gradient(135deg, #edf5ff, #d3e6ff 58%, #bbd5f4); }
 [data-store-theme] > header { background: var(--store-surface); border-bottom: 1px solid var(--store-border); }
 [data-store-theme="editorial"] .font-heading:not([role="dialog"]:not([data-vehicle-ad]) *) { font-family: Georgia, 'Times New Roman', serif; }
 [data-store-theme="workspace"] [data-vehicle-id]:not([role="dialog"]) { border-radius: 1rem; }

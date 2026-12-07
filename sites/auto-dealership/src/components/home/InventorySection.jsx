@@ -91,16 +91,7 @@ export function InventorySection({ vehicles, onSelectVehicle, searchFilter, onCl
             </span>
           </div>
         </div>
-      ) : (
-        <div className="flex justify-end mb-4 text-sm text-slate-400">
-          <div className="flex items-center gap-2">
-            <span>Total de ofertas encontradas:</span>
-            <span className="font-bold text-white bg-slate-900 px-3 py-1 rounded-lg border border-slate-800">
-              {filteredVehicles.length} {filteredVehicles.length === 1 ? 'veículo' : 'veículos'}
-            </span>
-          </div>
-        </div>
-      )}
+      ) : null}
 
       {/* Barra de Controles: Filtros de Pílula & Busca */}
       <div className="space-y-4 mb-8">
