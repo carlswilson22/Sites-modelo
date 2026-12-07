@@ -201,9 +201,9 @@ for (const [model, scenario] of scenarios) {
     await wait(() => document.querySelector('[data-store-layout]'));
     assert(document.querySelector('#root h1'), `Página em branco: ${model}`);
     if (scenario === 'normal') {
-      await wait(() => document.querySelectorAll('[data-vehicle-id] [data-vehicle-photo]').length === 2);
+      await wait(() => document.querySelectorAll('[data-vehicle-id] [data-vehicle-photo]').length === 4);
       const cards = [...document.querySelectorAll('[data-vehicle-id]')];
-      assert.equal(cards.filter(card => card.textContent.includes('Destaque')).length, 2, 'A vitrine deve apresentar dois destaques');
+      assert.equal(cards.filter(card => card.querySelector('.store-featured-badge')).length, 4, 'A vitrine deve apresentar quatro veículos com selo de destaque');
       for (const photo of document.querySelectorAll('[data-vehicle-id] [data-vehicle-photo]')) {
         assert(photo.querySelector('img') && !photo.textContent.trim(), 'Foto do cartão contém informações sobrepostas');
         assert(!photo.querySelector('[aria-pressed]'), 'Ações rápidas devem ficar fora da foto');
@@ -232,7 +232,7 @@ for (const [model, scenario] of scenarios) {
       await wait(() => document.querySelector('[aria-label="Informações de contato da loja"]'));
       assert(document.querySelector('[aria-label="Informações de contato da loja"]').textContent.includes('CNPJ'), 'CNPJ ausente da página Sobre Nós e Contato');
       button('Início').click();
-      await wait(() => document.querySelectorAll('[data-vehicle-id]').length === 2);
+      await wait(() => document.querySelectorAll('[data-vehicle-id]').length === 4);
     }
     assert(button('Entrar') && !document.querySelector('button[aria-label="Painel do lojista"]'), 'Visitante deve ver o login compartilhado sem acessar o painel');
     if (fullFlow) {
@@ -306,7 +306,7 @@ for (const [model, scenario] of scenarios) {
       assert.equal(window.localStorage.getItem('drivenow_favorites_v1'), '[1,"1",999,2]', 'Preferências antigas foram alteradas sem login');
     }
     const ads = buttons().filter(item => item.textContent.includes('Visualizar anúncio'));
-    assert.equal(ads.length, 2, `Página inicial deve exibir somente os destaques: ${model}`);
+    assert.equal(ads.length, 4, `Página inicial deve exibir quatro destaques: ${model}`);
     const cardWhatsappLinks = [...document.querySelectorAll('[data-vehicle-id] a[href*="wa.me"]')];
     assert.equal(cardWhatsappLinks.length, 0, 'Cartões ainda redirecionam para o WhatsApp');
     assert(!buttons().some(item => item.textContent.trim() === 'Enviar proposta'), 'Cartões ainda exibem ação duplicada de proposta');
