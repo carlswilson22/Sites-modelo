@@ -1228,7 +1228,10 @@ for (const [model, scenario] of scenarios) {
           [...menu.querySelectorAll('button')].find(item => item.textContent.trim() === label).click();
           await wait(() => menu.querySelector('button[aria-current="page"]')?.textContent.trim() === label && document.querySelector('main h1'));
           assert(document.querySelector('[data-merchant-view]'), 'Ferramenta sem transição de entrada');
-          if (label === 'Contatos e propostas') assert.equal(Boolean(button('Chat OLX')), model === 'luxury-dealership', 'O acesso OLX deve aparecer apenas no Premium');
+          if (label === 'Contatos e propostas') {
+            await wait(() => document.querySelector('main h1')?.textContent.includes('Contatos e propostas'));
+            assert.equal(Boolean(button('Chat OLX')), model === 'luxury-dealership', 'O acesso OLX deve aparecer apenas no Premium');
+          }
           assert(!document.querySelector('main').textContent.includes('Não foi possível abrir esta seção'), `Rota com erro: ${model}/${role}/${label}`);
           checkedRoutes += 1;
         }
@@ -1302,8 +1305,9 @@ for (const [model, scenario] of scenarios) {
         assert(financing.querySelector('strong').textContent.includes(expectedPayment), 'Simulador não atualiza a parcela');
         const interest = [...financing.querySelectorAll('dl > div')].find(row => row.querySelector('dt').textContent === 'Juros estimados no período');
         assert(/0,00$/.test(interest.querySelector('dd').textContent), 'Simulador com taxa zero adiciona juros');
-        button('Precificador Mercado & Leilão').click();
+        button('Precificador de mercado e leilão').click();
         await wait(() => button('Ponderar e Calcular Teto de Compra'));
+        assert.equal(document.querySelector('[data-merchant-view] h1')?.textContent, 'Precificador de mercado e leilão', 'Título da ferramenta diverge do menu');
         const pricing = document.querySelector('main form');
         const auctionPurchase = [...pricing.querySelectorAll('label')].find(label => label.textContent.includes('Calcular lance para compra em leilão'));
         auctionPurchase.querySelector('input').click();
@@ -1395,7 +1399,7 @@ for (const [model, scenario] of scenarios) {
         const created = JSON.parse(window.localStorage.getItem(`store_clients_${storeKey}`)).filter(item => item.name === 'Novo Cliente Avançado');
         assert.equal(created.length, 1, 'Minuta avançada não cadastrou o cliente exatamente uma vez');
         assert.equal(JSON.parse(window.localStorage.getItem(samplesKey)).contracts[0].client_id, String(created[0].id));
-        assert(document.querySelector('iframe').srcdoc.includes('Novo Cliente Avançado'));
+        await wait(() => document.querySelector('iframe')?.srcdoc.includes('Novo Cliente Avançado'));
         button('Auditoria & LGPD').click();
         await wait(() => button('Exportar Dados (Art. 18, II)'));
         button('Exportar Dados (Art. 18, II)').form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));

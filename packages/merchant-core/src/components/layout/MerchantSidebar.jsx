@@ -26,7 +26,7 @@ export function MerchantSidebar({ activeTab, onSelectTab, isOpen, onClose }) {
       { id: 'fipe', label: 'Precificador FIPE', icon: Tags },
       { id: 'financial', label: 'Financeiro & Margens', icon: CircleDollarSign },
       { id: 'financial_full', label: 'DRE & Comissões Vendedores', icon: Coins },
-      { id: 'market_pricing', label: 'Precificador Mercado & Leilão', icon: Scale },
+      { id: 'market_pricing', label: 'Precificador de mercado e leilão', icon: Scale },
       { id: 'analytics', label: 'Métricas do Site', icon: ChartColumn },
       { id: 'funnel', label: 'Funil de Vendas & Giro', icon: ChartSpline },
       { id: 'stories', label: 'Estúdio de Stories 1080p', icon: Sparkles },
