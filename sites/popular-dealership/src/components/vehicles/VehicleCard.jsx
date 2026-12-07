@@ -49,9 +49,9 @@ export function VehicleCard({
             </h3>
           </div>
           <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">{vehicle.versao}</p>
-          <div className="mt-2"><VehicleCardYearMileage year={vehicle.ano} mileage={formatKm(vehicle.km)} /></div>
+          <div className="mt-2"><VehicleCardYearMileage year={vehicle.ano} mileage={formatKm(vehicle.km)} plain /></div>
 
-          <VehicleCardFacts vehicle={vehicle} aligned />
+          <VehicleCardFacts vehicle={vehicle} aligned plain />
         </div>
 
         {/* Preço e Botões */}
