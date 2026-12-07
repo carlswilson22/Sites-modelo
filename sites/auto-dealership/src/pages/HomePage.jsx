@@ -14,8 +14,8 @@ export function HomePage({ vehicles = [], onNavigate, onSelectVehicle }) {
       <section aria-labelledby="home-vehicles-title" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-8">
           <div>
-            <h2 id="home-vehicles-title" className="font-heading text-2xl sm:text-3xl font-extrabold text-white">Encontre seu próximo veículo</h2>
-            <p className="mt-2 text-sm text-slate-400">Conheça alguns veículos da loja. O catálogo completo está no estoque.</p>
+            <h2 id="home-vehicles-title" className="font-heading text-2xl sm:text-3xl font-extrabold text-white">Destaques da loja</h2>
+            <p className="mt-2 text-sm text-slate-400">Conheça os veículos em destaque. O catálogo completo está no estoque.</p>
           </div>
           <Button variant="outline" size="md" icon={ArrowRight} onClick={() => onNavigate('estoque')} className="self-start sm:self-auto">Ver estoque completo</Button>
         </div>

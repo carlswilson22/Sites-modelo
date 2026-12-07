@@ -118,7 +118,7 @@ for (const [name, Component, props] of [
       if (whatsappLinks.length) throw new Error('Destaques ainda redirecionam para WhatsApp');
     }
     if (name.startsWith('modelo-') && (html.includes('Voltar ao Topo') || html.includes('Auto-Dealership'))) throw new Error('Texto genérico ou atalho antigo presente');
-    if (name.startsWith('modelo-') && (html.match(/data-vehicle-id=/g) || []).length < 5) throw new Error('Página inicial com menos de cinco veículos');
+    if (name.startsWith('modelo-') && (html.match(/data-vehicle-id=/g) || []).length !== 2) throw new Error('Página inicial deve apresentar os dois destaques');
     if (name === 'portal' && html.includes('a-la-carte-title')) throw new Error('Ferramentas à la carte ainda presentes no portal');
     if (name.startsWith('modelo-') || name.startsWith('sobre-modelo-')) {
       if (html.includes('data-store-highlight=') || ['Carros entregues com sucesso', 'Veículos periciados', 'Pré-análise de crédito', 'Veículos disponíveis'].some(label => html.includes(label))) throw new Error('Indicadores antigos ainda presentes');
@@ -135,7 +135,7 @@ for (const [name, Component, props] of [
       }
     }
     if (name.startsWith('card-modelo-')) {
-      if (whatsappLinks.length || !html.includes('Enviar proposta')) throw new Error('Card sem acesso à proposta no site');
+      if (whatsappLinks.length || html.includes('Enviar proposta')) throw new Error('Card mantém ação de proposta ou contato externo duplicada');
       if (!html.includes('Visualizar anúncio') || !['Combustível', 'Motor', 'Potência'].every(label => html.includes(label))) throw new Error('Informações ou CTA do card incorretos');
       if (html.includes(props.vehicle.cambio)) throw new Error('Card ainda mostra transmissão abreviada');
     }

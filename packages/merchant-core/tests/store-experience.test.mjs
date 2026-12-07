@@ -11,17 +11,17 @@ test('cards apresentam três informações sem transmissão abreviada nem garant
   assert.deepEqual(vehicleCardFacts({}).map(item => item.value), Array(3).fill('Não informado'));
 });
 
-test('seleção inicial completa seis veículos sem depender da quantidade de destaques', () => {
+test('seleção inicial mostra apenas veículos em destaque', () => {
   const vehicles = Array.from({ length: 8 }, (_, index) => ({ id: index + 1, destaque: index === 2 || index === 4 }));
   const original = structuredClone(vehicles);
-  assert.deepEqual(selectHomeVehicles(vehicles).map(vehicle => vehicle.id), [3, 5, 1, 2, 4, 6]);
-  assert.deepEqual(selectHomeVehicles(vehicles.map(vehicle => ({ ...vehicle, destaque: false }))).map(vehicle => vehicle.id), [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(selectHomeVehicles(vehicles).map(vehicle => vehicle.id), [3, 5]);
+  assert.deepEqual(selectHomeVehicles(vehicles.map(vehicle => ({ ...vehicle, destaque: false }))), []);
   assert.deepEqual(vehicles, original);
 });
 
 test('seleção inicial omite vendidos e ocultos e respeita estoques menores', () => {
   const vehicles = [{ id: 1, destaque: true, status: 'vendido' }, { id: 2, destaque: true, is_published: 0 }, { id: 3 }, { id: 4, destaque: true }, { id: 5, is_published: '0' }];
-  assert.deepEqual(selectHomeVehicles(vehicles).map(vehicle => vehicle.id), [4, 3]);
+  assert.deepEqual(selectHomeVehicles(vehicles).map(vehicle => vehicle.id), [4]);
   assert.deepEqual(selectHomeVehicles(), []);
 });
 
@@ -43,7 +43,7 @@ test('primeiro modelo mantém a seleção fixa e prioriza destaques publicados d
   const original = structuredClone(vehicles);
   const selected = selectFixedPublicVehicles(vehicles);
   assert.deepEqual(selected.filter(vehicle => vehicle.destaque).map(vehicle => vehicle.id), [2, 4]);
-  assert.deepEqual(selectHomeVehicles(selected).map(vehicle => vehicle.id), [2, 4, 1, 5]);
+  assert.deepEqual(selectHomeVehicles(selected).map(vehicle => vehicle.id), [2, 4]);
   assert.deepEqual(selectFixedPublicVehicles(vehicles), selected);
   assert.deepEqual(vehicles, original);
   assert.deepEqual(selectFixedPublicVehicles([{ id: 1 }, { id: 2 }, { id: 3 }]).filter(vehicle => vehicle.destaque).map(vehicle => vehicle.id), [1, 2]);

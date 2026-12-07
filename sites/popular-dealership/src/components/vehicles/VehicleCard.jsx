@@ -72,7 +72,7 @@ export function VehicleCard({
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2">
             <button
               onClick={() => onSelect(vehicle)}
               className="px-3 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white border border-slate-700 text-xs font-semibold transition-all flex items-center justify-center gap-1.5 hover:border-cyan-500/40"
@@ -81,12 +81,6 @@ export function VehicleCard({
               <ArrowRight className="w-3.5 h-3.5 text-cyan-400" />
             </button>
 
-            <button type="button"
-              onClick={() => onSelect(vehicle, { proposal: true })}
-              className="px-3 py-2.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-emerald-400 text-black text-xs font-bold transition-all shadow-md shadow-emerald-500/20 flex items-center justify-center gap-1.5"
-            >
-              <span>Enviar proposta</span>
-            </button>
           </div>
         </div>
       </div>

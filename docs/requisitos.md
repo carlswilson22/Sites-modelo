@@ -45,7 +45,7 @@ Os módulos essenciais (início, estoque, contatos, equipe, configurações e co
 
 | Código | Requisito | Pacote | Critério de aceite |
 | --- | --- | --- | --- |
-| SP-01 | Página inicial com apresentação da loja e até 6 veículos publicados e não vendidos, priorizando destaques | 1 | Veículos vendidos ou não publicados não aparecem |
+| SP-01 | Página inicial com apresentação da loja e veículos em destaque, publicados e não vendidos | 1 | Veículos vendidos ou não publicados não aparecem |
 | SP-02 | Estoque com busca por texto, filtros e ordenação por preço, ano, quilometragem e destaque | 1 | Filtros combinam entre si e o resultado bate com o cadastro |
 | SP-03 | **Página própria por veículo**, com endereço (URL) único, galeria, ficha, opcionais e acesso a outros anúncios | 1 | Link abre direto o anúncio e pode ser compartilhado. Na demonstração atual, o anúncio abre em janela sobre a vitrine |
 | SP-04 | Dados para buscadores: título e descrição por página, mapa do site e dados estruturados do veículo | 1 | Validados por ferramenta de teste do Google antes da entrega |

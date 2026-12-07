@@ -24,7 +24,7 @@ export function selectFixedPublicVehicles(vehicles = []) {
 
 export function selectHomeVehicles(vehicles = []) {
   const available = vehicles.filter(isPublishedVehicle);
-  return [...available.filter(vehicle => vehicle.destaque), ...available.filter(vehicle => !vehicle.destaque)].slice(0, 6);
+  return available.filter(vehicle => vehicle.destaque);
 }
 
 export function vehicleCardFacts(vehicle = {}) {

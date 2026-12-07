@@ -66,14 +66,6 @@ export function FeaturedSection({ vehicle, onSelect }) {
             {/* CTAs */}
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
               <Button
-                variant="primary"
-                size="md"
-                onClick={() => onSelect(vehicle, { proposal: true })}
-                className="flex-1"
-              >
-                Enviar proposta
-              </Button>
-              <Button
                 variant="outline"
                 size="md"
                 icon={ArrowRight}

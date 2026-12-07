@@ -43,9 +43,9 @@ Expert e Premium oferecem TCO. O Expert também permite registrar interesse em c
 ## Catálogo e informações da loja
 
 Cards mostram combustível, motor e potência além de ano, quilometragem e preço,
-conforme os dados disponíveis. O acesso é **Visualizar anúncio**. As iniciais
-exibem até seis veículos publicados e não vendidos, priorizando destaques;
-não criam anúncios para preencher a vitrine.
+conforme os dados disponíveis. O acesso é **Visualizar anúncio**; a proposta
+fica dentro do anúncio. As iniciais exibem somente veículos em destaque,
+publicados e não vendidos. O catálogo completo fica na página de estoque.
 
 Indicadores genéricos de carros entregues, perícia, pré-análise de crédito e
 quantidade disponível foram retirados das iniciais.

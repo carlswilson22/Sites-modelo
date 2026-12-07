@@ -124,8 +124,10 @@ export function InventoryPage({ vehicles, onSelectVehicle, isFavorite, onToggleF
 
           <div className="flex flex-wrap gap-2 items-center justify-between text-xs text-slate-400 pt-2 border-t border-white/5">
             <span>Exibindo <strong className="text-amber-400">{filteredVehicles.length}</strong> veículos disponíveis</span>
-            {onNavigate && allowsPage('comparador') && <button type="button" onClick={() => onNavigate('comparador')} className="min-h-11 inline-flex items-center gap-2 rounded-xl border border-amber-500/30 px-3 text-amber-300 hover:bg-amber-500/10 font-semibold"><Scale aria-hidden="true" className="w-4 h-4" />Comparar escolhas<span className="ml-1">{comparedCount}</span></button>}
-            {onNavigate && allowsPage('favoritos') && <button type="button" onClick={() => onNavigate('favoritos')} className="min-h-11 inline-flex items-center gap-2 rounded-xl border border-amber-500/30 px-3 text-amber-300 hover:bg-amber-500/10 font-semibold"><Heart aria-hidden="true" className="w-4 h-4" />Meus favoritos<span className="ml-1">{favoritesCount}</span></button>}
+            {onNavigate && <div className="ml-auto flex flex-wrap items-center justify-end gap-2" data-inventory-shortcuts>
+              {allowsPage('favoritos') && <button type="button" onClick={() => onNavigate('favoritos')} className="min-h-11 inline-flex items-center gap-2 rounded-xl border border-amber-500/30 px-3 text-amber-300 hover:bg-amber-500/10 font-semibold"><Heart aria-hidden="true" className="w-4 h-4" />Meus favoritos<span className="ml-1">{favoritesCount}</span></button>}
+              {allowsPage('comparador') && <button type="button" onClick={() => onNavigate('comparador')} className="min-h-11 inline-flex items-center gap-2 rounded-xl border border-amber-500/30 px-3 text-amber-300 hover:bg-amber-500/10 font-semibold"><Scale aria-hidden="true" className="w-4 h-4" />Comparar escolhas<span className="ml-1">{comparedCount}</span></button>}
+            </div>}
             {(searchTerm || selectedBrand !== 'todas' || selectedBlindado !== 'todos') && (
               <button
                 onClick={clearFilters}

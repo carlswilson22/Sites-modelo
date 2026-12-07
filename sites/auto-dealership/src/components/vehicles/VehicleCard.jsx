@@ -94,14 +94,6 @@ export function VehicleCard({ vehicle, onSelect }) {
             >
               Visualizar anúncio
             </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => onSelect(vehicle, { proposal: true })}
-              className="min-w-[8rem] flex-1 !rounded-full !py-2.5"
-            >
-              Enviar proposta
-            </Button>
           </div>
         </div>
       </div>

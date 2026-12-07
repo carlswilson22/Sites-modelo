@@ -53,7 +53,7 @@ export function VehicleCard({ vehicle, onSelect, layout = 'grid', index, isFavor
             </span>
           </div>
 
-          <div className={`grid gap-2 ${editorial ? 'grid-cols-1' : 'grid-cols-2'}`}>
+          <div className="grid grid-cols-1 gap-2">
             <button
               onClick={() => onSelect(vehicle)}
               className="px-3.5 py-2.5 rounded-full bg-white/5 hover:bg-white/10 text-white border border-white/10 text-xs font-semibold transition-all flex items-center justify-center gap-1.5 hover:border-amber-500/40"
@@ -62,12 +62,6 @@ export function VehicleCard({ vehicle, onSelect, layout = 'grid', index, isFavor
               <ArrowRight className="w-3.5 h-3.5 text-amber-400" />
             </button>
 
-            <button type="button"
-              onClick={() => onSelect(vehicle, { proposal: true })}
-              className="px-3.5 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black text-xs font-bold transition-all shadow-md shadow-amber-500/20 flex items-center justify-center gap-1.5"
-            >
-              <span>Enviar proposta</span>
-            </button>
           </div>
         </div>
       </div>

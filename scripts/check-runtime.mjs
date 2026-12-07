@@ -201,7 +201,7 @@ for (const [model, scenario] of scenarios) {
     await wait(() => document.querySelector('[data-store-layout]'));
     assert(document.querySelector('#root h1'), `Página em branco: ${model}`);
     if (scenario === 'normal') {
-      await wait(() => document.querySelectorAll('[data-vehicle-id] [data-vehicle-photo]').length >= 5);
+      await wait(() => document.querySelectorAll('[data-vehicle-id] [data-vehicle-photo]').length === 2);
       const cards = [...document.querySelectorAll('[data-vehicle-id]')];
       assert.equal(cards.filter(card => card.textContent.includes('Destaque')).length, 2, 'A vitrine deve apresentar dois destaques');
       for (const photo of document.querySelectorAll('[data-vehicle-id] [data-vehicle-photo]')) {
@@ -232,7 +232,7 @@ for (const [model, scenario] of scenarios) {
       await wait(() => document.querySelector('[aria-label="Informações de contato da loja"]'));
       assert(document.querySelector('[aria-label="Informações de contato da loja"]').textContent.includes('CNPJ'), 'CNPJ ausente da página Sobre Nós e Contato');
       button('Início').click();
-      await wait(() => document.querySelectorAll('[data-vehicle-id]').length >= 5);
+      await wait(() => document.querySelectorAll('[data-vehicle-id]').length === 2);
     }
     assert(button('Entrar') && !document.querySelector('button[aria-label="Painel do lojista"]'), 'Visitante deve ver o login compartilhado sem acessar o painel');
     if (fullFlow) {
@@ -306,17 +306,11 @@ for (const [model, scenario] of scenarios) {
       assert.equal(window.localStorage.getItem('drivenow_favorites_v1'), '[1,"1",999,2]', 'Preferências antigas foram alteradas sem login');
     }
     const ads = buttons().filter(item => item.textContent.includes('Visualizar anúncio'));
-    assert(ads.length >= 5, `Vitrine incompleta: ${model}`);
+    assert.equal(ads.length, 2, `Página inicial deve exibir somente os destaques: ${model}`);
     const cardWhatsappLinks = [...document.querySelectorAll('[data-vehicle-id] a[href*="wa.me"]')];
     assert.equal(cardWhatsappLinks.length, 0, 'Cartões ainda redirecionam para o WhatsApp');
-    assert(buttons().filter(item => item.textContent.trim() === 'Enviar proposta').length >= 5, 'Cartões sem acesso às propostas');
-    if (fullFlow) {
-      buttons().find(item => item.textContent.trim() === 'Enviar proposta').click();
-      await wait(() => document.querySelector('[data-vehicle-ad] [data-proposal-chat] textarea'));
-      assert(!loginForm(), 'Enviar proposta exigiu login');
-      document.querySelector('button[title="Fechar (Esc)"]').click();
-      await wait(() => !document.querySelector('[data-vehicle-ad]'));
-    }
+    assert(!buttons().some(item => item.textContent.trim() === 'Enviar proposta'), 'Cartões ainda exibem ação duplicada de proposta');
+    assert(!document.querySelector('a[href="#colecao"]'), 'Atalho de rolagem da coleção ainda aparece na página inicial');
     ads[0].click();
     await wait(() => document.querySelector('[role="dialog"]'));
     if (fullFlow) {
@@ -705,6 +699,7 @@ for (const [model, scenario] of scenarios) {
     if (fullFlow && model === 'luxury-dealership') {
       button('Estoque').click();
       await wait(() => buttons().find(item => item.textContent.includes('Meus favoritos')));
+      assert.deepEqual([...document.querySelector('[data-inventory-shortcuts]').querySelectorAll('button')].map(item => item.textContent.trim().replace(/\d+$/, '').trim()), ['Meus favoritos', 'Comparar escolhas'], 'Atalhos do estoque estão fora de ordem');
       assert.equal(favoriteShortcut().dataset.favoritesCount, '0', 'Expert começou com favoritos');
       for (let index = 0; index < 2; index += 1) {
         document.querySelector('button[aria-label="Salvar nos favoritos"]').click();
@@ -750,6 +745,7 @@ for (const [model, scenario] of scenarios) {
       assert(!document.querySelector('main').textContent.includes('DriveNow'), 'Atendimento mostra o nome de outra loja');
       button('Estoque').click();
       await wait(() => buttons().find(item => item.textContent.includes('Comparar escolhas')));
+      assert.deepEqual([...document.querySelector('[data-inventory-shortcuts]').querySelectorAll('button')].map(item => item.textContent.trim().replace(/\d+$/, '').trim()), ['Meus favoritos', 'Comparar escolhas'], 'Atalhos do estoque estão fora de ordem');
       for (let index = 0; index < 2; index += 1) {
         document.querySelector('button[aria-label="Salvar nos favoritos"]').click();
         await wait(() => favoriteShortcut().dataset.favoritesCount === String(index + 1));
