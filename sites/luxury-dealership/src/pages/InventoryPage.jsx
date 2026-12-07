@@ -3,7 +3,7 @@ import { allowsPage } from '../data/plan.js';
 import { VehicleCard } from '../components/vehicles/VehicleCard';
 import { Search, RotateCcw, Crown, Heart, Scale } from 'lucide-react';
 
-export function InventoryPage({ vehicles, onSelectVehicle, isFavorite, onToggleFavorite, onNavigate, favoritesCount = 0, comparedCount = 0 }) {
+export function InventoryPage({ vehicles, onSelectVehicle, isFavorite, onToggleFavorite, isComparing, onToggleCompare, onNavigate, favoritesCount = 0, comparedCount = 0 }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedBrand, setSelectedBrand] = useState('todas');
   const [selectedBlindado, setSelectedBlindado] = useState('todos'); // 'todos' | 'sim' | 'nao'
@@ -144,7 +144,7 @@ export function InventoryPage({ vehicles, onSelectVehicle, isFavorite, onToggleF
         {filteredVehicles.length > 0 ? (
           <div className="grid grid-cols-1 gap-8">
             {filteredVehicles.map(v => (
-              <VehicleCard key={v.id} vehicle={v} onSelect={onSelectVehicle} layout="editorial" isFavorite={isFavorite ? isFavorite(v.id) : false} onToggleFavorite={onToggleFavorite} />
+              <VehicleCard key={v.id} vehicle={v} onSelect={onSelectVehicle} layout="editorial" isFavorite={isFavorite ? isFavorite(v.id) : false} onToggleFavorite={onToggleFavorite} isComparing={isComparing?.(v.id) || false} onToggleCompare={onToggleCompare} />
             ))}
           </div>
         ) : (

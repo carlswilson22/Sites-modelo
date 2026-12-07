@@ -1,11 +1,12 @@
 import { VehicleCardDetails } from '../../../../../packages/merchant-core/src/components/common/VehicleCardDetails';
 import { VehicleImage } from '../../../../../packages/merchant-core/src/components/common/VehicleImage.jsx';
 import { FeaturedBadge } from '../../../../../packages/merchant-core/src/components/common/FeaturedBadge';
+import { CompareVehicleButton } from '../../../../../packages/merchant-core/src/components/common/CompareVehicleButton';
 ﻿import React from 'react';
 import { ArrowRight, Heart } from 'lucide-react';
 import { formatCurrency } from '../../utils/formatters';
 
-export function VehicleCard({ vehicle, onSelect, layout = 'grid', index, isFavorite = false, onToggleFavorite }) {
+export function VehicleCard({ vehicle, onSelect, layout = 'grid', index, isFavorite = false, onToggleFavorite, isComparing = false, onToggleCompare }) {
   const editorial = layout === 'editorial';
 
   return (
@@ -32,7 +33,10 @@ export function VehicleCard({ vehicle, onSelect, layout = 'grid', index, isFavor
               <span>{vehicle.marca}</span><span className="text-slate-600">•</span><span>{vehicle.categoria}</span>
               {vehicle.destaque && <FeaturedBadge />}
             </div>
-            {onToggleFavorite && <button type="button" onClick={() => onToggleFavorite(vehicle.id)} aria-pressed={isFavorite} aria-label={isFavorite ? 'Remover dos favoritos' : 'Salvar nos favoritos'} className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-full border border-amber-500/40 text-amber-400"><Heart aria-hidden="true" className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} /></button>}
+            <div className="flex shrink-0 items-center gap-1">
+              {onToggleCompare && <CompareVehicleButton selected={isComparing} onClick={() => onToggleCompare(vehicle.id)} />}
+              {onToggleFavorite && <button type="button" onClick={() => onToggleFavorite(vehicle.id)} aria-pressed={isFavorite} aria-label={isFavorite ? 'Remover dos favoritos' : 'Salvar nos favoritos'} className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-full border border-amber-500/40 text-amber-400"><Heart aria-hidden="true" className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} /></button>}
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">

@@ -47,7 +47,7 @@ function StoreApp() {
   const [vehicles, setVehicles] = useState(() => storeSync.getVehicles('drivenow', vehiclesData));
   const publishedVehicles = React.useMemo(() => selectPublicVehicles(vehicles), [vehicles]);
   const { toggleFavorite, isFavorite, favoritesCount, favoriteVehicles } = useFavorites(publishedVehicles);
-  const { replaceCompared, comparedVehicles, comparedCount } = useComparator(publishedVehicles);
+  const { toggleCompare, isComparing, replaceCompared, comparedVehicles, comparedCount, comparisonNotice } = useComparator(publishedVehicles);
 
   React.useEffect(() => {
     const unsub = storeSync.subscribe('drivenow', (detail) => {
@@ -91,6 +91,7 @@ function StoreApp() {
       <Navbar currentPage={currentPage} onNavigate={navigateTo} favoritesCount={favoritesCount} />
 
       {/* Conteúdo Dinâmico da Página Ativa */}
+      {comparisonNotice && <p role="status" className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 text-sm text-amber-300">{comparisonNotice}</p>}
       <main className="flex-1">
         {currentPage === 'home' && (
           <HomePage
@@ -109,6 +110,8 @@ function StoreApp() {
             isFavorite={isFavorite}
             onToggleFavorite={favoriteHandler}
             onNavigate={navigateTo}
+            isComparing={isComparing}
+            onToggleCompare={allows('compare') ? toggleCompare : undefined}
             favoritesCount={favoritesCount}
             comparedCount={comparedCount}
           />
