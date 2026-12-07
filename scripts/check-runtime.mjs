@@ -4,9 +4,11 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { pathToFileURL } from 'node:url';
 import { JSDOM, VirtualConsole } from 'jsdom';
+import { vehiclesData as premiumExamples } from '../sites/luxury-dealership/src/data/vehicles.js';
 
 const scenarios = [
   ['auto-dealership', 'normal'], ['luxury-dealership', 'normal'], ['popular-dealership', 'normal'],
+  ['luxury-dealership', 'edited-demo'],
   ['auto-dealership', 'motion'], ['auto-dealership', 'legacy-media'], ['auto-dealership', 'no-media'], ['auto-dealership', 'invalid-storage'],
   ['popular-dealership', 'invalid-favorites'], ['popular-dealership', 'legacy-favorites'],
   ['auto-dealership', 'lan-http'],
@@ -15,7 +17,7 @@ const scenarios = [
 ];
 for (const [model, scenario] of scenarios) {
   const storeKey = { 'auto-dealership': 'autoelite', 'luxury-dealership': 'drivenow', 'popular-dealership': 'apexluxury' }[model];
-  const fullFlow = scenario === 'normal' || scenario === 'lan-http';
+  const fullFlow = scenario === 'normal' || scenario === 'lan-http' || scenario === 'edited-demo';
   const directory = path.resolve('dist', model);
   const html = fs.readFileSync(path.join(directory, 'index.html'), 'utf8');
   const panelCss = fs.readdirSync(path.join(directory, 'assets')).filter(file => /^MerchantPanel-.*\.css$/.test(file)).map(file => fs.readFileSync(path.join(directory, 'assets', file), 'utf8')).join('\n');
@@ -49,6 +51,7 @@ for (const [model, scenario] of scenarios) {
   window.matchMedia = query => ({ matches: scenario !== 'motion' && query.includes('prefers-reduced-motion'), media: query, ...(scenario === 'legacy-media' ? { addListener() {}, removeListener() {} } : { addEventListener() {}, removeEventListener() {} }) });
   if (scenario === 'no-media') delete window.matchMedia;
   if (scenario === 'invalid-storage') window.localStorage.setItem('store_vehicles_autoelite', '{invalid');
+  if (scenario === 'edited-demo') window.localStorage.setItem(`store_vehicles_${storeKey}`, JSON.stringify(premiumExamples.map(({ demoComparison, ...vehicle }) => ({ ...vehicle, updatedAt: '2026-01-01' }))));
   if (scenario === 'invalid-favorites') window.localStorage.setItem('apexluxury_favorites_v1', '{"invalid":true}');
   if (scenario === 'legacy-favorites') window.localStorage.setItem('drivenow_favorites_v1', '[1,"1",999,2]');
   if (scenario === 'legacy-staff') window.sessionStorage.setItem('merchant_demo_user', JSON.stringify({ id: 1, role: 'proprietario', email: 'proprietario@demo.invalid', demo: true }));
@@ -754,20 +757,23 @@ for (const [model, scenario] of scenarios) {
       assert(!premiumCompare[0].classList.contains('bg-blue-600'), 'Botão não voltou à cor inicial após remover');
       premiumCompare[0].click();
       premiumCompare[1].click();
-      await wait(() => compareButton.textContent.trim().endsWith('2'));
+      if (scenario === 'edited-demo') premiumCompare[2].click();
+      const comparedCount = scenario === 'edited-demo' ? 3 : 2;
+      await wait(() => compareButton.textContent.trim().endsWith(String(comparedCount)));
       compareButton.click();
       await wait(() => document.querySelector('[data-comparison-stage="selection"]'));
       const comparisonDialog = document.querySelector('[data-comparison-stage="selection"]');
       const choices = comparisonDialog.querySelectorAll('input[type="checkbox"]');
       assert(choices.length >= 2, 'Comparador Premium sem veículos');
-      assert.equal([...choices].filter(choice => choice.checked).length, 2, 'Comparação não recebeu os veículos selecionados nos cartões');
+      assert.equal([...choices].filter(choice => choice.checked).length, comparedCount, 'Comparação não recebeu os veículos selecionados nos cartões');
       const submit = [...comparisonDialog.querySelectorAll('button')].find(item => /^Comparar veículos/.test(item.textContent.trim()));
       await wait(() => !submit.disabled);
       submit.click();
       await wait(() => document.querySelector('[data-comparison-stage="results"]'));
-      assert.equal(document.querySelectorAll('[data-comparison-vehicle]').length, 2, 'Comparação Premium não mostrou os veículos escolhidos');
+      assert.equal(document.querySelectorAll('[data-comparison-vehicle]').length, comparedCount, 'Comparação Premium não mostrou os veículos escolhidos');
       const comparisonResults = document.querySelector('[data-comparison-stage="results"]');
       assert(comparisonResults.querySelector('[data-demo-comparison]')?.textContent.includes('não é uma consulta à FIPE'), 'Comparador não identifica os dados simulados');
+      assert([...comparisonResults.querySelectorAll('thead')].every(head => head.textContent.split('Demonstração').length - 1 === comparedCount), 'Comparador não identifica todos os veículos de exemplo');
       assert([...comparisonResults.querySelectorAll('table')].every(table => !/não informad[oa]s?/i.test(table.textContent)), 'Comparador Premium contém dados ausentes nos veículos de demonstração');
       assert(comparisonResults.textContent.includes('referência simulada'), 'Comparação de preços não identifica a referência simulada');
       document.querySelector('[data-comparison-stage] button[aria-label="Fechar comparação"]').click();

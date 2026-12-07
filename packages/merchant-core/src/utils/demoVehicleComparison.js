@@ -5,6 +5,7 @@ export function addDemoComparisonData(vehicle, index = 0) {
   return {
     ...vehicle,
     demoComparison: {
+      identity: { id: String(vehicle.id), name: vehicle.title ?? vehicle.nome },
       referencePrice: Number(vehicle.fipeReferencia) || Math.round(price * (0.95 + (index % 4) * 0.02) / 100) * 100,
       dossieOficial: {
         leilao: false, sinistros: [], recallPendente: false, quilometragemAutentica: true,
@@ -30,9 +31,12 @@ const fillMissing = (actual, example) => {
   return Object.fromEntries([...new Set([...Object.keys(fallback), ...Object.keys(current)])].map(key => [key, missing(current[key]) ? fallback[key] : current[key]]));
 };
 
-// Veículos criados ou editados não recebem valores de exemplo automaticamente.
+// Apenas anúncios originais de exemplo recebem dados simulados, inclusive após edição.
 export function demoComparisonVehicle(vehicle) {
-  const example = !vehicle.createdAt && !vehicle.updatedAt ? vehicle.demoComparison : null;
+  const data = vehicle.demoComparison;
+  const identity = data?.identity;
+  const example = !vehicle.createdAt && identity
+    && identity.id === String(vehicle.id) && identity.name === (vehicle.title ?? vehicle.nome) ? data : null;
   if (!example) return vehicle;
   return {
     ...vehicle,

@@ -59,7 +59,7 @@ function readVehicles(storeKey, fallbackData) {
     const migrated = seed?.laudoCautelar?.status === 'Não informado' && report?.codigoLaudo === seed.laudoCautelar.codigoLaudo && legacyStatus.test(report?.status || '')
       ? { ...vehicle, laudoCautelar: { ...report, status: seed.laudoCautelar.status } }
       : vehicle;
-    const withExample = seed?.demoComparison && !migrated.createdAt && !migrated.updatedAt
+    const withExample = seed?.demoComparison && !migrated.createdAt
       ? { ...migrated, demoComparison: seed.demoComparison }
       : migrated;
     return normalizeVehicle(raw === null && withExample.days_in_stock == null ? { ...withExample, days_in_stock: demoDaysInStock(index) } : withExample);

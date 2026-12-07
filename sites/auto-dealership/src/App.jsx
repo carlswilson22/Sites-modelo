@@ -44,7 +44,7 @@ function StoreApp() {
   useEffect(() => {
     const unsub = storeSync.subscribe('autoelite', (detail) => {
       if (detail.type === 'VEHICLES_UPDATED') {
-        setVehicles(detail.vehicles);
+        setVehicles(storeSync.getVehicles('autoelite', vehiclesData));
       }
     });
     return unsub;

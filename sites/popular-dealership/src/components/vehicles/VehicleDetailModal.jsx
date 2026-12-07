@@ -9,6 +9,7 @@ import { dealershipInfo } from '../../data/dealershipInfo';
 import { getVehicleGallery, galleryIndex } from '../../../../../packages/merchant-core/src/utils/vehicleGallery';
 import { useDialog } from '../../../../../packages/merchant-core/src/components/common/useDialog';
 import { isTopDialog } from '../../../../../packages/merchant-core/src/utils/dialogActivity';
+import { demoComparisonVehicle } from '../../../../../packages/merchant-core/src/utils/demoVehicleComparison';
 import { VehicleImage } from '../../../../../packages/merchant-core/src/components/common/VehicleImage.jsx';
 import React, { useState, useEffect, useMemo } from 'react';
 import { X, MessageCircle, ClipboardList, CheckCircle2, Calculator, Bell, Heart } from 'lucide-react';
@@ -65,7 +66,7 @@ export function VehicleDetailModal({
 
   const currentImage = images[imageIndex] || '/images/placeholder-carro.jpg';
   const fipe = calculateFipeDiff(vehicle.preco, vehicle.fipeReferencia);
-  const fipeLabel = vehicle.demoComparison && !vehicle.createdAt && !vehicle.updatedAt && fipe
+  const fipeLabel = demoComparisonVehicle(vehicle).isDemoComparison && fipe
     ? `${fipe.formattedDiff} abaixo da referência simulada`
     : fipe?.label;
 

@@ -18,7 +18,7 @@ test('todos os veículos demonstrativos oferecem dados para o comparador', () =>
   }
 });
 
-test('mantém valores já informados e não inclui dados simulados em anúncios criados ou editados', () => {
+test('mantém valores informados em exemplos editados e exclui veículos criados ou substituídos', () => {
   const seed = premium[0];
   const original = { ...seed, fipeReferencia: 123456, dossieOficial: { proprietarios: 4, debitos: 0 }, fichaTecnica: { airbags: '10 airbags' } };
   const result = demoComparisonVehicle(original);
@@ -26,23 +26,33 @@ test('mantém valores já informados e não inclui dados simulados em anúncios 
   assert.equal(result.dossieOficial.proprietarios, 4);
   assert.equal(result.dossieOficial.debitos, 0);
   assert.equal(result.fichaTecnica.airbags, '10 airbags');
-  for (const record of [{ ...seed, createdAt: '2026-01-01' }, { ...seed, updatedAt: '2026-01-01' }, { id: 999, nome: 'Veículo cadastrado' }]) assert.equal(demoComparisonVehicle(record), record);
+  const edited = demoComparisonVehicle({ ...original, updatedAt: '2026-01-01' });
+  assert.equal(edited.isDemoComparison, true);
+  assert.equal(edited.dossieOficial.proprietarios, 4);
+  assert.equal(edited.fichaTecnica.airbags, '10 airbags');
+  assert(edited.laudoCautelar.status);
+  for (const record of [{ ...seed, createdAt: '2026-01-01' }, { ...seed, id: 999 }, { ...seed, nome: 'Outro veículo' }, { id: 999, nome: 'Veículo cadastrado' }]) assert.equal(demoComparisonVehicle(record), record);
 });
 
-test('estoque antigo de exemplo recebe os dados sem gravar ou mudar veículos do lojista', () => {
-  const seed = premium[0];
-  const { demoComparison, ...oldSeed } = seed;
-  const edited = { ...premium[1], updatedAt: '2026-01-01' };
-  const custom = { id: 99, nome: 'Veículo próprio' };
-  const raw = JSON.stringify([oldSeed, edited, custom]);
+test('estoques antigos dos três modelos completam exemplos editados sem gravar dados', () => {
   globalThis.window = {};
-  globalThis.localStorage = { getItem: () => raw, setItem: () => { throw new Error('A leitura não deve gravar'); } };
   try {
-    const vehicles = storeSync.getVehicles('drivenow', premium);
-    assert.equal(demoComparisonVehicle(vehicles[0]).isDemoComparison, true);
-    assert.equal(demoComparisonVehicle(vehicles[1]).isDemoComparison, undefined);
-    assert.equal(demoComparisonVehicle(vehicles[2]).isDemoComparison, undefined);
-    assert.equal(vehicles[2].nome, custom.nome);
+    for (const [storeKey, seeds] of [['autoelite', basic], ['apexluxury', expert], ['drivenow', premium]]) {
+      const oldVehicles = seeds.map(({ demoComparison, ...seed }, index) => ({ ...seed, updatedAt: `2026-01-${String(index + 1).padStart(2, '0')}` }));
+      const custom = { ...oldVehicles[0], createdAt: '2026-01-01', nome: 'Veículo próprio' };
+      const raw = JSON.stringify([...oldVehicles, custom]);
+      globalThis.localStorage = { getItem: () => raw, setItem: () => { throw new Error('A leitura não deve gravar'); } };
+      const vehicles = storeSync.getVehicles(storeKey, seeds);
+      for (const vehicle of vehicles.slice(0, -1)) {
+        const example = demoComparisonVehicle(vehicle);
+        assert.equal(example.isDemoComparison, true, `${storeKey}: ${vehicle.nome}`);
+        assert(example.fipeReferencia > 0, `${vehicle.nome}: preço de referência`);
+        assert(example.laudoCautelar.status && example.laudoCautelar.status !== 'Não informado', `${vehicle.nome}: laudo`);
+        assert(Array.isArray(example.dossieOficial.sinistros), `${vehicle.nome}: sinistros`);
+      }
+      assert.equal(demoComparisonVehicle(vehicles.at(-1)).isDemoComparison, undefined);
+      assert.equal(vehicles.at(-1).nome, custom.nome);
+    }
   } finally {
     delete globalThis.window;
     delete globalThis.localStorage;

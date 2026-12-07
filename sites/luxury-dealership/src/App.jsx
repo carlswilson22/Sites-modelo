@@ -52,7 +52,7 @@ function StoreApp() {
   React.useEffect(() => {
     const unsub = storeSync.subscribe('drivenow', (detail) => {
       if (detail.type === 'VEHICLES_UPDATED') {
-        setVehicles(detail.vehicles);
+        setVehicles(storeSync.getVehicles('drivenow', vehiclesData));
       }
     });
     return unsub;

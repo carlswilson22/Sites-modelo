@@ -39,7 +39,7 @@ export default function App() {
 function StoreApp() {
   const { user, authorizeNavigation } = useStoreAccess();
   const [vehicles, setVehicles] = useState(() => storeSync.getVehicles('apexluxury', vehiclesData));
-  React.useEffect(() => storeSync.subscribe('apexluxury', detail => { if (detail.type === 'VEHICLES_UPDATED') setVehicles(detail.vehicles); }), []);
+  React.useEffect(() => storeSync.subscribe('apexluxury', detail => { if (detail.type === 'VEHICLES_UPDATED') setVehicles(storeSync.getVehicles('apexluxury', vehiclesData)); }), []);
   const publishedVehicles = React.useMemo(() => selectPublicVehicles(vehicles), [vehicles]);
   const [requestedPage, setCurrentPage] = useStorePage();
   // Página de recurso fora do pacote contratado volta para o início.
