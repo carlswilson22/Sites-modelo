@@ -10,7 +10,7 @@ Os demais veículos usam pares de fotos do mesmo modelo, obtidos no Wikimedia
 Commons e armazenados no próprio site. Fontes, autoria, licenças e alterações
 estão em [catalog-sources.json](catalog-sources.json). As fotos são ilustrativas;
 ano, versão, mercado e acabamento podem diferir do anúncio de demonstração.
-A galeria exibe esse aviso e os créditos de cada foto.
+Os créditos individuais estão acessíveis no link de mídias do rodapé.
 
 A revisão de mídia troca apenas o conjunto original conhecido, identificado
 por loja, ID, nome, capa, lista de fotos e metadados legados. Preço, situação e

@@ -126,6 +126,7 @@ for (const [name, Component, props] of [
       if (!html.replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ').includes('Sobre Nós e Contato')) throw new Error('Página institucional ausente');
     }
     if (name.startsWith('sobre-modelo-') && (!html.includes('data-store-photo=') || html.includes('type="date"'))) throw new Error('Página institucional sem foto ou com agendamento');
+    if (name.startsWith('sobre-modelo-') && (html.includes('Vamos conversar') || html.includes('Foto ilustrativa') || html.includes('Redimensionada, sem outras alterações.'))) throw new Error('Atalho ou legenda de demonstração ainda aparece na página institucional');
     if (name.startsWith('sobre-modelo-')) {
       const visibleText = html.replace(/<[^>]*>/g, ' ');
       const dealership = props.dealership;
@@ -145,7 +146,7 @@ for (const [name, Component, props] of [
       const count = getVehicleGallery(props.vehicle).length;
       if (!html.includes(count ? 'Foto 1 de ' + count : 'Sem fotos cadastradas')) throw new Error('Contador da galeria incorreto');
       if (count > 1 && !html.includes('Ver foto ' + count + ' de ' + count)) throw new Error('Navegação de fotos incompleta');
-      if (props.vehicle.imagemPrincipal.includes('/images/catalog/') && !html.includes('Foto ilustrativa do modelo')) throw new Error('Créditos da foto ausentes');
+      if (html.includes('Foto ilustrativa do modelo') || html.includes('Redimensionada, sem outras alterações.')) throw new Error('Legenda de demonstração ainda aparece na galeria');
       if (html.includes('data-financing-vehicle=') !== Boolean(props.initialFinancing)) throw new Error('Montagem inicial do simulador público incorreta');
       if (html.includes('data-concierge-vehicle=') || html.includes('<textarea')) throw new Error('Chat fechado está sendo montado antecipadamente');
       if (html.includes('data-feature="vehicle-360"') || html.includes('data-ad-tool="360"')) throw new Error('Giro 360° não deve aparecer no anúncio');

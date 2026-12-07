@@ -6,7 +6,6 @@ import { VehicleThumbnails } from '../../../../../packages/merchant-core/src/com
 import { VehicleGalleryControls } from '../../../../../packages/merchant-core/src/components/common/VehicleGalleryControls';
 import { VehicleAdServices } from '../../../../../packages/merchant-core/src/components/common/VehicleAdServices';
 import { dealershipInfo } from '../../data/dealershipInfo';
-import { VehiclePhotoCredit } from '../../../../../packages/merchant-core/src/components/common/VehiclePhotoCredit';
 import { getVehicleGallery, galleryIndex } from '../../../../../packages/merchant-core/src/utils/vehicleGallery';
 import { useDialog } from '../../../../../packages/merchant-core/src/components/common/useDialog';
 import { isTopDialog } from '../../../../../packages/merchant-core/src/utils/dialogActivity';
@@ -115,7 +114,6 @@ export function VehicleDetailModal({ vehicle, onClose, initialFinancing = false,
             </div>
             <VehicleGalleryControls count={images.length} index={imageIndex} onPrevious={handlePrevImage} onNext={handleNextImage} />
 
-            <VehiclePhotoCredit src={currentImage} />
 
             {/* Fila de Miniaturas (Thumbnails) */}
             <VehicleThumbnails images={images} imageIndex={imageIndex} onSelect={setCurrentIndex} vehicleName={vehicle.nome} compact />

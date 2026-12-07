@@ -1,5 +1,4 @@
 import React from 'react';
-import { ArrowDown } from 'lucide-react';
 import { StoreContactDetails } from '../../../../packages/merchant-core/src/components/layout/StoreContactDetails';
 import { StoreVehiclePhoto } from '../../../../packages/merchant-core/src/components/layout/StoreVehiclePhoto';
 import { StoreInquiryForm } from '../../../../packages/merchant-core/src/components/common/StoreInquiryForm';
@@ -11,7 +10,7 @@ export function AboutContactPage() {
   return <div data-about-layout="editorial" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-16 sm:pb-24 space-y-12 sm:space-y-20">
     <header className="grid md:grid-cols-[minmax(0,1fr)_18rem] gap-6 items-end">
       <div className="space-y-4"><p className="text-xs text-amber-200 uppercase tracking-[0.2em]">O universo {dealershipInfo.nome}</p><h1 className="font-heading text-4xl sm:text-5xl lg:text-6xl font-light text-white tracking-tight leading-tight">Sobre Nós<br />{' '}<span className="italic text-amber-200">e Contato</span></h1></div>
-      <div className="space-y-4 text-sm leading-relaxed text-slate-300"><p>Uma boa escolha começa por conhecer quem está do outro lado. Esta é a nossa maneira de receber você.</p><a href="#conversa-drivenow" className="inline-flex items-center gap-3 min-h-11 text-amber-200">Vamos conversar<ArrowDown aria-hidden="true" className="w-4 h-4" /></a></div>
+      <div className="space-y-4 text-sm leading-relaxed text-slate-300"><p>Uma boa escolha começa por conhecer quem está do outro lado. Esta é a nossa maneira de receber você.</p></div>
     </header>
 
     <StoreVehiclePhoto vehicle={vehiclesData[0]} storeName={dealershipInfo.nome} imageClassName="w-full aspect-[4/3] sm:aspect-[16/7] max-h-[34rem] object-cover rounded-sm" />
