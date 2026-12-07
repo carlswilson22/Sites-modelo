@@ -71,3 +71,5 @@
 [data-store-theme] [data-comparison-panel] :is(tr, [class*="border-slate-"]) { border-color: var(--store-border); }
 [data-store-theme] [data-comparison-panel] button.bg-cyan-400 { background: var(--store-action); color: #fff; }
 [data-store-theme] [data-comparison-panel] button.bg-cyan-400 :is(svg, span) { color: #fff; }
+[data-store-theme="editorial"] [data-comparison-panel] button[aria-label="Fechar comparação"] { background: var(--store-action); color: #fff; }
+[data-store-theme="editorial"] [data-comparison-panel] button[aria-label="Fechar comparação"] svg { color: #fff; }
