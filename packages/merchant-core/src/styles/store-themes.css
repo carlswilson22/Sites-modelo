@@ -60,6 +60,15 @@
 [data-store-theme] :is(button, a):hover:not([data-preserve-dark] *, [role="dialog"]:not([data-vehicle-ad]) *, [class*="bg-blue-"], [class*="bg-emerald-"], [class*="bg-rose-"]) { color: var(--store-accent); }
 [data-store-theme] input::placeholder, [data-store-theme] textarea::placeholder { color: #64748b; opacity: 1; }
 
+/* Controles da vitrine devem acompanhar as superfícies claras de cada modelo. */
+[data-store-theme] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]), textarea, select):not([data-preserve-dark] *, [role="dialog"]:not([data-vehicle-ad]) *, [data-account-theme] *) {
+  background-color: var(--store-surface);
+  border-color: var(--store-border);
+  color: var(--store-ink);
+  color-scheme: light;
+}
+[data-store-theme] select option { background-color: var(--store-surface); color: var(--store-ink); }
+
 [data-account-theme] [data-account-card] { background: var(--store-surface); border-color: var(--store-border); color: var(--store-ink); }
 [data-account-theme] [data-account-card] :is([class*="bg-slate-950"], [class*="bg-slate-800"], [class*="bg-zinc-900"], [class*="bg-[#050508]"]) { background: var(--store-muted); border-color: var(--store-border); }
 [data-account-theme] [data-account-card] :is(.text-white, .text-slate-100, .text-slate-200, .text-slate-300, .text-slate-400, .text-slate-500) { color: var(--store-copy); }

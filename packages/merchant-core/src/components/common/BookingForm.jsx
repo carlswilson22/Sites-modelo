@@ -48,7 +48,3 @@ export function BookingForm({ storeKey, vehicles = [], vehicle: fixedVehicle, in
     {!storeSync.isRemote && <p className="text-xs text-slate-600">Demonstração: a solicitação fica somente neste navegador e aparece no painel deste dispositivo.</p>}
   </form>;
 }
-
-export function BookingPage({ storeKey, dealership, vehicles }) {
-  return <div className="bg-slate-50 px-4 py-10 sm:py-16"><div className="mx-auto grid max-w-5xl gap-8 md:grid-cols-2"><div><p className="text-sm font-semibold text-blue-700">{dealership.nome}</p><h1 className="mt-2 text-3xl font-bold text-slate-900">Escolha seu melhor horário</h1><p className="mt-3 text-slate-600">Solicite uma visita ou um test drive. Nossa equipe confirma os detalhes com você.</p></div><BookingForm storeKey={storeKey} vehicles={vehicles} /></div></div>;
-}

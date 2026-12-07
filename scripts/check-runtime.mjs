@@ -592,9 +592,12 @@ for (const [model, scenario] of scenarios) {
     document.querySelector('button[title="Fechar (Esc)"]').click();
     await wait(() => !document.querySelector('[role="dialog"]'));
     if (fullFlow) {
-      button('Agenda').click();
+      assert(!button('Agenda'), 'Agenda pública ainda aparece na navegação');
+      button('Serviços').click();
+      await wait(() => document.querySelector('h1')?.textContent === 'Serviços da loja');
+      buttons().find(item => item.textContent.includes('Visita ou test drive')).click();
       await wait(() => document.querySelector('form[data-booking-form]'));
-      assert(!loginForm(), 'Agenda exigiu login');
+      assert(document.querySelector('[data-service-booking]') && !loginForm(), 'Agendamento não abriu em Serviços ou exigiu login');
       const booking = document.querySelector('form[data-booking-form]');
       button('Test drive').click();
       const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
@@ -609,6 +612,8 @@ for (const [model, scenario] of scenarios) {
       const entry = JSON.parse(window.localStorage.getItem(`store_leads_${storeKey}`)).find(item => item.name === 'Visitante Agenda');
       assert.equal(entry.simulation_data.booking.type, 'test_drive');
       assert(!loginForm(), 'Agendamento criou exigência de login');
+      button('Voltar para serviços').click();
+      await wait(() => document.querySelector('h1')?.textContent === 'Serviços da loja');
     }
     button('Sobre Nós e Contato').click();
     await wait(() => document.querySelector('[data-store-photo]'));
@@ -668,7 +673,7 @@ for (const [model, scenario] of scenarios) {
       buttons().find(item => item.textContent.includes('Financiamento')).click();
       await wait(() => document.querySelector('h1')?.textContent === 'Simulador de financiamento');
       assert(document.querySelector('[data-financing-vehicle]'), 'Atalho de financiamento abriu uma tela vazia');
-      button('Serviços').click();
+      button('Voltar para serviços').click();
       await wait(() => buttons().find(item => item.textContent.includes('Avaliação de troca')));
       buttons().find(item => item.textContent.includes('Avaliação de troca')).click();
       await wait(() => document.querySelector('form input[name="marca"]'));
@@ -692,6 +697,8 @@ for (const [model, scenario] of scenarios) {
       assert(tradeForm.querySelector('a[href*="wa.me"]'), 'Avaliação sem alternativa quando o WhatsApp é bloqueado');
       assert.equal(openedWindows.length, 1, 'Avaliação não abriu uma única conversa');
       openedWindows.length = 0;
+      button('Voltar para serviços').click();
+      await wait(() => document.querySelector('h1')?.textContent === 'Serviços da loja');
       console.log(`OK: ${model} (atalhos de serviços e avaliação de troca)`);
       button('Início').click();
       await wait(() => document.querySelector('[data-store-layout]'));
@@ -743,6 +750,8 @@ for (const [model, scenario] of scenarios) {
       await wait(() => document.querySelector('h1')?.textContent === 'Atendimento Enterprise Expert');
       assert(document.querySelector('textarea'), 'Atendimento não abriu para receber uma mensagem');
       assert(!document.querySelector('main').textContent.includes('DriveNow'), 'Atendimento mostra o nome de outra loja');
+      button('Voltar para serviços').click();
+      await wait(() => document.querySelector('h1')?.textContent === 'Serviços da loja');
       button('Estoque').click();
       await wait(() => buttons().find(item => item.textContent.includes('Comparar escolhas')));
       assert.deepEqual([...document.querySelector('[data-inventory-shortcuts]').querySelectorAll('button')].map(item => item.textContent.trim().replace(/\d+$/, '').trim()), ['Meus favoritos', 'Comparar escolhas'], 'Atalhos do estoque estão fora de ordem');

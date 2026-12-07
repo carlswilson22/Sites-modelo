@@ -20,7 +20,7 @@ test('concierge combina categoria, câmbio e orçamento e omite veículos indisp
 test('visita, financiamento e transferência humana são opções explícitas', () => {
   const visit = conciergeReply('Agendar test drive', vehicles);
   assert.equal(visit.action, 'visit');
-  assert.match(visit.text, /agenda/);
+  assert.match(visit.text, /Serviços/);
   assert.equal(conciergeReply('Quero financiar', vehicles).action, 'inventory');
   assert.equal(conciergeReply('Falar com funcionário', vehicles).action, 'human');
   assert.match(conciergeReply('Falar com funcionário', vehicles).text, /Tenho interesse/);

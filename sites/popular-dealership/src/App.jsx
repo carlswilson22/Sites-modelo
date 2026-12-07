@@ -22,9 +22,8 @@ import { storeSync } from '../../../packages/merchant-core/src/services/storeSyn
 import { MerchantEntry } from '../../../packages/merchant-core/src/components/layout/MerchantEntry';
 import { LoginView } from '../../../packages/merchant-core/src/pages/LoginView';
 import { PublicModalTransition } from '../../../packages/merchant-core/src/components/common/PublicModalTransition';
-import { BookingPage } from '../../../packages/merchant-core/src/components/common/BookingForm';
 import { selectPublicVehicles } from '../../../packages/merchant-core/src/utils/storeExperience';
-import { StoreServicesPage } from '../../../packages/merchant-core/src/components/layout/StoreServicesPage';
+import { StoreServicesPage, ServiceBackButton } from '../../../packages/merchant-core/src/components/layout/StoreServicesPage';
 
 
 import { StoreAccessProvider, useStoreAccess } from '../../../packages/merchant-core/src/context/StoreAccessContext';
@@ -73,7 +72,7 @@ function StoreApp() {
   const navigateTo = (page, params = {}) => authorizeNavigation(page, () => {
     if (!allowsPage(page)) { setCurrentPage('home'); return; }
     if (page === 'comparador') { setComparisonOpen(true); return; }
-    setCurrentPage(page === 'visitas' ? 'sobre-contato' : page);
+    setCurrentPage(page === 'visitas' ? 'sobre-contato' : page === 'agenda' ? 'agendamento' : page);
 
     if (params.vehicle) {
       setFinancingPreselectedVehicle(params.vehicle);
@@ -156,6 +155,8 @@ function StoreApp() {
           />
         )}
 
+        {['simulador', 'troca', 'consultor-ia'].includes(currentPage) && <ServiceBackButton onNavigate={navigateTo} />}
+
         {currentPage === 'consultor-ia' && (
           <AIConsultantPage
             vehicles={publishedVehicles}
@@ -164,7 +165,7 @@ function StoreApp() {
           />
         )}
 
-        {currentPage === 'servicos' && <StoreServicesPage onNavigate={navigateTo} allowPage={allowsPage} />}
+        {['servicos', 'agendamento'].includes(currentPage) && <StoreServicesPage onNavigate={navigateTo} allowPage={allowsPage} booking={currentPage === 'agendamento'} storeKey="apexluxury" dealership={dealershipInfo} vehicles={publishedVehicles} />}
 
         {currentPage === 'simulador' && (
           <FinancingPage
@@ -190,7 +191,6 @@ function StoreApp() {
           />
         )}
 
-        {currentPage === 'agenda' && <BookingPage storeKey="apexluxury" dealership={dealershipInfo} vehicles={publishedVehicles} />}
         {currentPage === 'sobre-contato' && (
           <AboutContactPage />
         )}

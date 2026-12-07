@@ -14,7 +14,7 @@ import { storeSync } from '../../../packages/merchant-core/src/services/storeSyn
 import { MerchantEntry } from '../../../packages/merchant-core/src/components/layout/MerchantEntry';
 import { LoginView } from '../../../packages/merchant-core/src/pages/LoginView';
 import { PublicModalTransition } from '../../../packages/merchant-core/src/components/common/PublicModalTransition';
-import { BookingPage } from '../../../packages/merchant-core/src/components/common/BookingForm';
+import { StoreServicesPage } from '../../../packages/merchant-core/src/components/layout/StoreServicesPage';
 import { selectFixedPublicVehicles } from '../../../packages/merchant-core/src/utils/storeExperience';
 
 
@@ -52,7 +52,7 @@ function StoreApp() {
 
   const navigateTo = (page, params = {}) => authorizeNavigation(page, () => {
     if (!allowsPage(page)) { setCurrentPage('home'); return; }
-    setCurrentPage(page === 'visitas' ? 'sobre-contato' : page);
+    setCurrentPage(page === 'visitas' ? 'sobre-contato' : page === 'agenda' ? 'agendamento' : page);
 
     if (params.term !== undefined || params.category !== undefined) {
       setSearchFilter({
@@ -109,7 +109,7 @@ function StoreApp() {
           />
         )}
 
-        {currentPage === 'agenda' && <BookingPage storeKey="autoelite" dealership={dealershipInfo} vehicles={publishedVehicles} />}
+        {['servicos', 'agendamento'].includes(currentPage) && <StoreServicesPage onNavigate={navigateTo} allowPage={page => page === 'agendamento'} booking={currentPage === 'agendamento'} storeKey="autoelite" dealership={dealershipInfo} vehicles={publishedVehicles} />}
         {currentPage === 'sobre-contato' && (
           <AboutContactPage />
         )}

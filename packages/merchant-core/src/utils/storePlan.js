@@ -8,7 +8,7 @@
 
 // Recursos da vitrine e o pacote mínimo de cada um (Anexo II do contrato).
 export const VITRINE_FEATURES = {
-  services: 2,          // página de Serviços e financiamento independente
+  services: 2,          // financiamento independente; Serviços com agendamento está em todos os pacotes
   trade_in: 2,          // Troca Fácil
   favorites: 2,         // Favoritos do cliente
   // Reorganização de 04/12/2026: o visual panorâmico (Expert) traz estes recursos; o 360° foi retirado.
@@ -21,7 +21,6 @@ export const VITRINE_FEATURES = {
 
 // Páginas da vitrine que dependem de um recurso.
 export const PAGE_FEATURE = {
-  servicos: 'services',
   simulador: 'services',
   troca: 'trade_in',
   favoritos: 'favorites',

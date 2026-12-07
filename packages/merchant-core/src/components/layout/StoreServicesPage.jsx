@@ -1,15 +1,26 @@
 import React from 'react';
-import { ArrowRight, Calculator, ArrowLeftRight, CalendarDays, Bot } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Calculator, ArrowLeftRight, CalendarDays, Bot } from 'lucide-react';
+import { BookingForm } from '../common/BookingForm';
 
-export function StoreServicesPage({ onNavigate, premium = false, allowPage = () => true }) {
+export function ServiceBackButton({ onNavigate }) {
+  return <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6"><button type="button" onClick={() => onNavigate('servicos')} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold" style={{ color: 'var(--store-accent, #1d4ed8)' }}><ArrowLeft aria-hidden="true" className="h-4 w-4" />Voltar para serviços</button></div>;
+}
+
+export function StoreServicesPage({ onNavigate, premium = false, allowPage = () => true, booking = false, storeKey, vehicles = [], dealership = {} }) {
+  if (booking) return <div data-service-booking>
+    <ServiceBackButton onNavigate={onNavigate} />
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid gap-8 md:grid-cols-2">
+      <div><p className="text-sm font-semibold" style={{ color: 'var(--store-accent, #1d4ed8)' }}>{dealership.nome}</p><h1 className="mt-2 text-3xl font-bold text-white">Visita ou test drive</h1><p className="mt-3 text-slate-300">Escolha um horário. Nossa equipe confirma os detalhes com você.</p></div>
+      <BookingForm storeKey={storeKey} vehicles={vehicles} />
+    </div>
+  </div>;
   const groups = [{
     title: 'Compra e negociação',
     items: [
       { id: 'simulador', title: 'Financiamento', description: 'Escolha um veículo e consulte uma estimativa de entrada e parcelas.', icon: Calculator },
       { id: 'troca', title: 'Avaliação de troca', description: 'Informe os dados do seu veículo para conversar com a equipe sobre a troca.', icon: ArrowLeftRight },
-      premium
-        ? { id: 'agenda', title: 'Visita ou test drive', description: 'Escolha um horário para solicitar uma visita ou test drive.', icon: CalendarDays }
-        : { id: 'consultor-ia', title: 'Consultor virtual', description: 'Explore os veículos de acordo com o que você procura.', icon: Bot },
+      { id: 'agendamento', title: 'Visita ou test drive', description: 'Escolha um horário para solicitar uma visita ou test drive.', icon: CalendarDays },
+      ...(!premium ? [{ id: 'consultor-ia', title: 'Consultor virtual', description: 'Explore os veículos de acordo com o que você procura.', icon: Bot }] : []),
     ],
   }];
   return <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-10">

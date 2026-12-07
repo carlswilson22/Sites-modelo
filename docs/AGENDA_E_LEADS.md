@@ -1,6 +1,6 @@
 # Agenda, contatos e acompanhamento
 
-Os três modelos compartilham a agenda e os contatos. Na página Agenda ou no anúncio, o visitante escolhe visita ou test drive, data e horário desejados, informa nome e WhatsApp e autoriza o contato. O pedido entra na lista de contatos e também aparece em Agenda no painel. Ele é uma **solicitação**: os horários são ilustrativos e a equipe deve confirmar disponibilidade com o cliente. Não há sincronização com Cal.com nem bloqueio de horários; o fluxo foi inspirado na experiência de agendamento da plataforma.
+Os três modelos compartilham a agenda e os contatos. Em **Serviços → Visita ou test drive** ou no anúncio, o visitante escolhe data e horário desejados, informa nome e WhatsApp e autoriza o contato. O pedido entra na lista de contatos e também aparece em Agenda no painel. Ele é uma **solicitação**: os horários são ilustrativos e a equipe deve confirmar disponibilidade com o cliente. Não há sincronização com Cal.com nem bloqueio de horários; o fluxo foi inspirado na experiência de agendamento da plataforma.
 
 O formulário de contato e o simulador também geram contatos no mesmo lugar. A simulação é pública e registra veículo, entrada, prazo, condição e parcela estimada. Não é necessário criar conta para esses fluxos. No painel, a equipe registra a próxima ação e a data; ações vencidas aparecem em Atrasados, e ações futuras do dia em Hoje. Ao responder, é necessário mudar a situação do contato para Em atendimento, Ganho ou Perdido.
 

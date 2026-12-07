@@ -19,7 +19,8 @@ entra na OS com data prevista (contrato v6, item 2.1).
 | Cadastro e login de cliente | Sim | Sim | Sim | Conta local neste navegador |
 | Financiamento no anúncio com três condições ilustrativas | Sim | Sim | Sim | Sem login; sem consulta/aprovação bancária |
 | Solicitação de visita ou test drive | Sim | Sim | Sim | Pedido local na demonstração; sujeito à confirmação da loja |
-| Serviços, financiamento independente e formulário de troca | Não | Sim | Sim | Referências manuais e registro de interesse |
+| Serviços com visita e test drive | Sim | Sim | Sim | Solicitação de horário para confirmação pela loja |
+| Financiamento independente e formulário de troca | Não | Sim | Sim | Referências manuais e registro de interesse |
 | Favoritos | Não | Sim | Sim | Visitante ou conta local por loja |
 | Comparação de dois a três veículos | Não | Sim | Sim | Pública, sem login |
 | TCO | Não | Sim | Sim | Estimativas, sem consulta externa |

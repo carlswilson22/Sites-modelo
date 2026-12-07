@@ -63,7 +63,7 @@ export function TradeInEvaluation({ vehicles = [] }) {
             Avalie seu Superesportivo ou Blindado na Troca
           </h2>
           <p className="text-slate-400 text-xs sm:text-sm mt-1">
-            Receba a melhor proposta do mercado com valorização acima da FIPE para modelos premium com laudo aprovado.
+            Envie os dados do veículo para que a loja entre em contato sobre a avaliação da troca.
           </p>
         </div>
 
@@ -142,7 +142,7 @@ export function TradeInEvaluation({ vehicles = [] }) {
             Observações
             <textarea name="observacoes" rows={3} value={formData.observacoes} onChange={handleChange} className="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-white/10 text-sm text-white" />
           </label>
-          <div className="sm:col-span-2 flex items-center gap-3 p-3 rounded-xl bg-black/40 border border-white/10">
+          <div className="sm:col-span-2 flex items-center gap-3 p-3 rounded-xl bg-slate-800 border border-white/10">
             <input
               type="checkbox"
               id="blindado-check"
