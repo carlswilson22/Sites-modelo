@@ -256,6 +256,12 @@ const localStoreSync = {
     return persistLeads(storeKey, updated);
   },
 
+  deleteLead(storeKey, leadId) {
+    const list = readLeadsForMutation(storeKey, () => this.getLeads(storeKey));
+    if (!list.some(lead => lead.id === leadId)) throw new Error('Este contato não está mais disponível. Atualize a lista.');
+    return persistLeads(storeKey, list.filter(lead => lead.id !== leadId));
+  },
+
   /**
    * Subscrição reativa para escutar mudanças no estoque ou leads
    */

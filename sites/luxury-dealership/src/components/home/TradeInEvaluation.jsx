@@ -1,6 +1,6 @@
 import { siteAnalytics } from '../../../../../packages/merchant-core/src/services/siteAnalytics.js';
 import React, { useRef, useState } from 'react';
-import { ArrowLeftRight, Shield, Send, CheckCircle2 } from 'lucide-react';
+import { Shield, Send, CheckCircle2 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { buildTradeInWhatsappLink } from '../../utils/whatsapp';
 import { submitTradeInLead } from '../../../../../packages/merchant-core/src/services/tradeInLead';
@@ -55,10 +55,6 @@ export function TradeInEvaluation({ vehicles = [] }) {
     <section className="p-6 sm:p-10 rounded-3xl bg-[#0a0b12] border border-white/10 shadow-xl relative overflow-hidden">
       <div className="max-w-3xl mx-auto space-y-6 text-center sm:text-left">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/10 text-amber-400 border border-amber-500/30 mb-2">
-            <ArrowLeftRight className="w-3.5 h-3.5" />
-            <span>Avaliação de Alto Padrão</span>
-          </div>
           <h2 className="font-heading text-2xl sm:text-3xl font-extrabold text-white">
             Avalie seu Superesportivo ou Blindado na Troca
           </h2>

@@ -42,6 +42,7 @@ export const POLICY = [
   ['PATCH', /^\/api\/vehicles\/\d+\/media\/\d+$/, { access: 'staff', module: 'inventory' }],
   ['DELETE', /^\/api\/vehicles\/\d+\/media\/\d+$/, { access: 'staff', module: 'inventory' }],
   ['GET', /^\/api\/leads$/, { access: 'staff', module: 'leads' }],
+  ['DELETE', /^\/api\/leads\/\d+$/, { access: 'staff', module: 'leads' }],
   ['GET', /^\/api\/reminders$/, { access: 'staff', module: 'leads' }],
   ['POST', /^\/api\/reminders$/, { access: 'staff', module: 'leads' }],
   ['PUT', /^\/api\/reminders\/\d+$/, { access: 'staff', module: 'leads' }],

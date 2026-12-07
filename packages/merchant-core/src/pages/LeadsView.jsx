@@ -2,7 +2,7 @@
  * packages/merchant-core/src/pages/LeadsView.jsx
  * Gestão de Contatos, Leads e WhatsApp (E6 - Nível 1)
  */
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { storeSync } from '../services/storeSync';
 import { buildLeadStatusUpdates, leadStatusLabels } from '../utils/leadHistory';
 import { leadBooking, leadUnanswered } from '../utils/leadAgenda';
@@ -21,7 +21,8 @@ import {
   ChevronRight,
   Filter,
   User,
-  Car
+  Car,
+  Trash2
 } from 'lucide-react';
 
 export function LeadActionForm({ lead, storeKey, onSaved }) {
@@ -55,6 +56,10 @@ export function LeadsView({ storeKey = 'autoelite', onOpenContractWithClient, ti
   const [newStatus, setNewStatus] = useState('em_atendimento');
   const [statusNote, setStatusNote] = useState('');
   const [statusError, setStatusError] = useState('');
+  const [deleteLeadId, setDeleteLeadId] = useState(null);
+  const [deleteError, setDeleteError] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const deleteLock = useRef(false);
   const [now, setNow] = useState(Date.now);
   const alertAfter = storeSync.getSettings?.()?.leadAlertMinutes || 60;
   const selectedLead = leads.find(lead => lead.id === selectedLeadId) || null;
@@ -66,6 +71,8 @@ export function LeadsView({ storeKey = 'autoelite', onOpenContractWithClient, ti
     setSelectedLeadId(null);
     setStatusNote('');
     setStatusError('');
+    setDeleteLeadId(null);
+    setDeleteError('');
     setFeedback('');
     const list = storeSync.getLeads(storeKey);
     setLeads(list);
@@ -125,6 +132,25 @@ export function LeadsView({ storeKey = 'autoelite', onOpenContractWithClient, ti
     }
   };
 
+  const handleDeleteLead = async lead => {
+    if (deleteLock.current) return;
+    deleteLock.current = true;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      const updated = await storeSync.deleteLead(storeKey, lead.id);
+      setLeads(updated);
+      setDeleteLeadId(null);
+      if (selectedLeadId === lead.id) setSelectedLeadId(null);
+      setFeedback('Contato excluído.');
+    } catch (error) {
+      setDeleteError(error.message || 'Não foi possível excluir o contato. Tente novamente.');
+    } finally {
+      deleteLock.current = false;
+      setDeleting(false);
+    }
+  };
+
   const getStatusBadge = (status) => {
     const map = {
       novo: { bg: 'bg-rose-500/10 text-rose-400 border-rose-500/20', label: 'Novo Lead', icon: AlertCircle },
@@ -150,7 +176,7 @@ export function LeadsView({ storeKey = 'autoelite', onOpenContractWithClient, ti
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight flex items-center gap-2.5">
             <MessageSquare className="w-6 h-6 text-blue-400" />
-            Contatos e oportunidades
+            Contatos e propostas
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
             Acompanhe as mensagens e os interesses enviados para a loja.
@@ -275,7 +301,7 @@ export function LeadsView({ storeKey = 'autoelite', onOpenContractWithClient, ti
               </div>
 
               {/* Ações Rápidas (E6) */}
-              <div className="flex items-center gap-2 self-end md:self-center">
+              <div className="flex flex-wrap items-center justify-end gap-2 self-end md:self-center">
                 {onOpenContractWithClient && <button type="button" onClick={() => onOpenContractWithClient({ name: lead.name, phone: lead.phone })} className="px-3 py-2 rounded-xl bg-amber-500/10 text-amber-300 text-xs font-semibold">Criar contrato</button>}
                 {/* Botão de Abertura do WhatsApp */}
                 {rawPhone.length >= 10 && <a
@@ -301,6 +327,11 @@ export function LeadsView({ storeKey = 'autoelite', onOpenContractWithClient, ti
                 >
                   Mudar Situação
                 </button>
+                {deleteLeadId !== lead.id ? <button type="button" disabled={deleting} onClick={() => { setDeleteLeadId(lead.id); setDeleteError(''); setFeedback(''); }} aria-label={`Excluir contato ${lead.name}`} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-rose-300 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"><Trash2 aria-hidden="true" className="h-4 w-4" />Excluir</button> : <div role="group" aria-label={`Confirmar exclusão de ${lead.name}`} className="w-full rounded-xl border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900">
+                  <p>Excluir {lead.name}? O contato e seu histórico serão removidos.</p>
+                  {deleteError && <p role="alert" className="mt-2 font-semibold">{deleteError}</p>}
+                  <div className="mt-2 flex flex-wrap gap-2"><button type="button" disabled={deleting} onClick={() => { setDeleteLeadId(null); setDeleteError(''); }} className="min-h-10 rounded-lg border border-rose-300 bg-white px-3 text-xs font-semibold disabled:opacity-50">Cancelar</button><button type="button" disabled={deleting} onClick={() => handleDeleteLead(lead)} className="min-h-10 rounded-lg bg-rose-700 px-3 text-xs font-semibold text-white disabled:opacity-50">{deleting ? 'Excluindo…' : 'Confirmar exclusão'}</button></div>
+                </div>}
               </div>
             </div>
           );

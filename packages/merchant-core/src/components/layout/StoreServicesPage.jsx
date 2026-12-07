@@ -20,7 +20,7 @@ export function StoreServicesPage({ onNavigate, premium = false, allowPage = () 
       { id: 'simulador', title: 'Financiamento', description: 'Escolha um veículo e consulte uma estimativa de entrada e parcelas.', icon: Calculator },
       { id: 'troca', title: 'Avaliação de troca', description: 'Informe os dados do seu veículo para conversar com a equipe sobre a troca.', icon: ArrowLeftRight },
       { id: 'agendamento', title: 'Visita ou test drive', description: 'Escolha um horário para solicitar uma visita ou test drive.', icon: CalendarDays },
-      ...(!premium ? [{ id: 'consultor-ia', title: 'Consultor virtual', description: 'Explore os veículos de acordo com o que você procura.', icon: Bot }] : []),
+      ...(premium ? [{ id: 'concierge', title: 'Concierge VIP', description: 'Converse com o assistente da loja sobre o veículo que procura.', icon: Bot }] : [{ id: 'consultor-ia', title: 'Consultor virtual', description: 'Explore os veículos de acordo com o que você procura.', icon: Bot }]),
     ],
   }];
   return <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-10">

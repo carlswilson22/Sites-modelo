@@ -670,6 +670,12 @@ for (const [model, scenario] of scenarios) {
     if (fullFlow && model !== 'auto-dealership') {
       button('Serviços').click();
       await wait(() => document.querySelector('h1')?.textContent === 'Serviços da loja');
+      if (model === 'luxury-dealership') {
+        buttons().find(item => item.textContent.includes('Concierge VIP')).click();
+        await wait(() => document.querySelector('h1')?.textContent === 'Concierge VIP');
+        button('Voltar para serviços').click();
+        await wait(() => document.querySelector('h1')?.textContent === 'Serviços da loja');
+      }
       buttons().find(item => item.textContent.includes('Financiamento')).click();
       await wait(() => document.querySelector('h1')?.textContent === 'Simulador de financiamento');
       assert(document.querySelector('[data-financing-vehicle]'), 'Atalho de financiamento abriu uma tela vazia');
@@ -877,6 +883,23 @@ for (const [model, scenario] of scenarios) {
       await signInStaff('atendente');
       button('Contatos e propostas').click();
       await wait(() => document.querySelector('[data-merchant-proposal]'));
+      assert.equal(document.querySelector('[data-merchant-view] h1')?.textContent.trim(), 'Contatos e propostas', 'Título da tela diverge do menu');
+      let deleteContact = document.querySelector('button[aria-label="Excluir contato Simulação sem conta"]');
+      assert(deleteContact, 'Contato sem botão de exclusão');
+      deleteContact.click();
+      await wait(() => document.querySelector('[role="group"][aria-label="Confirmar exclusão de Simulação sem conta"]'));
+      let confirmation = document.querySelector('[role="group"][aria-label="Confirmar exclusão de Simulação sem conta"]');
+      assert(confirmation && confirmation.textContent.includes('histórico'), 'Exclusão sem confirmação clara');
+      [...confirmation.querySelectorAll('button')].find(item => item.textContent.trim() === 'Cancelar').click();
+      await wait(() => !document.querySelector('[role="group"][aria-label="Confirmar exclusão de Simulação sem conta"]'));
+      assert(JSON.parse(window.localStorage.getItem(`store_leads_${storeKey}`)).some(lead => lead.name === 'Simulação sem conta'), 'Cancelamento excluiu o contato');
+      deleteContact = document.querySelector('button[aria-label="Excluir contato Simulação sem conta"]');
+      deleteContact.click();
+      await wait(() => document.querySelector('[role="group"][aria-label="Confirmar exclusão de Simulação sem conta"]'));
+      confirmation = document.querySelector('[role="group"][aria-label="Confirmar exclusão de Simulação sem conta"]');
+      [...confirmation.querySelectorAll('button')].find(item => item.textContent.trim() === 'Confirmar exclusão').click();
+      await wait(() => !JSON.parse(window.localStorage.getItem(`store_leads_${storeKey}`)).some(lead => lead.name === 'Simulação sem conta') && !document.querySelector('button[aria-label="Excluir contato Simulação sem conta"]'));
+      assert(!document.querySelector('button[aria-label="Excluir contato Simulação sem conta"]'), 'Contato excluído permanece na lista');
       const merchantChat = document.querySelector('[data-merchant-proposal]');
       merchantChat.querySelector('summary').click();
       await changeField(merchantChat.querySelector('textarea'), 'Resposta da loja');
@@ -1191,8 +1214,7 @@ for (const [model, scenario] of scenarios) {
         assert.equal(labels.includes('Estúdio de Stories 1080p'), model === 'luxury-dealership', 'Ferramentas avançadas devem pertencer ao Enterprise Premium');
         assert.equal(new Set(labels).size, labels.length, 'Itens duplicados no menu do painel');
         assert(!labels.includes('Contratos Avançados & Troca'), 'Menu mantém contratos separados');
-        // CRM de clientes faz parte do Expert e do Premium (contrato v6, Anexo II).
-        assert.equal(labels.includes('Clientes (CRM)'), model !== 'auto-dealership', 'CRM de clientes deve estar no Expert e no Premium');
+        assert(!labels.includes('Clientes (CRM)'), 'Menu ainda apresenta a aba de cadastro de clientes');
         assert([...menu.querySelectorAll('details')].every(group => group.querySelectorAll('button').length > 1), 'Menu contém seção com apenas uma ferramenta');
         const icons = [...menu.querySelectorAll('button svg')].map(icon => icon.getAttribute('class'));
         assert.equal(new Set(icons).size, icons.length, 'Menu contém ícones repetidos');

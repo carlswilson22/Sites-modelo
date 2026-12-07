@@ -116,7 +116,10 @@ for (const [name, Component, props] of [
     }
     if (name.startsWith('destaques-modelo-')) {
       if (whatsappLinks.length) throw new Error('Destaques ainda redirecionam para WhatsApp');
+      if (name === 'destaques-modelo-2' && html.includes('Ativar Serviço de Concierge')) throw new Error('Concierge ainda aparece nos destaques');
     }
+    if (name === 'servicos-modelo-2' && !html.includes('Concierge VIP')) throw new Error('Concierge VIP ausente dos serviços');
+    if (name === 'troca-publica-2' && html.includes('Avaliação de Alto Padrão')) throw new Error('Selo antigo ainda aparece na avaliação de troca');
     if (name.startsWith('modelo-') && (html.includes('Voltar ao Topo') || html.includes('Auto-Dealership'))) throw new Error('Texto genérico ou atalho antigo presente');
     if (name.startsWith('modelo-') && (html.match(/data-vehicle-id=/g) || []).length !== 2) throw new Error('Página inicial deve apresentar os dois destaques');
     if (name === 'portal' && html.includes('a-la-carte-title')) throw new Error('Ferramentas à la carte ainda presentes no portal');

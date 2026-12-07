@@ -7,6 +7,7 @@ import { getDb } from '../database/db.js';
 import { authenticate } from '../middlewares/authMiddleware.js';
 import { checkRateLimit } from '../security/rateLimiter.js';
 import { clientIp } from '../security/http.js';
+import { audit } from './util.js';
 
 const LEAD_SOURCES = ['site_formulario', 'site_whatsapp', 'simulador_financiamento', 'avaliacao_troca'];
 const LEAD_TEMPERATURES = ['quente', 'morno', 'frio'];
@@ -153,6 +154,18 @@ export async function handleLeadRoutes(req, res, pathname, body) {
     }
 
     return sendJson(res, 200, { message: 'Situação do contato atualizada com sucesso.' });
+  }
+
+  // Exclui apenas o contato solicitado e seu histórico; referências relacionadas são desvinculadas pelo banco.
+  const deleteMatch = pathname.match(/^\/api\/leads\/(\d+)$/);
+  if (deleteMatch && req.method === 'DELETE') {
+    const auth = authenticate(req);
+    if (!auth.authenticated) return sendJson(res, auth.status, { error: auth.error });
+    const id = Number(deleteMatch[1]);
+    const result = db.prepare('DELETE FROM leads WHERE id = ?').run(id);
+    if (!result.changes) return sendJson(res, 404, { error: 'Contato não encontrado.' });
+    audit(auth.user, 'delete_lead', 'leads', id, {}, clientIp(req, req.trustProxy));
+    return sendJson(res, 200, { message: 'Contato excluído.' });
   }
 
   return false;

@@ -756,6 +756,33 @@ paths:
           description: "Perfil sem permissão."
         "404":
           description: "Não encontrado ou módulo não contratado."
+  "/api/leads/{id}":
+    delete:
+      tags:
+        - "CRM"
+      summary: "Excluir contato"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `leads`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "leads"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
   "/api/leads/{id}/status":
     patch:
       tags:

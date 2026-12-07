@@ -46,9 +46,9 @@ test('Pacote: qualquer modelo visual segue o pacote configurado', () => {
   assert.equal(pageAllowed(3, 'consultor-ia'), true);
 });
 
-test('Painel: CRM e funil no Expert; atendente não vê o funil', () => {
+test('Painel: cadastro em contratos sem aba de CRM; atendente não vê o funil', () => {
   assert.equal(canAccessMerchantRoute('clients', 1, 'proprietario'), false);
-  assert.equal(canAccessMerchantRoute('clients', 2, 'atendente'), true);
+  assert.equal(canAccessMerchantRoute('clients', 2, 'atendente'), false);
   assert.equal(canAccessMerchantRoute('funnel', 2, 'gerente'), true);
   assert.equal(canAccessMerchantRoute('funnel', 2, 'atendente'), false);
   assert.equal(canAccessMerchantRoute('funnel', 1, 'proprietario'), false);

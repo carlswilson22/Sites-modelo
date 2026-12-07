@@ -37,8 +37,7 @@ acesso à rota no frontend, desde que a edição inclua o módulo.
 | `dashboard` — Início e indicadores | Sim | Sim | Sim | T/G/P | Dados locais |
 | `inventory` — Estoque | Sim | Sim | Sim | T/G/P | Cadastro, edição, publicação e mídia locais |
 | Cadastro rápido por placa no estoque | Sim | Sim | Sim | T/G/P | Placas de demonstração; sem consulta oficial ou FIPE |
-| `leads` — Contatos e propostas | Sim | Sim | Sim | T/G/P | Situações, observações, histórico e conversa local |
-| `clients` — Clientes (CRM) | Não | Sim | Sim | T/G/P | Cadastro, busca e histórico de contatos e contratos |
+| `leads` — Contatos e propostas | Sim | Sim | Sim | T/G/P | Situações, observações, histórico, conversa local e exclusão confirmada |
 | Análise de fotos no painel | Não | Sim | Sim | T/G/P | Fotos anexadas pela equipe; verifica dimensões e iluminação localmente, sem detecção de avarias por IA |
 | Chat OLX no atendimento | Não | Não | Sim | T/G/P | Conversas simuladas no navegador; não conecta à OLX |
 | `agenda` — Agenda e próximas ações | Sim | Sim | Sim | T/G/P | Lembretes, pedidos e acompanhamento de contatos |
@@ -57,14 +56,14 @@ acesso à rota no frontend, desde que a edição inclua o módulo.
 
 | Perfil | Enterprise Basic | Enterprise Expert | Enterprise Premium |
 | --- | --- | --- | --- |
-| Atendente | 6 | 8 | 10 |
-| Gerente | 6 | 10 | 14 |
-| Proprietário | 7 | 12 | 17 |
+| Atendente | 6 | 7 | 9 |
+| Gerente | 6 | 9 | 12 |
+| Proprietário | 7 | 11 | 15 |
 
 Visitante/cliente não têm painel. Excluir veículo exige gerente/proprietário.
-Clientes (CRM) está no painel do Expert e do Premium: cadastro, busca e histórico
-de contatos e contratos. Contratos reutilizam clientes existentes ou os cadastram
-durante a emissão; os contatos permitem iniciar um contrato. Contratos avançados seguem restritos a gerente/proprietário.
+Contratos reutilizam clientes existentes ou os cadastram durante a emissão;
+os contatos permitem iniciar um contrato. Não há aba separada de Clientes (CRM).
+Contratos avançados seguem restritos a gerente/proprietário.
 
 ## Tela e autorização em servidor
 

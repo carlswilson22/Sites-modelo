@@ -126,7 +126,7 @@ function StoreApp() {
 
         {['servicos', 'agendamento'].includes(currentPage) && <StoreServicesPage premium onNavigate={navigateTo} allowPage={allowsPage} booking={currentPage === 'agendamento'} storeKey="drivenow" dealership={dealershipInfo} vehicles={publishedVehicles} />}
 
-        {['simulador', 'troca'].includes(currentPage) && <ServiceBackButton onNavigate={navigateTo} />}
+        {['simulador', 'troca', 'concierge'].includes(currentPage) && <ServiceBackButton onNavigate={navigateTo} />}
 
         {currentPage === 'simulador' && (
           <FinancingPage

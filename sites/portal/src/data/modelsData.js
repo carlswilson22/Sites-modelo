@@ -36,7 +36,7 @@ export const modelsList = [
       'Comparação e financiamento no anúncio',
       'Análise de fotos pelo lojista',
       'Cadastro rápido por placa no painel',
-      'CRM de clientes, funil de vendas e ferramentas financeiras'
+      'Gestão de contatos, funil de vendas e ferramentas financeiras'
     ]
   },
   {

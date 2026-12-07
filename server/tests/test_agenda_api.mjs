@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { createServer } from '../src/app.js';
 import { runSeed } from '../src/database/seed.js';
 import { setEmailSender } from '../src/services/emailAdapter.js';
+import { getDb } from '../src/database/db.js';
 
 test('contato público guarda campanha e pedido; equipe pode salvar e limpar próxima ação', async () => {
   await runSeed(3);
@@ -33,5 +34,16 @@ test('contato público guarda campanha e pedido; equipe pode salvar e limpar pr�
     assert.deepEqual(JSON.parse(lead.simulation_data).booking, booking);
     assert.equal((await call('PATCH', `/api/leads/${id}/status`, { next_action: '', next_action_at: null }, token)).status, 200);
     assert.equal((await call('PATCH', `/api/leads/${id}/status`, { next_action: 'Ligar' }, token)).status, 400);
+    assert.equal((await call('DELETE', `/api/leads/${id}`)).status, 401);
+    const db = getDb();
+    db.prepare("INSERT INTO lead_history (lead_id, action, note) VALUES (?, 'teste', 'Retorno')").run(id);
+    const trade = db.prepare("INSERT INTO trade_in_requests (lead_id, vehicle_data) VALUES (?, '{}')").run(id);
+    const others = db.prepare('SELECT COUNT(*) AS n FROM leads WHERE id <> ?').get(id).n;
+    assert.equal((await call('DELETE', `/api/leads/${id}`, undefined, token)).status, 200);
+    assert.equal((await call('DELETE', `/api/leads/${id}`, undefined, token)).status, 404);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM leads').get().n, others);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM lead_history WHERE lead_id = ?').get(id).n, 0);
+    assert.equal(db.prepare('SELECT lead_id FROM trade_in_requests WHERE id = ?').get(trade.lastInsertRowid).lead_id, null);
+    assert.ok(db.prepare("SELECT id FROM audit_logs WHERE action = 'delete_lead' AND entity_id = ?").get(String(id)));
   } finally { server.close(); setEmailSender(); }
 });

@@ -163,6 +163,13 @@ export const remoteStoreSync = {
     return state.leads;
   },
 
+  async deleteLead(storeKey, leadId) {
+    await apiFetch(`/leads/${encodeURIComponent(leadId)}`, { method: 'DELETE' });
+    state.leads = state.leads.filter(lead => !sameId(lead.id, leadId));
+    emit(storeKey, { type: 'LEADS_UPDATED', leads: state.leads });
+    return state.leads;
+  },
+
   // ---------- clientes, contratos e despesas: ainda não ligados ao servidor ----------
   getRecords() { return []; },
   async saveRecord() { throw new Error('Este módulo ainda não está conectado ao servidor da loja.'); },

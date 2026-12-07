@@ -53,6 +53,7 @@ export const OPERATIONS = [
   ['GET', '/api/tier3/portals/export', 'Estoque', 'Exportar catálogo (CSV/JSON)'],
 
   ['GET', '/api/leads', 'CRM', 'Listar contatos'],
+  ['DELETE', '/api/leads/{id}', 'CRM', 'Excluir contato'],
   ['PATCH', '/api/leads/{id}/status', 'CRM', 'Mudar etapa do contato'],
   ['POST', '/api/leads/{id}/timeline', 'CRM', 'Registrar histórico do contato'],
   ['GET', '/api/reminders', 'CRM', 'Listar lembretes/agenda'],

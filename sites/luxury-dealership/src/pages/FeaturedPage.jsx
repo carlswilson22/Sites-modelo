@@ -1,7 +1,6 @@
 ﻿import React from 'react';
 import { VehicleCard } from '../components/vehicles/VehicleCard';
-import { Sparkles, Crown, ArrowLeft } from 'lucide-react';
-import { Button } from '../components/ui/Button';
+import { Sparkles } from 'lucide-react';
 
 export function FeaturedPage({ vehicles, onNavigate, onSelectVehicle, isFavorite, onToggleFavorite }) {
   const featured = vehicles.filter(v => v.destaque).slice(0, 2);
@@ -31,20 +30,6 @@ export function FeaturedPage({ vehicles, onNavigate, onSelectVehicle, isFavorite
           ))}
         </div>
 
-        <div className="p-8 rounded-3xl bg-[#0a0b12] border border-amber-500/20 text-center space-y-4">
-          <Crown className="w-8 h-8 text-amber-400 mx-auto" />
-          <h3 className="font-heading text-xl font-bold text-white">Não encontrou a configuração desejada?</h3>
-          <p className="text-xs text-slate-400 max-w-lg mx-auto">
-            Nossos consultores possuem acesso a coleções privadas e leilões internacionais exclusivos para localizar o supercarro dos seus sonhos.
-          </p>
-          <Button
-            variant="gold"
-            size="md"
-            onClick={() => onNavigate('concierge')}
-          >
-            Ativar Serviço de Concierge
-          </Button>
-        </div>
       </div>
     </div>
   );
