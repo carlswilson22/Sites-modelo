@@ -9,7 +9,7 @@ export function conciergeReply(message, vehicles = [], dealership = {}, vehicle 
     const address = dealership.endereco || {};
     return { text: `${dealership.nome}: ${[address.logradouro, address.bairro, address.cidade, address.uf].filter(Boolean).join(', ')}. ${Object.values(dealership.horarios || {}).join('. ')}.`, action: 'visit' };
   }
-  if (/visita|agendar|test.?drive/.test(query)) return { text: vehicle ? 'Use os botões de visita ou test drive neste anúncio para solicitar um horário. A loja confirma os detalhes com você.' : 'Abra a agenda para solicitar um horário para visita ou test drive. A loja confirma os detalhes com você.', action: 'visit' };
+  if (/visita|agendar|test.?drive/.test(query)) return { text: vehicle ? 'Abra “Enviar proposta” e escolha “Visita ou test drive” para solicitar um horário. A loja confirma os detalhes com você.' : 'Abra a agenda para solicitar um horário para visita ou test drive. A loja confirma os detalhes com você.', action: 'visit' };
   if (/financia|parcela|entrada|simula/.test(query)) return { text: vehicle ? 'O simulador está no final deste anúncio. Ajuste entrada, prazo e taxa para consultar uma estimativa, sem sair daqui.' : 'Abra um anúncio e escolha “Simular financiamento deste veículo”. Você ajusta entrada, prazo e taxa sem sair do anúncio.', action: vehicle ? 'financing' : 'inventory' };
   if (vehicle) {
     const name = vehicle.nome || vehicle.title;

@@ -25,8 +25,8 @@ export function FinancingCalculator({ vehicles = [], preselectedVehicle = null, 
   const summary = `Olá, gostaria de falar com um funcionário da ${dealership.nome || 'loja'} sobre financiamento. Veículo: ${selectedVehicle?.nome || selectedVehicle?.title || 'a definir'}. Valor: ${money(price)}; entrada: ${money(downPayment)}; ${term} parcelas estimadas de ${money(monthlyPayment)}; ${selectedBank ? `banco selecionado na simulação: ${selectedBank.name}; ` : ''}taxa ilustrativa: ${rate}% a.m.`;
   const whatsapp = String(dealership.whatsapp || '').replace(/\D/g, '');
   const costRows = [['Saldo financiado', financedAmount], ['Juros estimados no período', Math.max(0, totalInstallments - financedAmount)], ['Total com a entrada', totalInstallments + downPayment]];
-  const costs = <dl className="space-y-2 text-slate-300">
-    {costRows.filter((_, index) => !showBanks || index > 0).map(([label, value]) => <div key={label} className="flex flex-wrap justify-between items-baseline gap-x-4 gap-y-1"><dt className="min-w-0">{label}</dt><dd className="ml-auto font-medium tabular-nums whitespace-nowrap text-white text-right">{money(value)}</dd></div>)}
+  const costs = <dl className={`space-y-2 ${showBanks ? '' : 'text-slate-300'}`}>
+    {costRows.filter((_, index) => !showBanks || index > 0).map(([label, value]) => <div key={label} className="flex flex-wrap justify-between items-baseline gap-x-4 gap-y-1"><dt className="min-w-0">{label}</dt><dd className={`ml-auto font-medium tabular-nums text-right ${showBanks ? '' : 'text-white'}`}>{money(value)}</dd></div>)}
   </dl>;
   const sendSimulation = async event => {
     event.preventDefault();
@@ -103,16 +103,27 @@ export function FinancingCalculator({ vehicles = [], preselectedVehicle = null, 
         </div>
       </fieldset>
     </>}
-    <div aria-live="polite" className="min-w-0 rounded-2xl bg-blue-500/10 border border-blue-400/30 p-4 sm:p-5 space-y-4">
-      <p className="text-slate-300">{showBanks ? `${term} parcelas estimadas · ${selectedBank.name}` : 'Parcela estimada'} <strong data-monthly-payment={monthlyPayment} className="block mt-1 text-2xl sm:text-3xl leading-tight tabular-nums break-words text-white">{revealed ? <>{money(monthlyPayment)} <span className="inline-block text-sm font-normal text-slate-400">/ mês</span></> : 'R$ ••••'}</strong></p>
-      {showBanks ? <>
-        <p className="flex flex-wrap justify-between gap-2 text-slate-300">Saldo financiado <span className="font-semibold tabular-nums text-white">{money(financedAmount)}</span></p>
-        <details data-financing-costs className="text-sm">
-          <summary className="min-h-11 cursor-pointer py-3 text-slate-300">Ver juros e custo total</summary>
-          {revealed ? costs : <p className="text-slate-400">Envie a simulação para consultar os custos.</p>}
-        </details>
-      </> : revealed && costs}
-    </div>
+    {showBanks ? <div aria-live="polite" data-financing-summary className="min-w-0 rounded-2xl border p-4 sm:p-5" style={{ backgroundColor: 'var(--store-muted, #eff6ff)', borderColor: 'var(--store-border, #bfdbfe)', color: 'var(--store-ink, #0f172a)' }}>
+      <div className="grid min-w-0 gap-4 sm:grid-cols-2 sm:items-center">
+        <div className="min-w-0">
+          <p className="text-sm">Saldo a financiar · {selectedBank.name}</p>
+          <strong className="mt-1 block break-words text-lg tabular-nums">{money(financedAmount)}</strong>
+          <p className="mt-2 text-xs">Condição ilustrativa, sujeita à análise e aprovação da instituição.</p>
+        </div>
+        <div className="min-w-0 sm:text-right">
+          <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--store-accent, #1d4ed8)' }}>{term} parcelas estimadas</p>
+          <span className="block text-xs">de</span>
+          <strong data-monthly-payment={monthlyPayment} className="block break-words text-2xl font-bold leading-tight tabular-nums sm:text-3xl" style={{ color: 'var(--store-accent, #1d4ed8)' }}>{revealed ? money(monthlyPayment) : 'R$ ••••'}</strong>
+        </div>
+      </div>
+      <details data-financing-costs className="mt-3 border-t pt-1 text-sm" style={{ borderColor: 'var(--store-border, #bfdbfe)' }}>
+        <summary className="min-h-11 cursor-pointer py-3">Ver juros e custo total</summary>
+        {revealed ? costs : <p>Envie a simulação para consultar os custos.</p>}
+      </details>
+    </div> : <div aria-live="polite" className="min-w-0 rounded-2xl bg-blue-500/10 border border-blue-400/30 p-4 sm:p-5 space-y-4">
+      <p className="text-slate-300">Parcela estimada <strong data-monthly-payment={monthlyPayment} className="block mt-1 text-2xl sm:text-3xl leading-tight tabular-nums break-words text-white">{revealed ? <>{money(monthlyPayment)} <span className="inline-block text-sm font-normal text-slate-400">/ mês</span></> : 'R$ ••••'}</strong></p>
+      {revealed && costs}
+    </div>}
     <p className="text-xs leading-relaxed text-slate-400">Estimativa pela Tabela Price. Taxa ilustrativa, sem IOF, tarifas ou seguros. A proposta e o CET dependem da instituição e da análise de crédito.</p>
     {onSubmitSimulation && !revealed && <form onSubmit={sendSimulation} className="space-y-4" aria-label="Enviar simulação de financiamento">
       <p className="text-sm text-slate-300">Preencha seus dados para ver a parcela e permitir que a loja entre em contato sobre esta simulação.</p>

@@ -1,6 +1,6 @@
 # Experiência dos anúncios e informações da loja
 
-Atualizada em **03/12/2026**.
+Atualizada em **07/12/2026**.
 
 ## Organização do anúncio
 
@@ -22,7 +22,9 @@ indevidamente à seção anterior.
 
 As imagens cadastradas aparecem na galeria principal, sem uma segunda galeria.
 O anúncio não exibe o laudo informado pela loja. As propostas criam uma conversa
-no painel em **Contatos e propostas**, sem login para o visitante. No GitHub
+no painel em **Contatos e propostas**, sem login para o visitante. A seção
+**Enviar proposta** reúne a conversa e uma aba de **Visita ou test drive**;
+as solicitações de horário também aparecem na agenda do lojista. No GitHub
 Pages, a conversa é uma demonstração em `localStorage`: site e painel precisam
 estar na mesma origem e no mesmo navegador; não há entrega entre aparelhos.
 No modo conectado, o chat permanece indisponível até existir uma API de mensagens.
@@ -30,7 +32,9 @@ Financiamento também pode ser simulado sem login. O
 comparador nos modelos Expert e Premium pode abrir um dos anúncios.
 Financiamento e TCO preservam valores ao recolher. Cada galeria usa as imagens cadastradas para o veículo escolhido.
 
-Financiamento tem três bancos/taxas ilustrativos, entrada, prazo e resumo;
+Financiamento tem três condições com taxas ilustrativas, entrada, prazo e resumo
+com saldo financiado e parcela estimada; a parcela é revelada após o envio dos
+dados de contato com consentimento;
 detalhamento de custos começa recolhido. Taxa manual fica no simulador
 independente e no painel. Não há aprovação ou contratação bancária.
 
