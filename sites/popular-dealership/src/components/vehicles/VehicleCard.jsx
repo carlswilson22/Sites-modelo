@@ -39,18 +39,19 @@ export function VehicleCard({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+          <div className="min-w-0">
             <h3
               onClick={() => onSelect(vehicle)}
-              className="min-w-[9rem] flex-1 font-heading text-lg font-bold text-white group-hover:text-cyan-300 transition-colors cursor-pointer"
+              title={vehicle.nome}
+              className="min-w-0 min-h-[3.5rem] line-clamp-2 break-words font-heading text-lg font-bold text-white group-hover:text-cyan-300 transition-colors cursor-pointer"
             >
               {vehicle.nome}
             </h3>
-            <VehicleCardYearMileage year={vehicle.ano} mileage={formatKm(vehicle.km)} />
           </div>
           <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">{vehicle.versao}</p>
+          <div className="mt-2"><VehicleCardYearMileage year={vehicle.ano} mileage={formatKm(vehicle.km)} /></div>
 
-          <VehicleCardFacts vehicle={vehicle} />
+          <VehicleCardFacts vehicle={vehicle} aligned />
         </div>
 
         {/* Preço e Botões */}
