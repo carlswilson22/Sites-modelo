@@ -2,8 +2,9 @@ import { VehicleImage } from '../../../../../packages/merchant-core/src/componen
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { FeaturedBadge } from '../../../../../packages/merchant-core/src/components/common/FeaturedBadge';
+import { VehicleCardDetails } from '../../../../../packages/merchant-core/src/components/common/VehicleCardDetails';
 import { Button } from '../ui/Button';
-import { formatCurrency, formatKm } from '../../utils/formatters';
+import { formatCurrency } from '../../utils/formatters';
 
 export function FeaturedSection({ vehicle, onSelect }) {
   if (!vehicle) return null;
@@ -41,9 +42,9 @@ export function FeaturedSection({ vehicle, onSelect }) {
                 <h2 title={vehicle.nome} className="min-w-0 flex-1 truncate font-heading text-xl sm:text-2xl font-extrabold text-white">
                   {vehicle.nome}
                 </h2>
-                <span className="shrink-0 whitespace-nowrap text-xs text-slate-400">{vehicle.ano} · {formatKm(vehicle.km)}</span>
               </div>
               <p className="text-slate-400 text-sm mt-0.5">{vehicle.versao}</p>
+              <VehicleCardDetails vehicle={vehicle} />
             </div>
 
             {/* Preço e Parcelas */}

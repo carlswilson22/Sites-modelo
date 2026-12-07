@@ -1,10 +1,9 @@
-import { VehicleCardFacts } from '../../../../../packages/merchant-core/src/components/common/VehicleCardFacts';
-import { VehicleCardYearMileage } from '../../../../../packages/merchant-core/src/components/common/VehicleCardYearMileage';
+import { VehicleCardDetails } from '../../../../../packages/merchant-core/src/components/common/VehicleCardDetails';
 import { VehicleImage } from '../../../../../packages/merchant-core/src/components/common/VehicleImage.jsx';
 import { FeaturedBadge } from '../../../../../packages/merchant-core/src/components/common/FeaturedBadge';
 ﻿import React from 'react';
 import { ArrowRight, Heart } from 'lucide-react';
-import { formatCurrency, formatKm } from '../../utils/formatters';
+import { formatCurrency } from '../../utils/formatters';
 
 export function VehicleCard({ vehicle, onSelect, layout = 'grid', index, isFavorite = false, onToggleFavorite }) {
   const editorial = layout === 'editorial';
@@ -38,11 +37,10 @@ export function VehicleCard({ vehicle, onSelect, layout = 'grid', index, isFavor
 
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
             <h3 className={`min-w-[9rem] flex-1 font-heading text-white group-hover:text-amber-300 transition-colors ${editorial ? 'text-2xl font-medium leading-tight' : 'text-xl font-bold'}`}><button type="button" onClick={() => onSelect(vehicle)} className="text-left focus-visible:outline focus-visible:outline-amber-300">{vehicle.nome}</button></h3>
-            <VehicleCardYearMileage year={vehicle.ano} mileage={formatKm(vehicle.km)} />
           </div>
           <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">{vehicle.versao}</p>
 
-          <VehicleCardFacts vehicle={vehicle} />
+          <VehicleCardDetails vehicle={vehicle} />
         </div>
 
         {/* Preço e Botões */}

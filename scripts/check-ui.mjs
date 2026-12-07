@@ -143,6 +143,8 @@ for (const [name, Component, props] of [
     if (name.startsWith('card-modelo-')) {
       if (whatsappLinks.length || html.includes('Enviar proposta')) throw new Error('Card mantém ação de proposta ou contato externo duplicada');
       if (!html.includes('Visualizar anúncio') || !['Combustível', 'Motor', 'Potência'].every(label => html.includes(label))) throw new Error('Informações ou CTA do card incorretos');
+      if (!html.includes('data-card-details=') || !html.includes('Quilometragem') || !html.includes('Cor') || !html.includes(renderToString(React.createElement(React.Fragment, null, props.vehicle.cor)))) throw new Error('Card sem informações organizadas do veículo');
+      if (props.vehicle.opcionais?.length && !html.includes('Opcionais em destaque')) throw new Error('Card não apresenta os opcionais cadastrados');
       if (html.includes(props.vehicle.cambio)) throw new Error('Card ainda mostra transmissão abreviada');
     }
     if (name.startsWith('anuncio-')) {

@@ -1,10 +1,9 @@
-import { VehicleCardFacts } from '../../../../../packages/merchant-core/src/components/common/VehicleCardFacts';
-import { VehicleCardYearMileage } from '../../../../../packages/merchant-core/src/components/common/VehicleCardYearMileage';
+import { VehicleCardDetails } from '../../../../../packages/merchant-core/src/components/common/VehicleCardDetails';
 import { VehicleImage } from '../../../../../packages/merchant-core/src/components/common/VehicleImage.jsx';
 import { FeaturedBadge } from '../../../../../packages/merchant-core/src/components/common/FeaturedBadge';
 ﻿import React from 'react';
 import { Heart, Scale, ArrowRight } from 'lucide-react';
-import { formatCurrency, formatKm } from '../../utils/formatters';
+import { formatCurrency } from '../../utils/formatters';
 
 export function VehicleCard({ 
   vehicle, 
@@ -49,9 +48,7 @@ export function VehicleCard({
             </h3>
           </div>
           <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">{vehicle.versao}</p>
-          <div className="mt-2"><VehicleCardYearMileage year={vehicle.ano} mileage={formatKm(vehicle.km)} plain /></div>
-
-          <VehicleCardFacts vehicle={vehicle} aligned plain />
+          <VehicleCardDetails vehicle={vehicle} />
         </div>
 
         {/* Preço e Botões */}
