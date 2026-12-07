@@ -54,3 +54,20 @@
 [data-merchant-panel] :is(input, select, textarea)[class*="focus:ring-blue-"]:focus:not([data-story-template] *) { --tw-ring-color: var(--panel-accent); }
 [data-merchant-panel] :is(button, a, input, select, textarea, summary):focus-visible:not([data-story-template] *) { outline-color: var(--panel-accent); --tw-ring-color: var(--panel-accent); }
 [data-merchant-panel] :is(input[type="checkbox"], input[type="radio"], input[type="range"]):not([data-story-template] *) { accent-color: var(--panel-action); }
+
+/* Bordas e foco acompanham a identidade da loja, inclusive em janelas e no acesso. */
+:is([data-store-theme="workspace"], [data-store-theme="editorial"], [data-account-theme="workspace"], [data-account-theme="editorial"], [data-merchant-theme="workspace"], [data-merchant-theme="editorial"]) :is([class*="border-blue-"], [class*="border-cyan-"], [class*="border-sky-"], [class*="border-indigo-"]):not([aria-invalid="true"], [data-story-template], [data-story-template] *) { border-color: var(--store-border) !important; }
+:is([data-store-theme="workspace"], [data-store-theme="editorial"], [data-account-theme="workspace"], [data-account-theme="editorial"], [data-merchant-theme="workspace"], [data-merchant-theme="editorial"]) :is(button, a, input, select, textarea, summary):focus-visible:not([data-story-template] *) { outline-color: var(--store-accent) !important; --tw-ring-color: var(--store-accent) !important; }
+
+/* Comparador opaco, com contraste e cores da vitrine em suas duas etapas. */
+[data-store-theme] [data-comparison-panel] { background: var(--store-page); border-color: var(--store-border); color: var(--store-ink); }
+[data-store-theme] [data-comparison-panel] :is(header, footer) { background: var(--store-header); border-color: var(--store-border); }
+[data-store-theme] [data-comparison-panel] :is(section, article, details, [aria-label="Seleção atual"] > div, [aria-label="Veículos disponíveis para comparar"] > label) { background: var(--store-surface); border-color: var(--store-border); }
+[data-store-theme] [data-comparison-panel] [aria-label="Veículos disponíveis para comparar"] > label:has(input:checked) { background: var(--store-feature); border-color: var(--store-accent); }
+[data-store-theme] [data-comparison-panel] :is(p, td, th, h2, h3, label, span) { color: var(--store-ink); }
+[data-store-theme] [data-comparison-panel] :is(summary, summary *, button:not(.bg-cyan-400), svg) { color: var(--store-accent); }
+[data-store-theme] [data-comparison-panel] :is(input[type="search"], .bg-slate-950\/80) { background: var(--store-muted); color: var(--store-ink); border-color: var(--store-border); }
+[data-store-theme] [data-comparison-panel] input[type="checkbox"] { accent-color: var(--store-action); }
+[data-store-theme] [data-comparison-panel] :is(tr, [class*="border-slate-"]) { border-color: var(--store-border); }
+[data-store-theme] [data-comparison-panel] button.bg-cyan-400 { background: var(--store-action); color: #fff; }
+[data-store-theme] [data-comparison-panel] button.bg-cyan-400 :is(svg, span) { color: #fff; }
