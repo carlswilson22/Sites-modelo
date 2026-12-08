@@ -64,7 +64,7 @@ export function VehicleDetailModal({ vehicle, onClose, initialFinancing = false,
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header do Modal */}
-        <div className="flex items-center justify-between px-3 py-2 sm:px-4 border-b border-white/10 bg-black/60 sticky top-0 z-20 ">
+        <div className="flex items-center justify-between px-3 py-2 sm:px-4 border-b sticky top-0 z-20" style={{ backgroundColor: 'var(--store-surface)', borderColor: 'var(--store-border)' }}>
           <div className="flex items-center gap-3">
             <Badge variant="gold" size="sm">
               {dealershipInfo.nome}
@@ -75,8 +75,10 @@ export function VehicleDetailModal({ vehicle, onClose, initialFinancing = false,
           </div>
           <button
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white flex items-center justify-center transition-colors border border-white/10"
+            className="w-11 h-11 rounded-full flex items-center justify-center transition-opacity hover:opacity-85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
+            style={{ backgroundColor: 'var(--store-action)', color: '#fff' }}
             title="Fechar (Esc)"
+            aria-label="Fechar anúncio"
           >
             <X className="w-5 h-5" />
           </button>

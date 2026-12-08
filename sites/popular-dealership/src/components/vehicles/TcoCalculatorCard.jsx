@@ -22,7 +22,7 @@ export function TcoCalculatorCard({ vehicle }) {
   const tcoMensal = Math.round(tcoAnual / 12);
 
   return (
-    <div className="p-6 rounded-3xl bg-[#090d16] border border-cyan-500/30 space-y-6 shadow-xl">
+    <div data-tco-calculator className="p-6 rounded-3xl bg-[#090d16] border border-cyan-500/30 space-y-6 shadow-xl">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
         <div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 mb-1">
