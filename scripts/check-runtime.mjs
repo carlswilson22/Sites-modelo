@@ -372,7 +372,8 @@ for (const [model, scenario] of scenarios) {
         assert.equal(control.nextElementSibling, panelFor(control), 'Painel não está logo abaixo da sua linha vertical');
       }
       assert.equal(vehicleAd.querySelectorAll('[data-ad-facts] > div').length, 4, 'Resumo inicial sem as quatro informações essenciais');
-      assert(vehicleAd.querySelector('[data-ad-contact] button')?.textContent.includes('Enviar proposta'), 'Ação de proposta ausente no rodapé');
+      assert(![...vehicleAd.querySelectorAll('button')].some(item => item.textContent.trim().toLocaleLowerCase('pt-BR') === 'enviar proposta'), 'Anúncio ainda exibe o botão de proposta');
+      assert.equal(services.querySelector('[data-ad-service="chat"]')?.textContent.trim(), 'Contato e agendamento', 'Acesso ao atendimento e agendamento ausente');
       assert(!vehicleAd.querySelector('[data-ad-contact] a[href*="wa.me"]'), 'Anúncio ainda redireciona ao WhatsApp');
       assert(!vehicleAd.querySelector('[data-ad-tool="laudo"], [data-ad-tool="galeria"]'), 'Laudo ou galeria duplicada continuam no anúncio');
       assert(controls.length > 0 && controls.every(control => control.getAttribute('aria-expanded') === 'false' && panelFor(control).hidden && !panelFor(control).childElementCount), 'Ferramentas carregadas antes do clique');
@@ -436,6 +437,8 @@ for (const [model, scenario] of scenarios) {
       await wait(() => ad.querySelector('[data-proposal-chat] textarea'));
       assert(!loginForm(), 'Proposta pública exigiu login');
       const proposal = ad.querySelector('[data-proposal-chat]');
+      assert.equal(proposal.querySelector('button[type="submit"]').textContent.trim(), 'Enviar mensagem', 'Chat sem ação de envio de mensagem');
+      assert(![...ad.querySelectorAll('button')].some(item => item.textContent.trim().toLocaleLowerCase('pt-BR') === 'enviar proposta'), 'Botão de proposta voltou a aparecer após abrir o atendimento');
       await changeField(proposal.querySelector('input'), 'Cliente Teste');
       await changeField(proposal.querySelector('textarea'), 'Minha proposta de teste');
       const chatTab = ad.querySelector('[data-proposal-tab="chat"]');

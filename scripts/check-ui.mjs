@@ -162,10 +162,10 @@ for (const [name, Component, props] of [
       const gallery = html.indexOf('Foto 1 de ');
       const financing = html.indexOf('data-financing-vehicle=');
       if (gallery >= 0 && services <= gallery) throw new Error('Serviços não estão no final do anúncio');
-      if (services < 0 || !html.includes('Enviar proposta') || !html.includes('Simular financiamento deste veículo')) throw new Error('Proposta ou financiamento fora do final do anúncio');
+      if (services < 0 || !html.includes('Contato e agendamento') || !html.includes('Simular financiamento deste veículo')) throw new Error('Contato ou financiamento fora do final do anúncio');
       if (tools <= services || !html.includes('data-vehicle-gallery=')) throw new Error('Ferramentas fora do final do anúncio ou galeria principal ausente');
       if (html.includes('data-ad-tool=') && html.slice(tools).includes('aria-expanded="true"')) throw new Error('Ferramentas adicionais abertas antes do clique');
-      if (!html.includes('Enviar proposta')) throw new Error('CTA de proposta incorreto');
+      if (html.includes('Enviar proposta')) throw new Error('Botão de proposta ainda aparece no anúncio');
     }
     console.log('OK:', name);
   } catch (error) { console.error('FALHA:', name, error.message); process.exitCode = 1; }

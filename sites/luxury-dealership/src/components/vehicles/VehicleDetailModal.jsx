@@ -11,8 +11,7 @@ import { useDialog } from '../../../../../packages/merchant-core/src/components/
 import { isTopDialog } from '../../../../../packages/merchant-core/src/utils/dialogActivity';
 import { VehicleImage } from '../../../../../packages/merchant-core/src/components/common/VehicleImage.jsx';
 import React, { useState, useEffect, useMemo } from 'react';
-import { X, MessageCircle, ClipboardList, CheckCircle2, Calculator } from 'lucide-react';
-import { Button } from '../ui/Button';
+import { X, ClipboardList, CheckCircle2, Calculator } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { TcoCalculatorCard } from '../../../../popular-dealership/src/components/vehicles/TcoCalculatorCard';
 import { formatCurrency, formatKm } from '../../utils/formatters';
@@ -21,7 +20,6 @@ export function VehicleDetailModal({ vehicle, onClose, initialFinancing = false,
   const dialogRef = useDialog(onClose);
   const images = useMemo(() => getVehicleGallery(vehicle), [vehicle]);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [proposalRequest, setProposalRequest] = useState(0);
   const imageIndex = galleryIndex(currentIndex, images.length);
 
   useEffect(() => {
@@ -133,7 +131,7 @@ export function VehicleDetailModal({ vehicle, onClose, initialFinancing = false,
           ]} />
 
           <VehicleAdSections key={vehicle.id}>
-            <VehicleAdServices key={vehicle.id} vehicle={vehicle} dealership={dealershipInfo} storeKey="drivenow" initialFinancing={initialFinancing} initialProposal={initialProposal} proposalRequest={proposalRequest} />
+            <VehicleAdServices key={vehicle.id} vehicle={vehicle} dealership={dealershipInfo} storeKey="drivenow" initialFinancing={initialFinancing} initialProposal={initialProposal} />
             <VehicleAdTools key={`tools-${vehicle.id}`} theme="amber" tools={[
               { id: 'ficha', label: 'Ficha Técnica Completa', icon: ClipboardList, content: <VehicleTechnicalSheet vehicle={vehicle} /> },
               { id: 'opcionais', label: 'Itens de Série & Opcionais', icon: CheckCircle2, content: <VehicleEquipmentList vehicle={vehicle} /> },
@@ -144,10 +142,9 @@ export function VehicleDetailModal({ vehicle, onClose, initialFinancing = false,
           </VehicleAdSections>
         </div>
 
-        {/* Preço e contato sempre acessíveis */}
+        {/* Preço sempre acessível */}
         <div data-ad-contact className="shrink-0 border-t border-slate-700 bg-slate-950 px-3 py-2 sm:px-4 flex flex-wrap items-center justify-between gap-2">
           <span className="text-base font-bold tabular-nums text-white">{formatCurrency(vehicle.preco)}</span>
-            <Button variant="gold" size="md" icon={MessageCircle} onClick={() => setProposalRequest(value => value + 1)} className="shrink-0">Enviar proposta</Button>
         </div>
       </div>
     </div>

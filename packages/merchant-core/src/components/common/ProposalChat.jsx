@@ -27,7 +27,7 @@ export function ProposalChat({ vehicle, storeKey }) {
     if (lock.current) return;
     lock.current = true; setBusy(true); setError('');
     try { await sendProposalMessage(storeKey, { vehicle, name, text }); setLead(getProposal(storeKey, vehicle.id)); setText(''); }
-    catch (failure) { setError(failure.message || 'Não foi possível enviar a proposta.'); }
+    catch (failure) { setError(failure.message || 'Não foi possível enviar a mensagem.'); }
     finally { lock.current = false; setBusy(false); }
   };
   if (storeSync.isRemote) return <p role="status" className="text-sm text-slate-300">O chat de propostas ainda não está conectado ao servidor da loja.</p>;
@@ -36,9 +36,9 @@ export function ProposalChat({ vehicle, storeKey }) {
     <Messages messages={lead?.messages} />
     <form onSubmit={submit} className="space-y-3">
       {!lead && <label className="block text-sm text-slate-200">Nome para a conversa<input required minLength={2} maxLength={100} value={name} onChange={event => setName(event.target.value)} className={input} /></label>}
-      <label className="block text-sm text-slate-200">{lead ? 'Sua mensagem' : 'Sua proposta'}<textarea required maxLength={1000} rows={3} value={text} onChange={event => setText(event.target.value)} className={input} /></label>
+      <label className="block text-sm text-slate-200">Sua mensagem<textarea required maxLength={1000} rows={3} value={text} onChange={event => setText(event.target.value)} className={input} /></label>
       {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
-      <button type="submit" disabled={busy} className="min-h-11 rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Enviando…' : lead ? 'Enviar mensagem' : 'Enviar proposta'}</button>
+      <button type="submit" disabled={busy} className="min-h-11 rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Enviando…' : 'Enviar mensagem'}</button>
     </form>
   </div>;
 }
