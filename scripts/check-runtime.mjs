@@ -653,12 +653,10 @@ for (const [model, scenario] of scenarios) {
       assert.equal(openedWindows.length, 0, 'Contato abriu conversa duplicada');
       assert.equal(JSON.parse(window.localStorage.getItem(`store_leads_${storeKey}`)).filter(lead => lead.name === 'Cliente de Teste' && lead.source === 'formulario_site').length, 1, 'Formulário duplicou o contato');
       if (model === 'popular-dealership') {
-        const address = [...document.querySelectorAll('details')].find(item => item.querySelector('summary')?.textContent.includes('Endereço'));
-        assert(address && !address.open, 'Diretório de contato indisponível');
-        address.querySelector('summary').click();
-        await wait(() => address.open);
-        const sectionLinks = [...document.querySelectorAll('nav[aria-label="Nesta página"] a')];
-        assert(sectionLinks.length && sectionLinks.every(link => document.getElementById(link.hash.slice(1))), 'Navegação institucional aponta para uma seção ausente');
+        const contactDetails = document.querySelector('[aria-label="Informações de contato da loja"]');
+        assert(contactDetails && contactDetails.textContent.includes('Endereço') && contactDetails.querySelector('a[href^="https://www.google.com/maps/"]'), 'Informações de endereço indisponíveis');
+        assert(!document.querySelector('nav[aria-label="Nesta página"]'), 'Atalhos da página institucional ainda aparecem');
+        for (const id of ['historia-enterprise', 'como-ajudamos-enterprise', 'contato-enterprise']) assert(document.getElementById(id), `Seção institucional ausente: ${id}`);
       }
     }
     button('Início').click();
