@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getDossierSummary } from '../../../sites/popular-dealership/src/utils/dossier.js';
+import { getDossierSummary } from '../src/utils/dossier.js';
 
 test('dossiê não declara histórico aprovado quando os dados estão ausentes', () => {
   assert(getDossierSummary().every(fact => fact.clear === null && fact.text === 'Não informado'));

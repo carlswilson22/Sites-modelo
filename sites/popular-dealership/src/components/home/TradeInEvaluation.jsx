@@ -1,6 +1,7 @@
 import { siteAnalytics } from '../../../../../packages/merchant-core/src/services/siteAnalytics.js';
+import { useStoreAccess } from '../../../../../packages/merchant-core/src/context/StoreAccessContext';
 import { useRef } from 'react';
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { ArrowLeftRight, Send, CheckCircle2 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { dealershipInfo } from '../../data/dealershipInfo';
@@ -9,6 +10,7 @@ import { validateStoreRequest } from '../../../../../packages/merchant-core/src/
 import { isRemote } from '../../../../../packages/merchant-core/src/services/remote';
 
 export function TradeInEvaluation({ vehicles = [] }) {
+  const { storeKey = 'apexluxury' } = useStoreAccess();
   const [formData, setFormData] = useState({
     nome: '', telefone: '', consent: false,
     marca: '',
@@ -48,8 +50,8 @@ export function TradeInEvaluation({ vehicles = [] }) {
     const url = `https://wa.me/${dealershipInfo.whatsapp}?text=${encodeURIComponent(text)}`;
     setWhatsappUrl(url); setError(''); setBusy(true); lock.current = true;
     try {
-      const saving = submitTradeInLead('apexluxury', formData);
-      try { window.open(url, '_blank', 'noopener,noreferrer'); siteAnalytics.track('apexluxury', { type: 'whatsapp_click', page: 'troca' }); } catch { /* O link abaixo continua disponível. */ }
+      const saving = submitTradeInLead(storeKey, formData);
+      try { window.open(url, '_blank', 'noopener,noreferrer'); siteAnalytics.track(storeKey, { type: 'whatsapp_click', page: 'troca' }); } catch { /* O link abaixo continua disponível. */ }
       await saving;
       setSent(true);
     } catch (failure) { setError(failure.message || 'Não foi possível registrar o contato. Tente novamente.'); }

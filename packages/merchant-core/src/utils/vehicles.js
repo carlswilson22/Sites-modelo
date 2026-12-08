@@ -13,6 +13,7 @@ export function normalizeVehicle(vehicle) {
   }
   result.title = result.nome = String(result.title);
   result.version = result.versao = String(result.version);
+  result.year = result.ano = String(result.year ?? '');
   result.color = result.cor = String(result.color);
   result.price = result.preco = Number(result.price) || 0;
   result.km = Math.max(0, Number(result.km) || 0);

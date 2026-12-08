@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { allowsPage } from '../data/plan.js';
 import { VehicleCard } from '../components/vehicles/VehicleCard';
 import { Search, RotateCcw, Crown, Heart, Scale } from 'lucide-react';
@@ -31,7 +31,7 @@ export function InventoryPage({ vehicles, onSelectVehicle, isFavorite, onToggleF
     }).sort((a, b) => {
       if (sortBy === 'preco-desc') return b.preco - a.preco;
       if (sortBy === 'preco-asc') return a.preco - b.preco;
-      if (sortBy === 'ano-desc') return b.ano.localeCompare(a.ano);
+      if (sortBy === 'ano-desc') return String(b.ano ?? '').localeCompare(String(a.ano ?? ''));
       return 0;
     });
   }, [vehicles, searchTerm, selectedBrand, selectedBlindado, sortBy]);

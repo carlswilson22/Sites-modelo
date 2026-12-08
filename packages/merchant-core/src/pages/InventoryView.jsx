@@ -88,11 +88,12 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
 
   // Filtragem dinâmica
   const filteredVehicles = useMemo(() => {
+    const query = searchTerm.toLowerCase();
     return vehicles.filter(v => {
       const matchSearch =
-        v.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        v.version.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        v.color.toLowerCase().includes(searchTerm.toLowerCase());
+        String(v.title || '').toLowerCase().includes(query) ||
+        String(v.version || '').toLowerCase().includes(query) ||
+        String(v.color || '').toLowerCase().includes(query);
 
       if (!matchSearch) return false;
 

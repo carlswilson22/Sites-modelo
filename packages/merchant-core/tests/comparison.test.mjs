@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { comparisonNumber, comparisonSelection, comparisonSummary, vehicleModelYear } from '../../../sites/popular-dealership/src/utils/comparison.js';
+import { comparisonNumber, comparisonSelection, comparisonSummary, vehicleModelYear } from '../src/utils/comparison.js';
 
 test('seleção de comparação mantém no máximo três anúncios disponíveis sem IDs duplicados', () => {
   const cars = [{ id: 1 }, { id: '2' }, { id: 3, status: 'vendido' }, { id: 4, is_published: false }, { id: 5 }, { id: 6 }];

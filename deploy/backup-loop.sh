@@ -6,7 +6,8 @@
 INSTALLED_FILE=/backups/.instalada-em
 
 while true; do
-  now_s=$(( $(date +%H) * 3600 + $(date +%M) * 60 + $(date +%S) ))
+  now_h=$(date +%H | sed 's/^0//'); now_m=$(date +%M | sed 's/^0//'); now_s_part=$(date +%S | sed 's/^0//')
+  now_s=$(( ${now_h:-0} * 3600 + ${now_m:-0} * 60 + ${now_s_part:-0} ))
   wait_s=$(( (86400 + 3 * 3600 - now_s) % 86400 ))
   [ "$wait_s" -lt 60 ] && wait_s=60
   sleep "$wait_s"

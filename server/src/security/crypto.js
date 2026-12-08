@@ -29,6 +29,9 @@ export async function hashPassword(password) {
   });
 }
 
+const DUMMY_PASSWORD_HASH = `${'00'.repeat(16)}:${'00'.repeat(64)}`;
+export { DUMMY_PASSWORD_HASH };
+
 /**
  * Verifica se a senha em texto plano corresponde ao hash scrypt armazenado.
  * @param {string} password 
@@ -37,13 +40,18 @@ export async function hashPassword(password) {
  */
 export async function verifyPassword(password, storedHash) {
   return new Promise((resolve, reject) => {
-    if (!storedHash || !storedHash.includes(':')) return resolve(false);
+    if (typeof storedHash !== 'string' || !storedHash.includes(':')) return resolve(false);
     const [saltHex, keyHex] = storedHash.split(':');
+    if (!/^[0-9a-f]+$/i.test(saltHex || '') || saltHex.length % 2 !== 0 || !/^[0-9a-f]{128}$/i.test(keyHex || '')) {
+      return resolve(false);
+    }
     const salt = Buffer.from(saltHex, 'hex');
     const expectedKey = Buffer.from(keyHex, 'hex');
+    if (!salt.length || expectedKey.length !== 64) return resolve(false);
 
-    crypto.scrypt(password, salt, 64, { N: 16384, r: 8, p: 1 }, (err, derivedKey) => {
+    crypto.scrypt(String(password ?? ''), salt, 64, { N: 16384, r: 8, p: 1 }, (err, derivedKey) => {
       if (err) return reject(err);
+      if (expectedKey.length !== derivedKey.length) return resolve(false);
       resolve(crypto.timingSafeEqual(expectedKey, derivedKey));
     });
   });

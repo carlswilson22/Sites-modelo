@@ -14,6 +14,7 @@ import { normalizeVehicle } from '../utils/vehicles.js';
 export function FullFinancialView({ dealership = {}, vehicles = [] }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     loadFinancial();
@@ -21,9 +22,12 @@ export function FullFinancialView({ dealership = {}, vehicles = [] }) {
 
   const loadFinancial = async () => {
     setLoading(true);
+    setError('');
     try {
       const res = await apiClient.getFullFinancial();
       setData(res);
+    } catch (failure) {
+      setError(failure.message || 'Não foi possível carregar o demonstrativo financeiro.');
     } finally {
       setLoading(false);
     }
@@ -48,6 +52,17 @@ export function FullFinancialView({ dealership = {}, vehicles = [] }) {
     return (
       <div className="p-8 text-center text-slate-400">
         Carregando demonstrativo financeiro e comissões...
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div role="alert" className="p-6 rounded-2xl border border-rose-500/40 bg-rose-950/40 text-rose-200 space-y-3">
+        <p>{error}</p>
+        <button type="button" onClick={loadFinancial} className="min-h-11 px-4 rounded-xl bg-slate-800 text-white text-sm font-semibold">
+          Tentar novamente
+        </button>
       </div>
     );
   }

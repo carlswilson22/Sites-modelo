@@ -30,7 +30,7 @@ export default function App() {
 
 function StoreApp() {
   const { authorizeNavigation } = useStoreAccess();
-  const [requestedPage, setCurrentPage] = useStorePage();
+  const [requestedPage, setCurrentPage, { resetToken }] = useStorePage();
   // Página de recurso fora do pacote contratado volta para o início.
   const currentPage = allowsPage(requestedPage) ? requestedPage : 'home';
   const [selectedVehicleForModal, setSelectedVehicleForModal] = useState(null);
@@ -68,7 +68,7 @@ function StoreApp() {
 
   useSiteAnalytics('autoelite', currentPage, selectedVehicleForModal);
 
-  if (currentPage === 'login') return <LoginView staffOnly={false} storeKey="autoelite" storeName={dealershipInfo.nome} modelName={dealershipInfo.modelo} onCancel={() => navigateTo('home')} onLoginSuccess={user => navigateTo(user.role === 'cliente' ? 'home' : 'painel-lojista')} />;
+  if (currentPage === 'login' || currentPage === 'redefinir-senha') return <LoginView staffOnly={false} initialMode={currentPage === 'redefinir-senha' ? 'reset' : 'login'} resetToken={resetToken} storeKey="autoelite" storeName={dealershipInfo.nome} modelName={dealershipInfo.modelo} onCancel={() => navigateTo('home')} onLoginSuccess={user => navigateTo(user.role === 'cliente' ? 'home' : 'painel-lojista')} />;
 
   // Renderização Dedicada da Área Restrita do Lojista (Tier 1 Essential)
   if (currentPage === 'painel-lojista') {

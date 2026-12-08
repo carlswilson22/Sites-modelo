@@ -5,15 +5,17 @@
  * Exclusão e exportação de dados do titular ficam em Auditoria e LGPD.
  */
 import React, { useEffect, useMemo, useState } from 'react';
+import { apiClient } from '../services/apiClient';
 import { storeSync } from '../services/storeSync';
 import { maskCPF } from '../utils/masking';
 import { clientHistory, normalizeClientInput, searchClients } from '../utils/clients';
 
-const emptyForm = { id: null, name: '', phone: '', email: '', notes: '' };
+const emptyForm = { id: null, name: '', cpf: '', phone: '', email: '', address: '', notes: '' };
 const readSafe = (storeKey, collection) => { try { return storeSync.getRecords(storeKey, collection); } catch { return []; } };
 
 export function ClientsView({ storeKey }) {
-  const [clients, setClients] = useState(() => readSafe(storeKey, 'clients'));
+  const isRemote = Boolean(storeSync.isRemote);
+  const [clients, setClients] = useState(() => isRemote ? [] : readSafe(storeKey, 'clients'));
   const [contracts, setContracts] = useState(() => readSafe(storeKey, 'contracts'));
   const [leads, setLeads] = useState(() => { try { return storeSync.getLeads(storeKey); } catch { return []; } });
   const [term, setTerm] = useState('');
@@ -22,30 +24,57 @@ export function ClientsView({ storeKey }) {
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
 
-  useEffect(() => storeSync.subscribe(storeKey, detail => {
-    if (detail.type === 'CLIENTS_UPDATED') setClients(detail.clients);
-    if (detail.type === 'CONTRACTS_UPDATED') setContracts(detail.contracts);
-    if (detail.type === 'LEADS_UPDATED') setLeads(detail.leads);
-  }), [storeKey]);
+  useEffect(() => {
+    if (isRemote) {
+      let active = true;
+      apiClient.getClients()
+        .then(list => { if (active) { setClients(Array.isArray(list) ? list : []); setError(''); } })
+        .catch(failure => { if (active) setError(failure.message || 'Não foi possível carregar os clientes.'); });
+      const off = storeSync.subscribe(storeKey, detail => {
+        if (detail.type === 'LEADS_UPDATED') setLeads(detail.leads);
+      });
+      return () => { active = false; off(); };
+    }
+    return storeSync.subscribe(storeKey, detail => {
+      if (detail.type === 'CLIENTS_UPDATED') setClients(detail.clients);
+      if (detail.type === 'CONTRACTS_UPDATED') setContracts(detail.contracts);
+      if (detail.type === 'LEADS_UPDATED') setLeads(detail.leads);
+    });
+  }, [storeKey, isRemote]);
 
   const visible = useMemo(() => searchClients(clients, term), [clients, term]);
   const selected = clients.find(client => client.id === selectedId) || null;
   const history = useMemo(() => (selected ? clientHistory(selected, { leads, contracts }) : null), [selected, leads, contracts]);
 
-  const save = event => {
+  const save = async event => {
     event.preventDefault();
-    const result = normalizeClientInput(form, clients);
+    const result = normalizeClientInput(form, isRemote ? [] : clients);
     if (result.error) { setError(result.error); return; }
     try {
-      const previous = clients.find(client => client.id === form.id) || {};
-      const records = storeSync.saveRecord(storeKey, 'clients', { ...previous, ...result.client });
-      setClients(records);
-      setSelectedId(records[0].id);
+      if (isRemote) {
+        if (form.id) { setError('A edição de clientes ainda não está disponível no servidor.'); return; }
+        const created = await apiClient.createClient({
+          name: result.client.name,
+          cpf: form.cpf,
+          phone: result.client.phone,
+          email: result.client.email,
+          address: form.address,
+          notes: result.client.notes
+        });
+        const list = await apiClient.getClients();
+        setClients(Array.isArray(list) ? list : []);
+        if (created?.id) setSelectedId(created.id);
+      } else {
+        const previous = clients.find(client => client.id === form.id) || {};
+        const records = await storeSync.saveRecord(storeKey, 'clients', { ...previous, ...result.client });
+        setClients(records);
+        setSelectedId(records[0].id);
+      }
       setForm(null);
       setError('');
       setFeedback(form.id ? 'Cadastro atualizado.' : 'Cliente cadastrado.');
-    } catch {
-      setError('Não foi possível salvar o cliente neste navegador.');
+    } catch (failure) {
+      setError(failure.message || 'Não foi possível salvar o cliente.');
     }
   };
 
@@ -65,9 +94,11 @@ export function ClientsView({ storeKey }) {
     {form && <form onSubmit={save} className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2" aria-label={form.id ? 'Editar cliente' : 'Novo cliente'}>
       <label className="text-sm text-slate-700">Nome *<input required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className={field} /></label>
       <label className="text-sm text-slate-700">Telefone com DDD *<input required value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} className={field} inputMode="tel" /></label>
+      {isRemote && !form.id && <label className="text-sm text-slate-700">CPF *<input required value={form.cpf} onChange={e => setForm({ ...form, cpf: e.target.value })} className={field} placeholder="000.000.000-00" /></label>}
       <label className="text-sm text-slate-700">E-mail<input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className={field} /></label>
+      {isRemote && !form.id && <label className="text-sm text-slate-700 sm:col-span-2">Endereço<input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} className={field} maxLength={300} /></label>}
       <label className="text-sm text-slate-700 sm:col-span-2">Observações<textarea value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} className={`${field} min-h-20 py-2`} maxLength={1000} /></label>
-      <p className="text-xs text-slate-500 sm:col-span-2">CPF e endereço são pedidos na emissão do contrato e ficam mascarados na tela.</p>
+      <p className="text-xs text-slate-500 sm:col-span-2">{isRemote ? 'O CPF é cifrado no servidor e exibido mascarado na tela (LGPD).' : 'CPF e endereço são pedidos na emissão do contrato e ficam mascarados na tela.'}</p>
       <div className="flex gap-3 sm:col-span-2">
         <button type="submit" className="min-h-11 rounded-xl bg-blue-600 px-4 font-semibold text-white">Salvar</button>
         <button type="button" onClick={() => setForm(null)} className="min-h-11 rounded-xl border border-slate-300 px-4 text-slate-700">Cancelar</button>
@@ -95,7 +126,7 @@ export function ClientsView({ storeKey }) {
             <h2 id="client-detail" className="text-xl font-bold text-slate-900">{selected.name}</h2>
             <p className="text-sm text-slate-600">{[selected.phone, selected.email, selected.cpfMasked ? `CPF ${maskCPF(selected.cpfMasked)}` : ''].filter(Boolean).join(' · ')}</p>
           </div>
-          <button type="button" onClick={() => setForm({ id: selected.id, name: selected.name || '', phone: selected.phone || '', email: selected.email || '', notes: selected.notes || '' })} className="min-h-11 rounded-xl border border-slate-300 px-3 text-sm text-slate-700">Editar</button>
+          {!isRemote && <button type="button" onClick={() => setForm({ id: selected.id, name: selected.name || '', cpf: '', phone: selected.phone || '', email: selected.email || '', address: '', notes: selected.notes || '' })} className="min-h-11 rounded-xl border border-slate-300 px-3 text-sm text-slate-700">Editar</button>}
         </div>
         {selected.notes && <p className="text-sm text-slate-700">{selected.notes}</p>}
         <div>

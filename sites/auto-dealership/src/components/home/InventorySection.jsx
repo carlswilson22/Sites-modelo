@@ -49,7 +49,7 @@ export function InventorySection({ vehicles, onSelectVehicle, searchFilter, onCl
       .sort((a, b) => {
         if (sortBy === 'preco-asc') return a.preco - b.preco;
         if (sortBy === 'preco-desc') return b.preco - a.preco;
-        if (sortBy === 'ano-desc') return b.ano.localeCompare(a.ano);
+        if (sortBy === 'ano-desc') return String(b.ano ?? '').localeCompare(String(a.ano ?? ''));
         if (sortBy === 'km-asc') return a.km - b.km;
         // Padrão: Destaques primeiro
         if (a.destaque && !b.destaque) return -1;

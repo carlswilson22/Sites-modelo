@@ -5,7 +5,7 @@
  */
 import crypto from 'node:crypto';
 import { getDb } from '../database/db.js';
-import { hashPassword, verifyPassword } from '../security/crypto.js';
+import { DUMMY_PASSWORD_HASH, hashPassword, verifyPassword } from '../security/crypto.js';
 import { checkRateLimit, resetRateLimit } from '../security/rateLimiter.js';
 import { clientIp, hashToken, newToken } from '../security/http.js';
 import { isEmail, sendJson, validatePassword } from './util.js';
@@ -72,7 +72,7 @@ export async function handleCustomerRoutes(req, res, pathname, body) {
     if (!limit.allowed) return sendJson(res, 429, { error: 'Muitas tentativas. Tente novamente mais tarde.', retryAfterSeconds: limit.retryAfterSeconds });
     const customer = isEmail(email) ? db.prepare('SELECT * FROM customers WHERE email = ? AND active = 1').get(email.trim().toLowerCase()) : null;
     // Sempre calcula o hash para o tempo de resposta não revelar se o e-mail existe.
-    const valid = await verifyPassword(String(password || ''), customer?.password_hash || '0:0');
+    const valid = await verifyPassword(String(password || ''), customer?.password_hash || DUMMY_PASSWORD_HASH);
     if (!customer || !valid) return sendJson(res, 401, { error: 'E-mail ou senha inválidos.' });
     resetRateLimit(key);
     openSession(db, res, req, customer.id);

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { DollarSign, Plus, Lock, Car, Pencil, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { apiClient } from '../services/apiClient';
 import { storeSync } from '../services/storeSync';
 import { expenseCategories, summarizeVehicleFinancial, validateExpense } from '../utils/financial';
 
@@ -32,34 +33,57 @@ function FinancialWorkspace({ storeKey, vehicles }) {
   const currentVehicle = vehicles.find(vehicle => String(vehicle.id) === selectedId) || vehicles[0] || null;
   const summary = summarizeVehicleFinancial(currentVehicle, records);
 
+  const isRemote = Boolean(storeSync.isRemote);
   useEffect(() => {
+    if (isRemote) return undefined;
     try { setRecords(storeSync.getRecords(storeKey, 'expenses')); }
     catch { setError('Não foi possível carregar os gastos salvos. Os dados existentes foram preservados.'); }
     return storeSync.subscribe(storeKey, detail => {
       if (detail.type === 'EXPENSES_UPDATED') setRecords(detail.expenses);
     });
-  }, [storeKey]);
+  }, [storeKey, isRemote]);
+
+  useEffect(() => {
+    if (!isRemote) return undefined;
+    if (!currentVehicle?.id) { setRecords([]); return undefined; }
+    let active = true;
+    apiClient.getVehicleFinancial(currentVehicle.id)
+      .then(res => { if (active) { setRecords(Array.isArray(res?.expenses) ? res.expenses : []); setError(''); } })
+      .catch(failure => { if (active) setError(failure.message || 'Não foi possível carregar os gastos deste veículo.'); });
+    return () => { active = false; };
+  }, [isRemote, currentVehicle?.id]);
 
   useEffect(() => {
     setShowForm(false); setEditingId(null); setForm(blankExpense()); setFeedback('');
   }, [currentVehicle?.id]);
 
-  const saveExpense = event => {
+  const saveExpense = async event => {
     event.preventDefault();
     try {
       const expense = validateExpense(form, currentVehicle?.id);
-      const original = editingId === null ? {} : records.find(record => record.id === editingId);
-      if (!original) throw new Error('Este lançamento foi removido em outra aba. Cancele a edição e atualize a lista.');
-      setRecords(storeSync.saveRecord(storeKey, 'expenses', { ...original, ...expense }));
+      if (isRemote) {
+        if (editingId !== null) throw new Error('A edição de lançamentos financeiros ainda não está disponível no servidor.');
+        await apiClient.createVehicleExpense({ ...expense, vehicle_id: Number(expense.vehicle_id) });
+        const fresh = await apiClient.getVehicleFinancial(currentVehicle.id);
+        setRecords(Array.isArray(fresh?.expenses) ? fresh.expenses : []);
+      } else {
+        const original = editingId === null ? {} : records.find(record => record.id === editingId);
+        if (!original) throw new Error('Este lançamento foi removido em outra aba. Cancele a edição e atualize a lista.');
+        setRecords(await storeSync.saveRecord(storeKey, 'expenses', { ...original, ...expense }));
+      }
       setError(''); setFeedback(editingId === null ? 'Gasto registrado.' : 'Gasto atualizado.');
       setShowForm(false); setEditingId(null); setForm(blankExpense());
-    } catch (failure) { setError(failure.message || 'Não foi possível salvar o gasto. Verifique o armazenamento do navegador.'); }
+    } catch (failure) { setError(failure.message || 'Não foi possível salvar o gasto. Verifique os dados informados.'); }
   };
 
-  const removeExpense = expense => {
+  const removeExpense = async expense => {
+    if (isRemote) {
+      setError('A remoção de lançamentos financeiros ainda não está disponível no servidor.');
+      return;
+    }
     if (!window.confirm(`Remover o lançamento “${expense.description}”?`)) return;
     try {
-      setRecords(storeSync.deleteRecord(storeKey, 'expenses', expense.id));
+      setRecords(await storeSync.deleteRecord(storeKey, 'expenses', expense.id));
       if (expense.id === editingId) { setShowForm(false); setEditingId(null); }
       setError(''); setFeedback('Gasto removido.');
     } catch (failure) { setError(failure.message || 'Não foi possível remover o lançamento.'); }
@@ -69,7 +93,7 @@ function FinancialWorkspace({ storeKey, vehicles }) {
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
       <div>
         <h1 className="text-2xl font-bold text-white flex items-center gap-2"><DollarSign className="w-6 h-6 text-emerald-400" />Financeiro por veículo</h1>
-        <p className="mt-2 text-sm text-slate-400">Registre a aquisição e os gastos da loja. Os lançamentos ficam salvos neste navegador, separados por loja.</p>
+        <p className="mt-2 text-sm text-slate-400">{isRemote ? 'Registre a aquisição e os gastos da loja sincronizados no servidor.' : 'Registre a aquisição e os gastos da loja. Os lançamentos ficam salvos neste navegador, separados por loja.'}</p>
       </div>
       <button type="button" disabled={!currentVehicle} onClick={() => { setEditingId(null); setForm(blankExpense()); setShowForm(true); setError(''); setFeedback(''); }} className="shrink-0 self-start min-h-11 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold flex items-center gap-2 disabled:opacity-50"><Plus className="w-4 h-4" />Lançar gasto</button>
     </div>
@@ -110,7 +134,7 @@ function FinancialWorkspace({ storeKey, vehicles }) {
         {!summary.expenses.length && <p className="p-5 text-sm text-slate-400">Nenhum gasto registrado para este veículo.</p>}
         <ul className="divide-y divide-slate-800">{summary.expenses.map(expense => <li key={expense.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="min-w-0"><p className="font-medium text-white break-words">{expense.description}</p><p className="text-sm text-slate-400 mt-1">{expenseCategories[expense.category] || expense.category} · {displayDate(expense.expense_date || expense.date)}</p></div>
-          <div className="flex items-center gap-3 shrink-0"><span className="text-rose-300 font-semibold">{money(expense.amount)}</span><button type="button" aria-label={`Editar ${expense.description}`} onClick={() => { setEditingId(expense.id); setForm({ category: expense.category, description: expense.description, amount: expense.amount, expense_date: expense.expense_date || '' }); setShowForm(true); setError(''); setFeedback(''); }} className="p-2.5 rounded-lg border border-slate-600 text-slate-200 hover:bg-slate-800"><Pencil className="w-4 h-4" /></button><button type="button" aria-label={`Remover ${expense.description}`} onClick={() => removeExpense(expense)} className="p-2.5 rounded-lg border border-rose-500/30 text-rose-300 hover:bg-rose-500/10"><Trash2 className="w-4 h-4" /></button></div>
+          <div className="flex items-center gap-3 shrink-0"><span className="text-rose-300 font-semibold">{money(expense.amount)}</span>{!isRemote && <><button type="button" aria-label={`Editar ${expense.description}`} onClick={() => { setEditingId(expense.id); setForm({ category: expense.category, description: expense.description, amount: expense.amount, expense_date: expense.expense_date || '' }); setShowForm(true); setError(''); setFeedback(''); }} className="p-2.5 rounded-lg border border-slate-600 text-slate-200 hover:bg-slate-800"><Pencil className="w-4 h-4" /></button><button type="button" aria-label={`Remover ${expense.description}`} onClick={() => removeExpense(expense)} className="p-2.5 rounded-lg border border-rose-500/30 text-rose-300 hover:bg-rose-500/10"><Trash2 className="w-4 h-4" /></button></>}</div>
         </li>)}</ul>
       </section>
     </>}

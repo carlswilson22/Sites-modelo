@@ -23,7 +23,7 @@ export function summarizeVehicleFinancial(vehicle, records = []) {
   const totalCents = expenses.reduce((sum, item) => sum + cents(item.amount), 0);
   const rawPrice = vehicle?.price ?? vehicle?.preco;
   const advertisedPrice = validAmount(rawPrice) ? cents(rawPrice) / 100 : 0;
-  const confirmedPrice = [vehicle?.actual_sale_price, vehicle?.sold_price, vehicle?.actualSalePrice].find(validAmount);
+  const confirmedPrice = [vehicle?.sale_price, vehicle?.actual_sale_price, vehicle?.sold_price, vehicle?.actualSalePrice].find(validAmount);
   const hasConfirmedSale = vehicle?.status === 'vendido' && validAmount(confirmedPrice);
   const salePrice = hasConfirmedSale ? cents(confirmedPrice) / 100 : Math.max(0, advertisedPrice);
   const hasPurchase = purchaseCents > 0;

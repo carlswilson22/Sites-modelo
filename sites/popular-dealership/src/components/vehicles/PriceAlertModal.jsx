@@ -3,20 +3,23 @@ import { useDialog } from '../../../../../packages/merchant-core/src/components/
 import { storeSync } from '../../../../../packages/merchant-core/src/services/storeSync';
 import { isRemote } from '../../../../../packages/merchant-core/src/services/remote';
 import { validatePriceAlert } from '../../utils/priceAlert';
+import { useStoreAccess } from '../../../../../packages/merchant-core/src/context/StoreAccessContext';
 import { useId, useRef } from 'react';
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { X, Bell, Send, CheckCircle2 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { formatCurrency } from '../../utils/formatters';
 import { buildPriceAlertWhatsappLink } from '../../utils/whatsapp';
 
 export function PriceAlertModal({ vehicle, onClose }) {
+  const { storeKey = 'apexluxury' } = useStoreAccess();
   const dialogRef = useDialog(onClose);
   const id = useId();
   const submitting = useRef(false);
   const [nome, setNome] = useState('');
   const [telefone, setTelefone] = useState('');
-  const [targetPrice, setTargetPrice] = useState(Math.round(vehicle.preco * 0.95));
+  const basePrice = Number(vehicle?.preco);
+  const [targetPrice, setTargetPrice] = useState(Number.isFinite(basePrice) && basePrice > 0 ? Math.round(basePrice * 0.95) : 0);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
   const [whatsappUrl, setWhatsappUrl] = useState('');
@@ -40,10 +43,10 @@ export function PriceAlertModal({ vehicle, onClose }) {
     submitting.current = true;
     setBusy(true);
     try {
-      const saving = storeSync.addLead('apexluxury', { name: contact.name, phone: contact.phone, source: 'alerta_preco', vehicle_id: vehicle.id, vehicle_title: vehicle.nome, message: `Interesse em condição de preço: ${formatCurrency(contact.targetPrice)} para ${vehicle.nome}.`, targetPrice: contact.targetPrice, consent: true });
+      const saving = storeSync.addLead(storeKey, { name: contact.name, phone: contact.phone, source: 'alerta_preco', vehicle_id: vehicle.id, vehicle_title: vehicle.nome, message: `Interesse em condição de preço: ${formatCurrency(contact.targetPrice)} para ${vehicle.nome}.`, targetPrice: contact.targetPrice, consent: true });
       try {
         window.open(url, '_blank', 'noopener,noreferrer');
-        siteAnalytics.track('apexluxury', { type: 'whatsapp_click', page: 'alerta-preco', vehicleId: vehicle?.id });
+        siteAnalytics.track(storeKey, { type: 'whatsapp_click', page: 'alerta-preco', vehicleId: vehicle?.id });
       } catch { /* A conversa também pode ser aberta pelo link exibido abaixo. */ }
       await saving;
       setSent(true);

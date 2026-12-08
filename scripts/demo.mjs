@@ -1,13 +1,16 @@
 /**
- * scripts/demo.mjs — sobe uma loja de demonstração completa no seu computador: API, site público e painel,
+ * scripts/demo.mjs — sobe uma loja de demonstração completa no seu computador:
+ * API Node/SQLite + protótipo React escolhido em modo real (VITE_MERCHANT_DEMO=false),
  * com dados fictícios, fotos de exemplo geradas aqui mesmo, contatos e uma conta de cliente.
  *
- * Uso:  npm run demo                      (pacote Premium, cor vermelha)
+ * Uso:  npm run demo                      (pacote Premium / luxury-dealership, cor vermelha)
  *       npm run demo -- --tier 2          (1 = Basic, 2 = Expert, 3 = Premium)
- *       npm run demo -- --color "#0f6cbd" --name "Minha Loja" --open
+ *       npm run demo -- --model popular-dealership --tier 3
+ *       npm run demo -- --color "#0f6cbd" --name "Minha Loja" --open [--rebuild]
  *
  * Os dados vivem só na memória: ao parar (Ctrl+C) tudo some, e na próxima vez começa do zero.
  */
+import http from 'node:http';
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import net from 'node:net';
@@ -20,9 +23,12 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
 const arg = (name, fallback) => { const i = argv.indexOf(`--${name}`); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : fallback; };
 const TIER = Number(arg('tier', '3'));
+const DEFAULT_MODELS = { 1: 'auto-dealership', 2: 'popular-dealership', 3: 'luxury-dealership' };
+const MODEL = arg('model', DEFAULT_MODELS[TIER] || 'luxury-dealership');
 const COLOR = arg('color', '#c8102e');
 const STORE = arg('name', 'Auto Silva Veículos');
 if (![1, 2, 3].includes(TIER)) { console.error('--tier deve ser 1, 2 ou 3.'); process.exit(1); }
+if (!Object.values(DEFAULT_MODELS).includes(MODEL)) { console.error(`--model deve ser ${Object.values(DEFAULT_MODELS).join(', ')}.`); process.exit(1); }
 if (!/^#[0-9a-f]{6}$/i.test(COLOR)) { console.error('--color deve ser #RRGGBB.'); process.exit(1); }
 
 const freePort = preferred => new Promise(resolve => {
@@ -32,19 +38,31 @@ const freePort = preferred => new Promise(resolve => {
 });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const children = [];
+const tempDirs = [];
+const servers = [];
 const run = (args, env) => { const c = spawn(process.execPath, ['--no-warnings', ...args], { cwd: ROOT, env: { ...process.env, ...env }, stdio: ['ignore', 'ignore', 'inherit'] }); children.push(c); return c; };
-function stopAll() { for (const c of children) { try { c.kill(); } catch { /* já parou */ } } }
+function stopAll() {
+  for (const s of servers) { try { s.close(); } catch { /* já parou */ } }
+  for (const c of children) { try { c.kill(); } catch { /* já parou */ } }
+  for (const dir of tempDirs) { try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* ignora */ } }
+}
 process.on('SIGINT', () => { console.log('\nParando a demonstração…'); stopAll(); process.exit(0); });
 process.on('SIGTERM', () => { stopAll(); process.exit(0); });
 process.on('exit', stopAll);
 
-// ---------- compilar o que faltar ----------
-for (const app of ['loja', 'painel']) {
-  if (!fs.existsSync(path.join(ROOT, 'sites', app, 'dist', 'server', 'entry.mjs')) || argv.includes('--rebuild')) {
-    console.log(`Compilando ${app}… (só na primeira vez)`);
-    const result = spawnSync('npm', ['run', `build:${app}`], { cwd: ROOT, stdio: 'inherit', shell: true });
-    if (result.status !== 0) { console.error(`Não foi possível compilar ${app}.`); process.exit(1); }
-  }
+// ---------- compilar o protótipo em modo real ----------
+const distDir = path.join(os.tmpdir(), `sites-modelo-demo-${MODEL}-tier${TIER}`);
+if (!fs.existsSync(path.join(distDir, 'index.html')) || argv.includes('--rebuild')) {
+  console.log(`Compilando ${MODEL} (pacote ${TIER}) em modo real…`);
+  fs.rmSync(distDir, { recursive: true, force: true });
+  const viteBin = path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js');
+  const buildArgs = [viteBin, 'build', '--base', '/', '--outDir', distDir];
+  const result = spawnSync(process.execPath, buildArgs, {
+    cwd: path.join(ROOT, 'sites', MODEL),
+    stdio: 'inherit',
+    env: { ...process.env, VITE_MERCHANT_DEMO: 'false', VITE_STORE_TIER: String(TIER), VITE_API_URL: '' }
+  });
+  if (result.status !== 0) { console.error(`Não foi possível compilar ${MODEL}.`); process.exit(1); }
 }
 
 // ---------- imagens de exemplo (PNG gerado sem dependências) ----------
@@ -81,12 +99,16 @@ function carImage(body, sky, angle = 0) {
 }
 
 // ---------- subir a API ----------
-const ports = { api: await freePort(3500), site: await freePort(4500), painel: await freePort(4600) };
-const URL_API = `http://127.0.0.1:${ports.api}`, URL_SITE = `http://127.0.0.1:${ports.site}`, URL_PAINEL = `http://127.0.0.1:${ports.painel}`;
+const ports = { api: await freePort(3500), site: await freePort(4500) };
+const URL_API = `http://127.0.0.1:${ports.api}`, URL_SITE = `http://127.0.0.1:${ports.site}`, URL_PAINEL = `${URL_SITE}/#painel-lojista`;
+const mediaDir = fs.mkdtempSync(path.join(os.tmpdir(), 'demo-media-'));
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'demo-data-'));
+tempDirs.push(mediaDir, dataDir);
+
 console.log('Subindo a API da loja…');
 run(['server/src/index.js'], {
   PORT: String(ports.api), MERCHANT_TIER: String(TIER), DATABASE_PATH: ':memory:', SEED_DEMO: 'true', NODE_ENV: 'development',
-  MEDIA_DIR: fs.mkdtempSync(path.join(os.tmpdir(), 'demo-media-')), DATA_DIR: fs.mkdtempSync(path.join(os.tmpdir(), 'demo-data-')),
+  MEDIA_DIR: mediaDir, DATA_DIR: dataDir,
   STORE_NAME: STORE, STORE_CNPJ: '12.345.678/0001-90', STORE_CITY: 'Brasília', STORE_UF: 'DF', SITE_URL: URL_SITE, CORS_ORIGINS: URL_SITE, ADMIN_API_KEY: 'demo-admin-key-1234567890'
 });
 for (let i = 0; i < 80; i += 1) { try { if ((await fetch(`${URL_API}/api/health`)).ok) break; } catch { /* subindo */ } await sleep(250); }
@@ -144,18 +166,44 @@ for (const [name, phone, message, vehicle] of [['Maria Souza', '(61) 98888-7777'
 }
 await call('POST', '/api/customers/register', { name: 'Cliente Demo', email: 'cliente@exemplo.com', password: 'Senha1234', consent: true });
 
-console.log('Subindo o site e o painel…');
-run(['sites/loja/dist/server/entry.mjs'], { PORT: String(ports.site), HOST: '127.0.0.1', API_URL: URL_API, SITE_URL: URL_SITE, LOJA_CACHE_MS: '0', NODE_ENV: 'production' });
-run(['sites/painel/dist/server/entry.mjs'], { PORT: String(ports.painel), HOST: '127.0.0.1', API_URL: URL_API, PANEL_URL: URL_PAINEL, SITE_URL: URL_SITE, NODE_ENV: 'production' });
-for (const url of [`${URL_SITE}/robots.txt`, `${URL_PAINEL}/entrar`]) for (let i = 0; i < 80; i += 1) { try { if ((await fetch(url)).status < 500) break; } catch { /* subindo */ } await sleep(250); }
+// ---------- servidor HTTP estático + proxy /api e /media ----------
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.mjs': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.woff2': 'font/woff2'
+};
+
+console.log('Subindo a vitrine e o painel em modo real…');
+const server = http.createServer((req, res) => {
+  const reqPath = String(req.url || '/').split('?')[0];
+  if (reqPath.startsWith('/api/') || reqPath.startsWith('/media/')) {
+    const proxy = http.request({ hostname: '127.0.0.1', port: ports.api, path: req.url, method: req.method, headers: req.headers }, upstream => {
+      res.writeHead(upstream.statusCode || 502, upstream.headers);
+      upstream.pipe(res);
+    });
+    proxy.on('error', () => { res.writeHead(502); res.end('API indisponível'); });
+    req.pipe(proxy);
+    return;
+  }
+  const clean = reqPath === '/' ? 'index.html' : reqPath.replace(/^\/+/, '');
+  const candidate = path.resolve(distDir, clean);
+  const insideDist = candidate === distDir || candidate.startsWith(`${distDir}${path.sep}`);
+  const file = insideDist && fs.existsSync(candidate) && fs.statSync(candidate).isFile() ? candidate : path.join(distDir, 'index.html');
+  const ext = path.extname(file).toLowerCase();
+  res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
+  fs.createReadStream(file).pipe(res);
+});
+servers.push(server);
+await new Promise(resolve => server.listen(ports.site, '127.0.0.1', resolve));
 
 const pacote = ['', 'Basic', 'Expert', 'Premium'][TIER];
 console.log(`
 ==============================================================
-  ${STORE} — demonstração (pacote ${pacote})
+  ${STORE} — demonstração real (${MODEL} · pacote ${pacote})
 ==============================================================
   Site público   ${URL_SITE}
   Painel         ${URL_PAINEL}
+  API            ${URL_API}
 
   Entrar no painel (senha de todos: Admin@123456)
     proprietário  proprietario@lojaexemplo.com.br   (vê tudo)

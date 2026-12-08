@@ -62,9 +62,23 @@ function validate(body, { allowProvider }) {
   }
   if (body?.theme !== undefined) {
     const theme = body.theme;
-    if (theme.primary && !/^#[0-9a-fA-F]{6}$/.test(theme.primary)) errors.push('theme.primary deve ser uma cor #RRGGBB.');
-    if (theme.logoUrl && !/^(https:\/\/|\/media\/)/.test(theme.logoUrl)) errors.push('theme.logoUrl deve ser https ou /media/.');
-    out.theme = { primary: theme.primary, secondary: theme.secondary, logoUrl: theme.logoUrl, name: theme.name };
+    if (!theme || typeof theme !== 'object' || Array.isArray(theme)) {
+      errors.push('theme inválido.');
+    } else {
+      if (theme.primary !== undefined && theme.primary !== '' && (typeof theme.primary !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(theme.primary))) {
+        errors.push('theme.primary deve ser uma cor #RRGGBB.');
+      }
+      if (theme.secondary !== undefined && theme.secondary !== '' && (typeof theme.secondary !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(theme.secondary))) {
+        errors.push('theme.secondary deve ser uma cor #RRGGBB.');
+      }
+      if (theme.logoUrl !== undefined && theme.logoUrl !== '' && (typeof theme.logoUrl !== 'string' || !/^(https:\/\/|\/(?!\/)media\/)/.test(theme.logoUrl) || theme.logoUrl.length > 500)) {
+        errors.push('theme.logoUrl deve ser https ou /media/.');
+      }
+      if (theme.name !== undefined && !text(theme.name, 120)) {
+        errors.push('theme.name inválido (até 120 caracteres).');
+      }
+      out.theme = { primary: theme.primary, secondary: theme.secondary, logoUrl: theme.logoUrl, name: theme.name };
+    }
   }
   if (body?.simulator !== undefined) {
     const rates = body.simulator?.rates;
@@ -86,8 +100,9 @@ function validate(body, { allowProvider }) {
         else out.addons = [...new Set(body.addons)];
       }
       if (body.quotas !== undefined) {
-        if (Object.values(body.quotas || {}).some(value => !Number.isInteger(value) || value < 0)) errors.push('quotas devem ser inteiros maiores ou iguais a zero.');
-        else out.quotas = body.quotas;
+        if (!body.quotas || typeof body.quotas !== 'object' || Array.isArray(body.quotas) || Object.values(body.quotas).some(value => !Number.isInteger(value) || value < 0)) {
+          errors.push('quotas devem ser inteiros maiores ou iguais a zero.');
+        } else out.quotas = body.quotas;
       }
     }
   }

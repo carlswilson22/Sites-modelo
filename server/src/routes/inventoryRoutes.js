@@ -165,7 +165,7 @@ export async function handleInventoryRoutes(req, res, pathname, body) {
     if (error) return sendJson(res, 400, { error });
     if (values.title || values.version || values.year) {
       const next = { ...existing, ...values };
-      values.slug = `${slugify(`${next.title} ${next.version} ${String(next.year).slice(0, 4)}`)}-${id}`;
+      values.slug = `${slugify([next.title, next.version, String(next.year || '').slice(0, 4)].filter(Boolean).join(' '))}-${id}`;
     }
     // Venda: guarda o preço efetivamente vendido e a data (usados no financeiro, comissões e consignação)
     const previous = db.prepare('SELECT status, price, created_at, days_in_stock FROM vehicles WHERE id = ?').get(id);
@@ -215,7 +215,7 @@ export async function handleInventoryRoutes(req, res, pathname, body) {
     if (!Array.isArray(photos)) return sendJson(res, 400, { error: 'Formato inválido. Esperado array de fotos.' });
     const uploaded = db.prepare("SELECT COUNT(*) AS n FROM vehicle_photos WHERE vehicle_id = ? AND kind = 'photo' AND storage_key IS NOT NULL").get(vehicleId).n;
     if (photos.length + uploaded > 20) return sendJson(res, 400, { error: 'Limite excedido: Máximo de 20 fotos permitidas por veículo.' });
-    if (photos.some(photo => typeof photo?.url !== 'string' || !/^(https:\/\/|\/)/.test(photo.url) || photo.url.length > 500)) {
+    if (photos.some(photo => typeof photo?.url !== 'string' || !/^(https:\/\/|\/(?!\/))/.test(photo.url) || photo.url.length > 500)) {
       return sendJson(res, 400, { error: 'Cada foto precisa de uma url https ou caminho local válido.' });
     }
     db.prepare("DELETE FROM vehicle_photos WHERE vehicle_id = ? AND kind = 'photo' AND storage_key IS NULL").run(vehicleId);

@@ -20,7 +20,7 @@ import { modelsList } from './sites/portal/src/data/modelsData.js';
 import AutoApp from './sites/auto-dealership/src/App.jsx';
 import LuxuryApp from './sites/luxury-dealership/src/App.jsx';
 import PopularApp from './sites/popular-dealership/src/App.jsx';
-import { VehicleComparatorModal } from './sites/popular-dealership/src/components/vehicles/VehicleComparatorModal.jsx';
+import { VehicleComparatorModal } from './packages/merchant-core/src/components/vehicles/VehicleComparatorModal.jsx';
 import { VehicleTechnicalSheet } from './packages/merchant-core/src/components/common/VehicleAdInformation.jsx';
 import { AboutContactPage as AutoAbout } from './sites/auto-dealership/src/pages/AboutContactPage.jsx';
 import { AboutContactPage as LuxuryAbout } from './sites/luxury-dealership/src/pages/AboutContactPage.jsx';
@@ -31,6 +31,7 @@ import { FeaturedPage as PopularFeatured } from './sites/popular-dealership/src/
 import { FinancingPage as LuxuryFinancing } from './sites/luxury-dealership/src/pages/FinancingPage.jsx';
 import { FinancingPage as PopularFinancing } from './sites/popular-dealership/src/pages/FinancingPage.jsx';
 import { TradeInPage as LuxuryTrade } from './sites/luxury-dealership/src/pages/TradeInPage.jsx';
+import { TradeInPage as PopularTrade } from './sites/popular-dealership/src/pages/TradeInPage.jsx';
 import { PriceAlertModal } from './sites/popular-dealership/src/components/vehicles/PriceAlertModal.jsx';
 import { VehicleDetailModal as AutoModal } from './sites/auto-dealership/src/components/vehicles/VehicleDetailModal.jsx';
 import { VehicleDetailModal as LuxuryModal } from './sites/luxury-dealership/src/components/vehicles/VehicleDetailModal.jsx';
@@ -48,6 +49,7 @@ for (const [name, Component, props] of [
   ['portal', PortalApp], ['modelo-1', AutoApp], ['modelo-2', LuxuryApp], ['modelo-3', PopularApp],
   ...[autoVehicles, luxuryVehicles, popularVehicles].map((vehicles, index) => ['ficha-compacta-' + (index + 1), VehicleTechnicalSheet, { vehicle: vehicles[0] }]),
   ['selecao-comparacao', VehicleComparatorModal, { vehicles: popularVehicles, comparedVehicles: [], onClose: () => {}, onConfirm: () => {}, onSelectVehicle: () => {} }],
+  ['selecao-comparacao-premium', VehicleComparatorModal, { vehicles: luxuryVehicles, comparedVehicles: [], theme: 'amber', onClose: () => {}, onConfirm: () => {}, onSelectVehicle: () => {} }],
   ['servicos-modelo-2', StoreServicesPage, { premium: true, onNavigate: () => {} }],
   ['servicos-modelo-3', StoreServicesPage, { onNavigate: () => {} }],
   ['concierge-vip', StoreConciergePage, { dealership: luxuryInfo, storeKey: 'drivenow', vehicles: luxuryVehicles, onSelectVehicle: () => {}, onNavigate: () => {}, title: 'Concierge VIP', showWhatsApp: false }],
@@ -58,6 +60,7 @@ for (const [name, Component, props] of [
   ['financiamento-publico-2', LuxuryFinancing, { vehicles: luxuryVehicles }],
   ['financiamento-publico-3', PopularFinancing, { vehicles: popularVehicles }],
   ['troca-publica-2', LuxuryTrade, { vehicles: luxuryVehicles }],
+  ['troca-publica-3', PopularTrade, { vehicles: popularVehicles }],
   ['condicao-preco-3', PriceAlertModal, { vehicle: popularVehicles[0], onClose: () => {} }],
   ...[[AutoCard, autoVehicles[0]], [LuxuryCard, luxuryVehicles[0]], [PopularCard, popularVehicles[0]]].map(([Component, vehicle], index) => ['card-modelo-' + (index + 1), Component, { vehicle, onSelect: () => {} }]),
   ...[[autoInfo, 'autoelite', autoVehicles], [luxuryInfo, 'drivenow', luxuryVehicles], [popularInfo, 'apexluxury', popularVehicles]].flatMap(([dealership, storeKey, vehicles], index) => [

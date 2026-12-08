@@ -11,7 +11,7 @@ import { TradeInPage } from './pages/TradeInPage';
 import { AboutContactPage } from './pages/AboutContactPage';
 import { FavoritesPage } from './pages/FavoritesPage';
 import { useFavorites } from '../../../packages/merchant-core/src/hooks/useFavorites';
-import { useComparator } from '../../popular-dealership/src/hooks/useComparator';
+import { useComparator } from '../../../packages/merchant-core/src/hooks/useComparator';
 import { VehicleDetailModal } from './components/vehicles/VehicleDetailModal';
 import { vehiclesData } from './data/vehicles';
 import { dealershipInfo } from './data/dealershipInfo';
@@ -26,7 +26,7 @@ import { StoreServicesPage, ServiceBackButton } from '../../../packages/merchant
 import { StoreAccessProvider, useStoreAccess } from '../../../packages/merchant-core/src/context/StoreAccessContext';
 import { useStorePage } from '../../../packages/merchant-core/src/hooks/useStorePage';
 
-const VehicleComparatorModal = React.lazy(() => import('../../popular-dealership/src/components/vehicles/VehicleComparatorModal').then(module => ({ default: module.VehicleComparatorModal })));
+const VehicleComparatorModal = React.lazy(() => import('../../../packages/merchant-core/src/components/vehicles/VehicleComparatorModal').then(module => ({ default: module.VehicleComparatorModal })));
 const StoreConciergePage = React.lazy(() => import('../../../packages/merchant-core/src/pages/StoreConciergePage').then(module => ({ default: module.StoreConciergePage })));
 
 
@@ -36,7 +36,7 @@ export default function App() {
 
 function StoreApp() {
   const { user, authorizeNavigation } = useStoreAccess();
-  const [requestedPage, setCurrentPage] = useStorePage();
+  const [requestedPage, setCurrentPage, { resetToken }] = useStorePage();
   // Página de recurso fora do pacote contratado volta para o início.
   const currentPage = allowsPage(requestedPage) ? requestedPage : 'home';
   const [selectedVehicleForModal, setSelectedVehicleForModal] = useState(null);
@@ -76,7 +76,7 @@ function StoreApp() {
 
   useSiteAnalytics('drivenow', currentPage, selectedVehicleForModal);
 
-  if (currentPage === 'login') return <LoginView staffOnly={false} storeKey="drivenow" storeName={dealershipInfo.nome} modelName={dealershipInfo.modelo} onCancel={() => navigateTo('home')} onLoginSuccess={user => navigateTo(user.role === 'cliente' ? 'home' : 'painel-lojista')} />;
+  if (currentPage === 'login' || currentPage === 'redefinir-senha') return <LoginView staffOnly={false} initialMode={currentPage === 'redefinir-senha' ? 'reset' : 'login'} resetToken={resetToken} storeKey="drivenow" storeName={dealershipInfo.nome} modelName={dealershipInfo.modelo} onCancel={() => navigateTo('home')} onLoginSuccess={user => navigateTo(user.role === 'cliente' ? 'home' : 'painel-lojista')} />;
 
   // Renderização Dedicada da Área Restrita do Lojista (Tier 3 Premium)
   if (currentPage === 'painel-lojista') {
@@ -161,7 +161,7 @@ function StoreApp() {
       {/* Rodapé com Links entre Páginas */}
       <Footer compact={currentPage === 'sobre-contato'} />
 
-      <PublicModalTransition open={comparisonOpen}>{comparisonOpen && <React.Suspense fallback={<p role="status" className="fixed bottom-4 left-1/2 z-50 rounded-xl bg-slate-900 p-4 text-amber-200">Abrindo comparação…</p>}><VehicleComparatorModal key={user ? `${user.role}:${user.id}` : 'guest'} vehicles={publishedVehicles} comparedVehicles={comparedVehicles} onConfirm={replaceCompared} onClose={() => setComparisonOpen(false)} onSelectVehicle={vehicle => { setComparisonOpen(false); openVehicle(vehicle); }} /></React.Suspense>}</PublicModalTransition>
+      <PublicModalTransition open={comparisonOpen}>{comparisonOpen && <React.Suspense fallback={<p role="status" className="fixed bottom-4 left-1/2 z-50 rounded-xl bg-slate-900 p-4 text-amber-200">Abrindo comparação…</p>}><VehicleComparatorModal theme="amber" key={user ? `${user.role}:${user.id}` : 'guest'} vehicles={publishedVehicles} comparedVehicles={comparedVehicles} onConfirm={replaceCompared} onClose={() => setComparisonOpen(false)} onSelectVehicle={vehicle => { setComparisonOpen(false); openVehicle(vehicle); }} /></React.Suspense>}</PublicModalTransition>
 
       {/* Modal Global de Detalhes */}
       <PublicModalTransition open={Boolean(selectedVehicleForModal)}>{selectedVehicleForModal && (

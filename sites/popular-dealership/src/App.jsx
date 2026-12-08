@@ -16,7 +16,7 @@ import { VehicleDetailModal } from './components/vehicles/VehicleDetailModal';
 import { PriceAlertModal } from './components/vehicles/PriceAlertModal';
 import { vehiclesData } from './data/vehicles';
 import { useFavorites } from './hooks/useFavorites';
-import { useComparator } from './hooks/useComparator';
+import { useComparator } from '../../../packages/merchant-core/src/hooks/useComparator';
 import { storeSync } from '../../../packages/merchant-core/src/services/storeSync';
 import { MerchantEntry } from '../../../packages/merchant-core/src/components/layout/MerchantEntry';
 import { LoginView } from '../../../packages/merchant-core/src/pages/LoginView';
@@ -29,7 +29,8 @@ import { StoreAccessProvider, useStoreAccess } from '../../../packages/merchant-
 import { useStorePage } from '../../../packages/merchant-core/src/hooks/useStorePage';
 
 const StoreConciergePage = React.lazy(() => import('../../../packages/merchant-core/src/pages/StoreConciergePage').then(module => ({ default: module.StoreConciergePage })));
-const VehicleComparatorModal = React.lazy(() => import('./components/vehicles/VehicleComparatorModal').then(module => ({ default: module.VehicleComparatorModal })));
+const VehicleComparatorModal = React.lazy(() => import('../../../packages/merchant-core/src/components/vehicles/VehicleComparatorModal').then(module => ({ default: module.VehicleComparatorModal })));
+const TradeInPage = React.lazy(() => import('./pages/TradeInPage').then(module => ({ default: module.TradeInPage })));
 
 
 export default function App() {
@@ -41,9 +42,9 @@ function StoreApp() {
   const [vehicles, setVehicles] = useState(() => storeSync.getVehicles('apexluxury', vehiclesData));
   React.useEffect(() => storeSync.subscribe('apexluxury', detail => { if (detail.type === 'VEHICLES_UPDATED') setVehicles(storeSync.getVehicles('apexluxury', vehiclesData)); }), []);
   const publishedVehicles = React.useMemo(() => selectPublicVehicles(vehicles), [vehicles]);
-  const [requestedPage, setCurrentPage] = useStorePage();
+  const [requestedPage, setCurrentPage, { resetToken }] = useStorePage();
   // Página de recurso fora do pacote contratado volta para o início.
-  const isPageAllowed = page => page !== 'troca' && allowsPage(page);
+  const isPageAllowed = page => allowsPage(page);
   const currentPage = isPageAllowed(requestedPage) ? requestedPage : 'home';
   const [selectedVehicleForModal, setSelectedVehicleForModal] = useState(null);
   const [initialProposal, setInitialProposal] = useState(false);
@@ -90,7 +91,7 @@ function StoreApp() {
 
   useSiteAnalytics('apexluxury', currentPage, selectedVehicleForModal);
 
-  if (currentPage === 'login') return <LoginView staffOnly={false} storeKey="apexluxury" storeName={dealershipInfo.nome} modelName={dealershipInfo.modelo} onCancel={() => navigateTo('home')} onLoginSuccess={user => navigateTo(user.role === 'cliente' ? 'home' : 'painel-lojista')} />;
+  if (currentPage === 'login' || currentPage === 'redefinir-senha') return <LoginView staffOnly={false} initialMode={currentPage === 'redefinir-senha' ? 'reset' : 'login'} resetToken={resetToken} storeKey="apexluxury" storeName={dealershipInfo.nome} modelName={dealershipInfo.modelo} onCancel={() => navigateTo('home')} onLoginSuccess={user => navigateTo(user.role === 'cliente' ? 'home' : 'painel-lojista')} />;
 
   // Renderização Dedicada da Área Restrita do Lojista (Tier 2 Expert)
   if (currentPage === 'painel-lojista') {
@@ -155,7 +156,7 @@ function StoreApp() {
           />
         )}
 
-        {['simulador', 'consultor-ia'].includes(currentPage) && <ServiceBackButton onNavigate={navigateTo} />}
+        {['simulador', 'troca', 'consultor-ia'].includes(currentPage) && <ServiceBackButton onNavigate={navigateTo} />}
 
         {currentPage === 'consultor-ia' && (
           <AIConsultantPage
@@ -173,6 +174,8 @@ function StoreApp() {
             preselectedVehicle={financingPreselectedVehicle}
           />
         )}
+
+        {currentPage === 'troca' && <React.Suspense fallback={<p role="status" className="p-6 text-slate-300">Carregando avaliação de troca…</p>}><TradeInPage vehicles={publishedVehicles} /></React.Suspense>}
 
         {currentPage === 'favoritos' && (
           <FavoritesPage

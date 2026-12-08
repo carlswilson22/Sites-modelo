@@ -690,9 +690,6 @@ for (const [model, scenario] of scenarios) {
       assert(document.querySelector('[data-financing-vehicle]'), 'Atalho de financiamento abriu uma tela vazia');
       button('Voltar para serviços').click();
       await wait(() => document.querySelector('h1')?.textContent === 'Serviços da loja');
-      if (model === 'popular-dealership') {
-        assert(!buttons().some(item => item.textContent.includes('Avaliação de troca')), 'Avaliação de troca ainda aparece no modelo Expert');
-      } else {
       buttons().find(item => item.textContent.includes('Avaliação de troca')).click();
       await wait(() => document.querySelector('form input[name="marca"]'));
       const tradeForm = document.querySelector('form input[name="marca"]').closest('form');
@@ -718,7 +715,6 @@ for (const [model, scenario] of scenarios) {
       openedWindows.length = 0;
       button('Voltar para serviços').click();
       await wait(() => document.querySelector('h1')?.textContent === 'Serviços da loja');
-      }
       console.log(`OK: ${model} (atalhos de serviços e disponibilidade da avaliação de troca)`);
       button('Início').click();
       await wait(() => document.querySelector('[data-store-layout]'));

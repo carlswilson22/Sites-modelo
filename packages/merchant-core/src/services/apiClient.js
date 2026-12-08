@@ -1,6 +1,6 @@
 import { isDemoMode, createDemoAccount } from './demoConfig';
 import { loginDemoCustomer, registerDemoCustomer } from './demoCustomerAccounts.js';
-import { API_BASE_URL, apiFetch } from './remote.js';
+import { API_BASE_URL, apiFetch, isRemote } from './remote.js';
 import { demoSalesFunnel } from '../utils/dashboardMetrics.js';
 /**
  * packages/merchant-core/src/services/apiClient.js
@@ -29,6 +29,7 @@ const loadSamples = async () => (await import('./demoTools.js')).demoTools;
 
 export const apiClient = {
   async getSummary(tier = 1) {
+    if (isRemote) return apiFetch('/dashboard/summary');
     const result = await optionalApi(`${API_BASE_URL}/dashboard/summary`, { credentials: 'include' });
     if (result !== null) return result;
 
@@ -94,9 +95,27 @@ export const apiClient = {
     if (isDemoMode) return { message: 'Na demonstração não há envio de e-mail.' };
     return apiFetch('/auth/recover', { method: 'POST', body: { email } });
   },
+  async resetPassword(token, password) {
+    if (isDemoMode) throw new Error('A redefinição de senha não existe na demonstração.');
+    return apiFetch('/auth/reset', { method: 'POST', body: { token, password } });
+  },
+
+  async getClients() {
+    return apiFetch('/clients');
+  },
+  async createClient(payload) {
+    return apiFetch('/clients', { method: 'POST', body: payload });
+  },
+  async getVehicleFinancial(vehicleId) {
+    return apiFetch(`/financial/vehicles/${encodeURIComponent(vehicleId)}`);
+  },
+  async createVehicleExpense(payload) {
+    return apiFetch('/financial/expenses', { method: 'POST', body: payload });
+  },
 
   // E6: Registro de Contato (Leads do site)
   async captureLead(leadData) {
+    if (isRemote) return apiFetch('/leads', { method: 'POST', body: leadData });
     try {
       const res = await fetch(`${API_BASE_URL}/leads`, {
         method: 'POST',
@@ -152,6 +171,7 @@ export const apiClient = {
 
   // A3: Financeiro Completo & DRE
   async getFullFinancial() {
+    if (isRemote) return apiFetch('/tier3/financial/full');
     const result = await optionalApi(`${API_BASE_URL}/tier3/financial/full`, { credentials: 'include' });
     if (result !== null) return result;
 

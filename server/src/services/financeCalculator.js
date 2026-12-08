@@ -11,9 +11,10 @@
  */
 
 export function calculatePriceFinancing({ vehiclePrice, downPayment, months, monthlyInterestRate }) {
-  const price = parseFloat(vehiclePrice) || 0;
-  const down = parseFloat(downPayment) || 0;
-  const n = parseInt(months, 10) || 48;
+  const price = Math.max(0, parseFloat(vehiclePrice) || 0);
+  const down = Math.max(0, parseFloat(downPayment) || 0);
+  const rawMonths = months === undefined || months === null || months === '' ? 48 : Number(months);
+  const n = Number.isInteger(rawMonths) ? rawMonths : 0;
   const requestedRate = Number(monthlyInterestRate ?? 1.49);
   const i = Number.isFinite(requestedRate) && requestedRate >= 0 ? requestedRate / 100 : 0.0149;
 

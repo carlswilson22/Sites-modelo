@@ -102,7 +102,8 @@ try {
     fs.copyFileSync(dbFile, path.join(extractTo, 'merchant.db'));
     if (fs.existsSync(media)) {
       fs.mkdirSync(path.join(extractTo, 'media'), { recursive: true });
-      tar(['-xzf', media, '-C', path.join(extractTo, 'media')]);
+      const extractMedia = tar(['-xzf', media, '-C', path.join(extractTo, 'media')]);
+      if (extractMedia.status !== 0) fail(`Não foi possível extrair as fotos do backup: ${extractMedia.stderr}`);
     }
     report.extractedTo = extractTo;
   }

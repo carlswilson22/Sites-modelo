@@ -62,7 +62,25 @@ export async function handleTier2Routes(req, res, pathname, body) {
       const auth = authenticate(req);
       if (!auth.authenticated) return sendJson(res, auth.status, { error: auth.error });
 
+      if (!db.prepare('SELECT id FROM vehicles WHERE id = ?').get(vehicleId)) {
+        return sendJson(res, 404, { error: 'Veículo não encontrado.' });
+      }
       const { city_consumption, road_consumption, tank_capacity, avg_maintenance, annual_insurance } = body || {};
+      const numOrNull = (val, max) => {
+        if (val === undefined || val === null || val === '') return { ok: true, value: null };
+        const n = Number(val);
+        return Number.isFinite(n) && n >= 0 && n <= max ? { ok: true, value: n } : { ok: false };
+      };
+      const fields = {
+        city_consumption: numOrNull(city_consumption, 100),
+        road_consumption: numOrNull(road_consumption, 100),
+        tank_capacity: numOrNull(tank_capacity, 1000),
+        avg_maintenance: numOrNull(avg_maintenance, 1000000),
+        annual_insurance: numOrNull(annual_insurance, 1000000)
+      };
+      if (Object.values(fields).some(item => !item.ok)) {
+        return sendJson(res, 400, { error: 'Informe valores numéricos válidos para os custos operacionais.' });
+      }
 
       db.prepare(`
         INSERT INTO vehicle_costs (vehicle_id, city_consumption, road_consumption, tank_capacity, avg_maintenance, annual_insurance)
@@ -74,7 +92,7 @@ export async function handleTier2Routes(req, res, pathname, body) {
           avg_maintenance = excluded.avg_maintenance,
           annual_insurance = excluded.annual_insurance,
           updated_at = CURRENT_TIMESTAMP
-      `).run(vehicleId, city_consumption, road_consumption, tank_capacity, avg_maintenance, annual_insurance);
+      `).run(vehicleId, fields.city_consumption.value, fields.road_consumption.value, fields.tank_capacity.value, fields.avg_maintenance.value, fields.annual_insurance.value);
 
       return sendJson(res, 200, { message: 'Custos operacionais salvos com sucesso!' });
     }
@@ -107,17 +125,36 @@ export async function handleTier2Routes(req, res, pathname, body) {
     if (!auth.authenticated) return sendJson(res, auth.status, { error: auth.error });
 
     const { name, cpf, phone, email, address, notes } = body || {};
-    if (!name || !cpf || !phone) {
+    if (typeof name !== 'string' || typeof cpf !== 'string' || typeof phone !== 'string' || !name.trim() || !cpf.trim() || !phone.trim()) {
       return sendJson(res, 400, { error: 'Nome, CPF e telefone são obrigatórios.' });
     }
+    if (name.trim().length > 120 || phone.trim().length > 30) {
+      return sendJson(res, 400, { error: 'Nome ou telefone inválido.' });
+    }
+    const digits = cpf.replace(/\D/g, '');
+    const cpfValid = digits.length === 11 && !/^(\d)\1{10}$/.test(digits) && [9, 10].every(len => {
+      let sum = 0;
+      for (let i = 0; i < len; i += 1) sum += Number(digits[i]) * (len + 1 - i);
+      return ((sum * 10) % 11) % 10 === Number(digits[len]);
+    });
+    if (!cpfValid) {
+      return sendJson(res, 400, { error: 'CPF inválido.' });
+    }
+    if (email !== undefined && email !== null && (typeof email !== 'string' || email.length > 160 || (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())))) {
+      return sendJson(res, 400, { error: 'E-mail inválido.' });
+    }
+    if ((address !== undefined && address !== null && (typeof address !== 'string' || address.length > 300)) ||
+        (notes !== undefined && notes !== null && (typeof notes !== 'string' || notes.length > 2000))) {
+      return sendJson(res, 400, { error: 'Endereço ou observações inválidos.' });
+    }
 
-    const cpfEncrypted = encryptSensitive(cpf);
-    const addressEncrypted = encryptSensitive(address || '');
+    const cpfEncrypted = encryptSensitive(cpf.trim());
+    const addressEncrypted = encryptSensitive(address ? address.trim() : '');
 
     const result = db.prepare(`
       INSERT INTO clients (name, cpf_encrypted, phone, email, address_encrypted, notes)
       VALUES (?, ?, ?, ?, ?, ?)
-    `).run(name, cpfEncrypted, phone, email || '', addressEncrypted, notes || '');
+    `).run(name.trim(), cpfEncrypted, phone.trim(), email ? email.trim().toLowerCase() : '', addressEncrypted, notes ? notes.trim() : '');
 
     return sendJson(res, 201, { id: result.lastInsertRowid, message: 'Cliente cadastrado com segurança.' });
   }
@@ -129,12 +166,19 @@ export async function handleTier2Routes(req, res, pathname, body) {
     if (!auth.authenticated) return sendJson(res, auth.status, { error: auth.error });
 
     const leadId = parseInt(leadTimelineMatch[1], 10);
+    if (!db.prepare('SELECT id FROM leads WHERE id = ?').get(leadId)) {
+      return sendJson(res, 404, { error: 'Contato não encontrado.' });
+    }
     const { action, note } = body || {};
+    if ((action !== undefined && (typeof action !== 'string' || action.length > 60)) ||
+        (note !== undefined && note !== null && (typeof note !== 'string' || note.length > 2000))) {
+      return sendJson(res, 400, { error: 'Ação ou anotação inválida.' });
+    }
 
     db.prepare(`
       INSERT INTO lead_history (lead_id, user_id, action, note)
       VALUES (?, ?, ?, ?)
-    `).run(leadId, auth.user.id, action || 'anotacao', note || '');
+    `).run(leadId, auth.user.id, (action && action.trim()) || 'anotacao', note || '');
 
     return sendJson(res, 201, { message: 'Histórico registrado com sucesso.' });
   }

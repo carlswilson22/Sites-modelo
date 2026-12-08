@@ -134,6 +134,9 @@ export async function handleLeadRoutes(req, res, pathname, body) {
     if (hasAction !== hasDate || (hasAction && (String(next_action || '').length > 200 || Boolean(String(next_action || '').trim()) !== Boolean(next_action_at) || (next_action_at && !Number.isFinite(Date.parse(next_action_at)))))) {
       return sendJson(res, 400, { error: 'Informe uma próxima ação e uma data válida, ou remova ambas.' });
     }
+    if (note !== undefined && note !== null && (typeof note !== 'string' || note.length > 2000)) {
+      return sendJson(res, 400, { error: 'Observação inválida (até 2000 caracteres).' });
+    }
     if (!db.prepare('SELECT id FROM leads WHERE id = ?').get(id)) return sendJson(res, 404, { error: 'Contato não encontrado.' });
 
     db.prepare(`

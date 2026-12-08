@@ -4,7 +4,7 @@
  */
 import crypto from 'node:crypto';
 import { getDb } from '../database/db.js';
-import { verifyPassword, hashPassword } from '../security/crypto.js';
+import { DUMMY_PASSWORD_HASH, verifyPassword, hashPassword } from '../security/crypto.js';
 import { authenticate } from '../middlewares/authMiddleware.js';
 import { checkRateLimit, resetRateLimit } from '../security/rateLimiter.js';
 import { clientIp, hashToken, newToken } from '../security/http.js';
@@ -23,9 +23,10 @@ export async function handleAuthRoutes(req, res, pathname, body) {
   if (pathname === '/api/auth/login' && req.method === 'POST') {
     const ip = clientIp(req, req.trustProxy);
     const { email, password } = body || {};
+    const normalizedEmail = String(email || '').trim().toLowerCase();
 
     // Rate Limiting (Máx 5 tentativas por janela de 15 minutos)
-    const rateCheck = checkRateLimit(`login_${ip}_${email || ''}`, 5, 15 * 60 * 1000);
+    const rateCheck = checkRateLimit(`login_${ip}_${normalizedEmail}`, 5, 15 * 60 * 1000);
     if (!rateCheck.allowed) {
       return sendJson(res, 429, {
         error: `Muitas tentativas de login consecutivas. Por segurança, tente novamente em ${rateCheck.retryAfterSeconds} segundos.`,
@@ -33,22 +34,18 @@ export async function handleAuthRoutes(req, res, pathname, body) {
       });
     }
 
-    if (!email || !password) {
+    if (!normalizedEmail || !password) {
       return sendJson(res, 400, { error: 'E-mail e senha são obrigatórios.' });
     }
 
-    const user = db.prepare('SELECT * FROM users WHERE email = ? AND active = 1').get(email);
-    if (!user) {
-      return sendJson(res, 401, { error: 'Credenciais inválidas.' });
-    }
-
-    const isValid = await verifyPassword(password, user.password_hash);
-    if (!isValid) {
+    const user = db.prepare('SELECT * FROM users WHERE LOWER(email) = ? AND active = 1').get(normalizedEmail);
+    const isValid = await verifyPassword(String(password), user?.password_hash || DUMMY_PASSWORD_HASH);
+    if (!user || !isValid) {
       return sendJson(res, 401, { error: 'Credenciais inválidas.' });
     }
 
     // Login bem-sucedido: reseta o contador de taxa
-    resetRateLimit(`login_${ip}_${email || ''}`);
+    resetRateLimit(`login_${ip}_${normalizedEmail}`);
 
     // Sessão de 24 horas. O token vai ao cliente; o banco guarda só o hash.
     const token = newToken();
