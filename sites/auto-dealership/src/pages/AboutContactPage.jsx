@@ -88,7 +88,7 @@ export function AboutContactPage() {
           <div className="lg:col-span-6 space-y-4">
             <div className="p-2 rounded-3xl bg-slate-900/80 border border-slate-700/80 shadow-2xl overflow-hidden aspect-[4/3] relative">
               <iframe
-                title="Localização do Showroom Enterprise Basic"
+                title={`Localização do showroom ${dealershipInfo.nome}`}
                 src={dealershipInfo.endereco.mapsEmbedUrl}
                 width="100%"
                 height="100%"

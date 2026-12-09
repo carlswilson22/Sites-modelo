@@ -12,6 +12,7 @@ import { enabledModules } from '../modules.js';
 import { JSON_FIELDS, insertVehicle, normalizeVehicleInput } from '../services/vehicleInput.js';
 import { parseStockFile } from '../services/stockImport.js';
 import { vehicleUsage } from '../services/vehicleLimit.js';
+import { notifyPriceDrop } from '../services/priceAlertNotifier.js';
 
 const PUBLIC_COLUMNS = ['id', 'slug', 'title', 'version', 'brand', 'category', 'year', 'km', 'transmission', 'fuel', 'color', 'doors',
   'engine', 'power', 'price', 'original_price', 'highlight', 'status', 'tags', 'features', 'spec_sheet', 'report_data', 'dossier'];
@@ -185,6 +186,10 @@ export async function handleInventoryRoutes(req, res, pathname, body) {
       db.prepare(`UPDATE vehicles SET ${columns.map(column => `${column} = ?`).join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`).run(...columns.map(column => values[column]), id);
     }
     audit(auth.user, 'update_vehicle', 'vehicles', id, { campos: columns }, clientIp(req, req.trustProxy));
+    // Queda de preço: avisa os clientes que pediram esse valor (em segundo plano, sem atrasar a resposta).
+    if (values.price !== undefined && Number(values.price) < Number(previous.price)) {
+      notifyPriceDrop(id, Number(previous.price), Number(values.price)).catch(() => {});
+    }
     return sendJson(res, 200, { message: 'Veículo atualizado com sucesso!' });
   }
 

@@ -19,3 +19,11 @@ export function buildLeadStatusUpdates(lead, status, note = '', now = new Date()
     }],
   };
 }
+
+/** Nome legível da origem do contato (o código fica só no dado). */
+export const leadSourceLabels = {
+  formulario_site: 'Formulário do site', site_formulario: 'Formulário do site', whatsapp_site: 'WhatsApp do site', site_whatsapp: 'WhatsApp do site',
+  simulador_financiamento: 'Simulador de financiamento', avaliacao_troca: 'Avaliação de troca', avaliacao_usado: 'Avaliação de troca',
+  proposta_site: 'Proposta pelo site', concierge_site: 'Atendimento do site', alerta_preco: 'Alerta de preço', painel: 'Cadastro no painel', olx: 'OLX'
+};
+export const leadSourceLabel = source => leadSourceLabels[source] || String(source || 'site').replaceAll('_', ' ');

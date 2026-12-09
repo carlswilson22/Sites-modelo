@@ -18,7 +18,7 @@ export function buildVehicleWhatsappLink(vehicle) {
 export function buildFinancingWhatsappLink({ vehicle, vehicleName, valor, entrada, parcelas, valorParcela }) {
   const nomeCarro = vehicle?.nome || vehicleName || 'Superesportivo';
   const text = 
-    `🏛️ *Solicitação de Financiamento VIP - ${dealershipInfo.nome}*\n\n` +
+    `*Solicitação de Financiamento VIP - ${dealershipInfo.nome}*\n\n` +
     `• *Veículo:* ${nomeCarro}\n` +
     `• *Valor do Veículo:* ${formatCurrency(valor)}\n` +
     `• *Entrada Sugerida:* ${formatCurrency(entrada)}\n` +
@@ -29,7 +29,7 @@ export function buildFinancingWhatsappLink({ vehicle, vehicleName, valor, entrad
 
 export function buildTradeInWhatsappLink(dadosTroca) {
   const text = 
-    `🔄 *Avaliação de Usado / Troca - ${dealershipInfo.nome}*\n\n` +
+    `*Avaliação de Usado / Troca - ${dealershipInfo.nome}*\n\n` +
     `• *Cliente:* ${dadosTroca.nome}\n` +
     `• *Telefone:* ${dadosTroca.telefone}\n` +
     `• *Veículo Atual:* ${dadosTroca.marca} ${dadosTroca.modelo} (${dadosTroca.ano})\n` +

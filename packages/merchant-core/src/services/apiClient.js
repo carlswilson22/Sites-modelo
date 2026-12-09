@@ -188,33 +188,18 @@ export const apiClient = {
   },
 
   // A3: Financeiro Completo & DRE
-  async getFullFinancial() {
+  async getFullFinancial({ storeKey = 'autoelite', vehicles = [], storeName = 'Loja' } = {}) {
     if (isRemote) return apiFetch('/tier3/financial/full');
     const result = await optionalApi(`${API_BASE_URL}/tier3/financial/full`, { credentials: 'include' });
     if (result !== null) return result;
 
-    return {
-      ownStock: { count: 8, total_retail_value: 820000, total_invested: 645000 },
-      consignedStock: { count: 4, total_retail_value: 390000 },
-      salesMetrics: { totalSoldCars: 6, totalSalesRevenue: 580000, totalRealizedProfit: 78500 },
-      demo: true,
-      period: 'ultimos_12_meses',
-      commissionRatePercent: 1.5,
-      commissionConfigured: true,
-      warnings: [],
-      sellersCommissions: [
-        { sellerId: 3, name: 'Lucas Lima (Atendente)', email: 'atendente@lojaexemplo.com.br', salesCount: 4, totalSold: 390000, commissionAmount: 5850 }
-      ],
-      bankReport: {
-        storeName: 'Loja de exemplo',
-        generatedAt: new Date().toISOString(),
-        activeInventoryCount: 12,
-        activeInventoryValue: 1210000,
-        ownStockInvestedCapital: 645000,
-        last12MonthsGrossRevenue: 580000,
-        last12MonthsNetProfit: 78500
-      }
-    };
+    // Demonstração: DRE calculado com o estoque, as vendas e os gastos registrados neste navegador.
+    const { computeFullFinancial } = await import('../utils/fullFinancial.js');
+    const { demoSales } = await import('../data/demoShowcase.js');
+    const { storeSync } = await import('./storeSync.js');
+    let expenses = [];
+    try { expenses = storeSync.getRecords(storeKey, 'expenses'); } catch { expenses = []; }
+    return computeFullFinancial({ vehicles, expenses, commissionRatePercent: 1.5, storeName, sampleSales: demoSales(storeKey).map((sale, index) => ({ ...sale, seller: ['Lucas Lima', 'Renata Souza'][index % 2] })), sampleCostRatio: 0.86 });
   },
 
   // A4: Precificador Completo

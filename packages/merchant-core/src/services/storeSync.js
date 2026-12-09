@@ -14,6 +14,7 @@ import { findVehicleByPlate } from '../utils/plateLookup.js';
 import { marketingAttribution } from '../utils/marketing.js';
 import { reconcileCatalogMedia } from '../utils/catalogMedia.js';
 import { createRecordId } from '../utils/recordId.js';
+import { applyPriceDrop, vehiclePrice } from '../utils/priceAlerts.js';
 import { isRemote } from './remote.js';
 import { remoteStoreSync } from './storeSyncRemote.js';
 import { demoDaysInStock, demoLeads } from '../data/demoShowcase.js';
@@ -140,6 +141,7 @@ const localStoreSync = {
     }
     let updated;
     const exists = list.some(v => v.id === vehicle.id);
+    const previous = exists ? list.find(v => v.id === vehicle.id) : null;
     if (exists) {
       updated = list.map(v => v.id === vehicle.id ? normalizeVehicle({ ...v, ...vehicle, updatedAt: new Date().toISOString() }) : v);
     } else {
@@ -154,7 +156,17 @@ const localStoreSync = {
       updated = [normalizeVehicle(newVehicle), ...list];
     }
 
-    return persistVehicles(storeKey, updated);
+    const saved = persistVehicles(storeKey, updated);
+    // Queda de preço: dispara os alertas "avise-me se o preço cair" dos clientes deste carro.
+    if (previous) {
+      try {
+        const current = updated.find(v => v.id === vehicle.id);
+        const leads = readLeadsForMutation(storeKey, () => this.getLeads(storeKey));
+        const result = applyPriceDrop(leads, current, vehiclePrice(previous), vehiclePrice(current));
+        if (result.triggered.length) persistLeads(storeKey, result.leads);
+      } catch { /* O estoque já foi salvo; os alertas não impedem a gravação. */ }
+    }
+    return saved;
   },
 
   /**

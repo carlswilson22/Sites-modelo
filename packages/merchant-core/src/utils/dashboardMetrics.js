@@ -61,8 +61,24 @@ export function demoSalesFunnel(vehicles = [], leads = []) {
       { step: 'Em atendimento ou ganhos', count: leads.filter(lead => ['em_atendimento', 'ganho'].includes(lead.status)).length },
       { step: 'Contatos ganhos', count: leads.filter(lead => lead.status === 'ganho').length },
     ],
-    averageResponseTimeMinutes: null,
+    averageResponseTimeMinutes: averageResponseMinutes(leads),
     staleVehiclesAlert: { totalStale: stale.length, vehicles: stale,
       rule: 'Sugestão por regra fixa: acima de 60 dias, 4%; acima de 90 dias, 7%. Não é uma avaliação de mercado.' },
   };
+}
+
+/**
+ * Tempo médio de primeira resposta: do contato recebido até o primeiro registro de atendimento
+ * (mudança de situação ou observação). Contatos ainda sem resposta não entram na média.
+ */
+export function averageResponseMinutes(leads = []) {
+  const times = leads.map(lead => {
+    const created = Date.parse(lead.created_at || lead.createdAt || '');
+    const first = (Array.isArray(lead.history) ? lead.history : [])
+      .map(entry => Date.parse(entry?.date || ''))
+      .filter(Number.isFinite)
+      .sort((a, b) => a - b)[0];
+    return Number.isFinite(created) && Number.isFinite(first) && first >= created ? (first - created) / 60000 : null;
+  }).filter(value => value !== null);
+  return times.length ? Math.round(times.reduce((sum, value) => sum + value, 0) / times.length) : null;
 }

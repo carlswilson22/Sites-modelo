@@ -28,7 +28,7 @@ export function buildFinancingWhatsappLink({ vehicle, vehicleName, valor, entrad
 
 export function buildPriceAlertWhatsappLink({ vehicle, targetPrice, nome, telefone }) {
   const text = 
-    `🔔 *Alerta de Queda de Preço - ${dealershipInfo.nome}*\n\n` +
+    `*Alerta de Queda de Preço - ${dealershipInfo.nome}*\n\n` +
     `• *Cliente:* ${nome}\n` +
     `• *Telefone:* ${telefone}\n` +
     `• *Veículo de Interesse:* ${vehicle.nome} (${vehicle.ano})\n` +
