@@ -79,7 +79,8 @@ export function createServer(settings = config) {
     let body = null;
     if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
       try {
-        const isUpload = /^\/api\/vehicles\/\d+\/media$/.test(pathname);
+        // Uploads de mídia e o scanner de avarias recebem fotos em base64.
+        const isUpload = /^\/api\/vehicles\/\d+\/media$/.test(pathname) || pathname === '/api/ai/photo-inspection';
         body = await readJsonBody(req, isUpload ? settings.maxUploadBytes : settings.maxBodyBytes);
       } catch (err) {
         const tooLarge = err instanceof BodyTooLargeError;

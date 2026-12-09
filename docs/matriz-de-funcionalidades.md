@@ -38,7 +38,7 @@ acesso à rota no frontend, desde que a edição inclua o módulo.
 | `inventory` — Estoque | Sim | Sim | Sim | T/G/P | Cadastro, edição, publicação e mídia locais |
 | Cadastro rápido por placa no estoque | Sim | Sim | Sim | T/G/P | Placas de demonstração; sem consulta oficial ou FIPE |
 | `leads` — Contatos e propostas | Sim | Sim | Sim | T/G/P | Situações, observações, histórico, conversa local e exclusão confirmada |
-| Análise de fotos no painel | Não | Sim | Sim | T/G/P | Fotos anexadas pela equipe; verifica dimensões e iluminação localmente, sem detecção de avarias por IA |
+| Scanner de avarias nas fotos | Não | Sim | Sim | T/G/P | IA de visão (Gemini) no servidor aponta amassados, riscos, pintura, vidros, faróis e rodas, com a área marcada na foto; exige o módulo de IA e conta na franquia. Na demonstração estática só verifica luz e tamanho |
 | Chat OLX no atendimento | Não | Não | Sim | T/G/P | Conversas simuladas no navegador; não conecta à OLX |
 | `agenda` — Agenda e próximas ações | Sim | Sim | Sim | T/G/P | Lembretes, pedidos e acompanhamento de contatos |
 | `financing` — Financiamento | Sim | Sim | Sim | T/G/P | Estimativa com taxa manual |

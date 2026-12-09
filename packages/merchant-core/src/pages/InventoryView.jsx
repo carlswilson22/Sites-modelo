@@ -527,7 +527,7 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
                   );
                 })}
               </div>
-              {tier >= 2 && !isRemote && <VehiclePhotoInspection photos={photosList} note={photoReview} onNoteChange={setPhotoReview} storageLabel="salva ao confirmar as fotos" />}
+              {tier >= 2 && <VehiclePhotoInspection photos={photosList} vehicle={selectedVehicle || {}} note={photoReview} onNoteChange={isRemote ? undefined : setPhotoReview} storageLabel="salva ao confirmar as fotos" />}
             </div>
 
             <div className="p-4 sm:p-5 border-t border-slate-800 flex items-center justify-between">

@@ -28,6 +28,24 @@ const jsonPost = payload => ({ method: 'POST', headers: { 'Content-Type': 'appli
 const loadSamples = async () => (await import('./demoTools.js')).demoTools;
 
 export const apiClient = {
+  /**
+   * Scanner de avarias (IA de visão no servidor da loja). Na demonstração estática não há servidor nem IA:
+   * responde 'demonstracao' e a tela explica, sem inventar resultado.
+   */
+  async inspectVehiclePhotos(photos, vehicle = {}) {
+    if (!isRemote) return { status: 'demonstracao', message: 'O scanner de avarias usa a IA no servidor da loja. Nesta demonstração no navegador não há servidor conectado.' };
+    let response;
+    try {
+      response = await fetch(`${API_BASE_URL}/ai/photo-inspection`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ photos, vehicle }) });
+    } catch {
+      return { status: 'erro', message: 'Sem conexão com o servidor da loja. Verifique a internet e tente de novo.' };
+    }
+    let data = null;
+    try { data = await response.json(); } catch { data = null; }
+    if (response.status === 404) return { status: 'nao_contratado', message: 'O scanner de avarias faz parte do módulo de IA, que não está contratado nesta loja.' };
+    if (data?.status) return { ...data, message: data.message || data.error };
+    return { status: 'erro', message: data?.error || 'Não foi possível analisar as fotos agora.' };
+  },
   async getSummary(tier = 1) {
     if (isRemote) return apiFetch('/dashboard/summary');
     const result = await optionalApi(`${API_BASE_URL}/dashboard/summary`, { credentials: 'include' });

@@ -1412,6 +1412,27 @@ paths:
           description: "Sem sessão válida."
         "404":
           description: "Não encontrado ou módulo não contratado."
+  "/api/ai/photo-inspection":
+    post:
+      tags:
+        - "IA"
+      summary: "Scanner de avarias nas fotos do veículo"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `ai`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "ai"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
   "/api/tier3/stories/templates":
     get:
       tags:

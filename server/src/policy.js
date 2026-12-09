@@ -60,6 +60,8 @@ export const POLICY = [
 
   // Gestão da loja (pacote 2)
   ['POST', /^\/api\/ai\/description$/, { access: 'staff', module: 'ai' }],
+  // Scanner de avarias nas fotos (IA de visão): todos os perfis da equipe, módulo de IA contratado.
+  ['POST', /^\/api\/ai\/photo-inspection$/, { access: 'staff', module: 'ai' }],
   ['GET', /^\/api\/vehicles\/\d+\/costs$/, { access: 'staff', module: 'inventory' }],
   ['POST', /^\/api\/vehicles\/\d+\/costs$/, { access: 'staff', module: 'inventory' }],
   ['GET', /^\/api\/clients$/, { access: 'staff', module: 'clients' }],
