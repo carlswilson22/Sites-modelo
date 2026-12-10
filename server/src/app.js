@@ -24,6 +24,8 @@ import { handleMediaRoutes } from './routes/mediaRoutes.js';
 import { handleSiteRoutes } from './routes/siteRoutes.js';
 import { handleVehicleDataRoutes } from './routes/vehicleDataRoutes.js';
 import { handleStoreProfileRoutes } from './routes/storeProfileRoutes.js';
+import { handleAccessRoutes } from './routes/accessRoutes.js';
+import { sessionCookie } from './routes/authRoutes.js';
 import { allowedOrigin, clientIp, readJsonBody, BodyTooLargeError } from './security/http.js';
 import { adminKeyValid } from './security/adminKey.js';
 import { recordAccess } from './services/accessLog.js';
@@ -96,17 +98,22 @@ export function createServer(settings = config) {
     try {
       // 2.5 Política central de acesso (negar por padrão) e módulos contratados
       const rule = findPolicy(req.method, pathname);
-      const deny = (status, error) => {
+      const deny = (status, error, extra = {}) => {
         res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
-        res.end(JSON.stringify({ error }));
+        res.end(JSON.stringify({ error, ...extra }));
       };
       if (!rule) return deny(404, 'Endpoint não encontrado ou não disponível neste modelo.');
       if (rule.module && !isModuleEnabled(rule.module)) return deny(404, 'Recurso não contratado nesta instalação.');
       req.moduleApproved = Boolean(rule.module);
       if (rule.access === 'staff') {
         const auth = authenticate(req);
-        if (!auth.authenticated) return deny(auth.status, auth.error);
+        if (!auth.authenticated) {
+          if (auth.clearCookie) res.setHeader('Set-Cookie', sessionCookie('', 0, settings.isProduction));
+          return deny(auth.status, auth.error, auth.code ? { code: auth.code } : undefined);
+        }
+        req.auth = auth;
         req.authUser = auth.user;
+        req.authSessionId = auth.sessionId;
         // Senha provisória: nada funciona até a troca.
         if (auth.user.mustChangePassword && !['/api/auth/me', '/api/auth/change-password'].includes(pathname)) {
           return deny(403, 'Troque a senha provisória para continuar.');
@@ -122,8 +129,8 @@ export function createServer(settings = config) {
         req.isProvider = true;
       }
 
-      // 2.6 Rotas da fase M2 e aba Loja
-      for (const handler of [handleVehicleDataRoutes, handleSettingsRoutes, handleStoreProfileRoutes, handleUserRoutes, handleMediaRoutes, handleCustomerRoutes, handleSiteRoutes]) {
+      // 2.6 Rotas da fase M2, aba Loja e aba Acessos
+      for (const handler of [handleVehicleDataRoutes, handleSettingsRoutes, handleStoreProfileRoutes, handleAccessRoutes, handleUserRoutes, handleMediaRoutes, handleCustomerRoutes, handleSiteRoutes]) {
         if (await handler(req, res, pathname, body)) return;
       }
 

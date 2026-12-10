@@ -66,9 +66,10 @@ async function loginAs(email, password = 'Admin@123456') {
 
 test('Migração 010 atualiza banco na versão 009 preservando dados existentes e mantendo idempotência', () => {
   const legacyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'legacy-v9-'));
+  let db = null;
   try {
     const dbFile = path.join(legacyDir, 'legacy.db');
-    const db = new DatabaseSync(dbFile);
+    db = new DatabaseSync(dbFile);
     db.exec('PRAGMA foreign_keys = ON;');
     db.exec('CREATE TABLE IF NOT EXISTS schema_migrations (id INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL)');
     for (const m of migrations.filter(item => item.id <= 9)) {
@@ -77,7 +78,7 @@ test('Migração 010 atualiza banco na versão 009 preservando dados existentes 
     }
     db.prepare("INSERT INTO vehicles (title, year, color, price) VALUES ('Carro Legado', '2022', 'Prata', 55000)").run();
     const firstPass = runMigrations(db, { backupDir: path.join(legacyDir, 'backups') });
-    assert.deepEqual(firstPass, [10]);
+    assert.deepEqual(firstPass, migrations.filter(item => item.id > 9).map(item => item.id));
     const vehicle = db.prepare('SELECT title, price FROM vehicles').get();
     assert.equal(vehicle.title, 'Carro Legado');
     assert.equal(vehicle.price, 55000);
@@ -85,9 +86,9 @@ test('Migração 010 atualiza banco na versão 009 preservando dados existentes 
     assert.ok(db.prepare('SELECT id FROM store_billing WHERE id = 1').get());
     const secondPass = runMigrations(db, { backupDir: path.join(legacyDir, 'backups') });
     assert.deepEqual(secondPass, []);
-    db.close();
   } finally {
-    fs.rmSync(legacyDir, { recursive: true, force: true });
+    try { db?.close(); } catch {}
+    fs.rmSync(legacyDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   }
 });
 

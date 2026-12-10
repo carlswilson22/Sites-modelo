@@ -8,7 +8,7 @@
 import { getDb } from './database/db.js';
 import { getStoreTier } from './middlewares/tierGate.js';
 
-const BASIC = ['dashboard', 'inventory', 'leads', 'financing', 'contracts', 'users', 'settings', 'customers', 'audit_lgpd', 'store_profile'];
+const BASIC = ['dashboard', 'inventory', 'leads', 'financing', 'contracts', 'users', 'settings', 'customers', 'audit_lgpd', 'store_profile', 'access_control'];
 // 04/12/2026: Expert mais valioso (Premium como âncora de preço) e alinhado ao visual panorâmico de referência:
 // funil e giro, comparador, TCO, dossiê, alerta de preço e consultor virtual passaram ao Expert. O 360° foi retirado.
 const EXPERT = [...BASIC, 'clients', 'fipe', 'financial', 'analytics', 'trade_in', 'services', 'favorites', 'funnel',
@@ -22,7 +22,7 @@ export const TIER_MODULES = { 1: BASIC, 2: EXPERT, 3: PREMIUM };
 export const ADDON_ONLY_MODULES = ['ai'];
 export const ALL_MODULES = [...PREMIUM, ...ADDON_ONLY_MODULES];
 // Módulos essenciais ficam sempre ativos (sem eles a loja perde o painel ou o acesso).
-export const CORE_MODULES = ['dashboard', 'inventory', 'leads', 'users', 'settings', 'customers', 'store_profile'];
+export const CORE_MODULES = ['dashboard', 'inventory', 'leads', 'users', 'settings', 'customers', 'store_profile', 'access_control'];
 
 export function readSetting(key, fallback = null) {
   const row = getDb().prepare('SELECT value FROM store_settings WHERE key = ?').get(key);

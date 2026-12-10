@@ -29,11 +29,17 @@ export function audit(user, action, entity, entityId, details, ip) {
 }
 
 
-/** Senha: tamanho mínimo, com letra e número. Máximo de 128 para evitar abuso do hash. */
+/** Senha: tamanho mínimo, sem espaços/controle, com letra e número (staff exige maiúscula e minúscula). */
 export function validatePassword(password, min = 8) {
-  const value = String(password || '');
-  if (value.length < min || value.length > 128) return `A senha deve ter de ${min} a 128 caracteres.`;
-  if (!/[A-Za-z]/.test(value) || !/\d/.test(value)) return 'A senha deve ter letras e números.';
+  if (typeof password !== 'string') return `A senha deve ter de ${min} a 128 caracteres.`;
+  if (/[\u0000-\u001F\u007F]/.test(password) || /\s/.test(password)) {
+    return 'A senha não pode conter espaços nem caracteres de controle.';
+  }
+  if (password.length < min || password.length > 128) return `A senha deve ter de ${min} a 128 caracteres.`;
+  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) return 'A senha deve ter letras e números.';
+  if (min >= 10 && (!/[A-Z]/.test(password) || !/[a-z]/.test(password))) {
+    return 'A senha deve incluir letras maiúsculas, minúsculas e números.';
+  }
   return null;
 }
 

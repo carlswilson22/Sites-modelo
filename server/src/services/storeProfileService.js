@@ -35,6 +35,7 @@ export const MODULE_LABELS = {
   customers: 'Contas de Clientes',
   audit_lgpd: 'Auditoria & LGPD',
   store_profile: 'Aba Loja',
+  access_control: 'Aba Acessos',
   clients: 'Cadastro de Clientes (CRM)',
   fipe: 'Precificador FIPE',
   financial: 'Financeiro & Margens',

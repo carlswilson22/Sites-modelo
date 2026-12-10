@@ -4,6 +4,10 @@
  * Cada cliente tem o seu próprio arquivo .env.
  */
 const list = value => String(value || '').split(',').map(item => item.trim()).filter(Boolean);
+const positiveInt = (value, fallback) => {
+  const parsed = Number.parseInt(String(value || ''), 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+};
 
 export function loadConfig(env = process.env) {
   const isProduction = env.NODE_ENV === 'production';
@@ -16,6 +20,8 @@ export function loadConfig(env = process.env) {
     logRequests: env.LOG_REQUESTS !== 'false',
     // Registro de acesso com IP por 6 meses (Marco Civil, art. 15). Só desligar em teste.
     accessLog: env.ACCESS_LOG !== 'false',
+    // Tempo máximo de inatividade da sessão autenticada (padrão: 10 minutos).
+    sessionIdleMs: positiveInt(env.SESSION_IDLE_MS, 10 * 60 * 1000),
     // Origens permitidas para o front (CORS). Em desenvolvimento aceita localhost.
     corsOrigins: list(env.CORS_ORIGINS),
     // Só confiar em X-Forwarded-For quando houver proxy reverso (Caddy) na frente.

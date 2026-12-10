@@ -1858,6 +1858,216 @@ paths:
           description: "Perfil sem permissão."
         "404":
           description: "Não encontrado ou módulo não contratado."
+  "/api/access/overview":
+    get:
+      tags:
+        - "Acessos"
+      summary: "Dados da conta logada, política de timeout e matriz de permissões"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `access_control`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "access_control"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/access/users":
+    get:
+      tags:
+        - "Acessos"
+      summary: "Listar usuários da loja e ocupação das 30 vagas ativas"
+      description: "Equipe autenticada: proprietário, gerente. Exige o módulo `access_control`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+      x-module: "access_control"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+    post:
+      tags:
+        - "Acessos"
+      summary: "Criar usuário com senha provisória de exibição única"
+      description: "Equipe autenticada: proprietário, gerente. Exige o módulo `access_control`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+      x-module: "access_control"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/access/users/{id}":
+    patch:
+      tags:
+        - "Acessos"
+      summary: "Editar dados, perfil ou status de usuário respeitando a hierarquia"
+      description: "Equipe autenticada: proprietário, gerente. Exige o módulo `access_control`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+      x-module: "access_control"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/access/users/{id}/reset-password":
+    post:
+      tags:
+        - "Acessos"
+      summary: "Redefinir senha provisória e revogar sessões do usuário"
+      description: "Equipe autenticada: proprietário, gerente. Exige o módulo `access_control`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+      x-module: "access_control"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/access/sessions":
+    get:
+      tags:
+        - "Acessos"
+      summary: "Listar sessões ativas dentro do escopo do perfil"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `access_control`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "access_control"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/access/sessions/{sessionId}":
+    delete:
+      tags:
+        - "Acessos"
+      summary: "Encerrar sessão ativa específica"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `access_control`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "access_control"
+      parameters:
+        - name: "sessionId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/access/sessions/revoke-others":
+    post:
+      tags:
+        - "Acessos"
+      summary: "Encerrar todas as outras sessões da conta conectada"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `access_control`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "access_control"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/access/logs":
+    get:
+      tags:
+        - "Acessos"
+      summary: "Consultar histórico de acessos e eventos de segurança (exclusivo proprietário)"
+      description: "Equipe autenticada: proprietário. Exige o módulo `access_control`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+      x-module: "access_control"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
   "/api/tier3/audit":
     get:
       tags:

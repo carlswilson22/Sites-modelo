@@ -66,6 +66,15 @@ export const POLICY = [
   ['GET', /^\/api\/users$/, { access: 'staff', roles: OWNER, module: 'users' }],
   ['POST', /^\/api\/users$/, { access: 'staff', roles: OWNER, module: 'users' }],
   ['PATCH', /^\/api\/users\/\d+$/, { access: 'staff', roles: OWNER, module: 'users' }],
+  ['GET', /^\/api\/access\/overview$/, { access: 'staff', module: 'access_control' }],
+  ['GET', /^\/api\/access\/users$/, { access: 'staff', roles: GP, module: 'access_control' }],
+  ['POST', /^\/api\/access\/users$/, { access: 'staff', roles: GP, module: 'access_control' }],
+  ['PATCH', /^\/api\/access\/users\/\d+$/, { access: 'staff', roles: GP, module: 'access_control' }],
+  ['POST', /^\/api\/access\/users\/\d+\/reset-password$/, { access: 'staff', roles: GP, module: 'access_control' }],
+  ['GET', /^\/api\/access\/sessions$/, { access: 'staff', module: 'access_control' }],
+  ['DELETE', /^\/api\/access\/sessions\/[A-Za-z0-9-]+$/, { access: 'staff', module: 'access_control' }],
+  ['POST', /^\/api\/access\/sessions\/revoke-others$/, { access: 'staff', module: 'access_control' }],
+  ['GET', /^\/api\/access\/logs$/, { access: 'staff', roles: OWNER, module: 'access_control' }],
   ['GET', /^\/api\/usage$/, { access: 'staff', roles: GP, module: 'dashboard' }],
 
   // Gestão da loja (pacote 2)

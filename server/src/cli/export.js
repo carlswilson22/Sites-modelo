@@ -30,7 +30,7 @@ const { decryptSensitive } = await import('../security/crypto.js');
 const { audit } = await import('../routes/util.js');
 
 // Tabelas que não são da loja ou que nunca podem sair.
-const EXCLUDED_TABLES = new Set(['schema_migrations', 'sessions', 'customer_sessions', 'password_resets', 'access_logs', 'usage_events']);
+const EXCLUDED_TABLES = new Set(['schema_migrations', 'sessions', 'customer_sessions', 'password_resets', 'access_logs', 'usage_events', 'login_failures']);
 const SECRET_COLUMN = /(password|token|secret)/i;
 // Configurações internas que não interessam à loja.
 const INTERNAL_SETTING = /^(quota_notice:|weekly_report:)/;
