@@ -113,5 +113,17 @@ O desenvolvimento de modelos jurídicos personalizados e o apoio especializado
 serão delimitados na contratação; não estão presumidos por este documento.
 
 A [base para contratação](base-para-contratacao.md) organiza essas definições.
-Referências oficiais consultadas em 17/11/2026; esta revisão não implementou
-alterações no sistema nem resolveu tecnicamente os pontos aqui registrados.
+Referências oficiais consultadas em 17/11/2026; esta revisão acima registra o diagnóstico inicial.
+
+---
+
+## Atualização técnica (09/12/2026): Controles de acesso, sessões e auditoria (`access_control` — Migração 011)
+
+Sem alterar o registro histórico acima, os mecanismos abaixo passaram a integrar o código-base do servidor (`server/`) e do painel (`packages/merchant-core/`):
+
+- **Política central e segregação de perfis:** todas as rotas da aba **"Acessos"** estão declaradas em `server/src/policy.js` (módulo Core `access_control`, sem nenhuma rota pública). Contas `must_change_password = 1` ficam bloqueadas pelo servidor (`403`) e pelo `ProvisionalPasswordGate` no front-end até concluírem a troca obrigatória de senha.
+- **Expiração deslizante de 10 minutos (`last_seen_at`):** `authMiddleware.js` invalida sessões com mais de 10 minutos sem atividade (`revoked_reason = 'inactivity_timeout'`), audita `SESSAO_EXPIRADA_INATIVIDADE` e retorna `401` (`SESSION_IDLE_EXPIRED`), sincronizado com o monitor de ociosidade em `AuthContext.jsx`.
+- **Anti-escalonamento, anti-lockout e limite por loja:** criação e reativação de usuários respeitam teto rígido de **30 usuários ativos**; `gerente` é impedido (`403`) de criar, editar, promover, desativar, redefinir senha ou encerrar sessão de `proprietario`, e de consultar o histórico completo (`GET /api/access/logs`); é bloqueada a remoção ou rebaixamento do último proprietário ativo e a auto-desativação/auto-alteração de cargo.
+- **Força bruta, política de senhas e auditoria:** senhas exigem 10 a 128 caracteres com maiúsculas, minúsculas e números, sem espaços ou caracteres de controle, gravadas apenas com hash `scrypt` e comparadas via `timingSafeEqual`. Tentativas falhas alimentam `login_failures` (bloqueio temporário progressivo + resposta uniforme anti-enumeração). Eventos de login, falhas, bloqueios, logout, expiração, troca/redefinição de senha, revogação de sessão e alterações de usuário gravam em `audit_logs` sem armazenar senhas, hashes ou tokens; IPs e `User-Agent` são mascarados/sanitizados na exibição.
+- **Backups e exportações:** `login_failures`, `sessions`, `password_resets` e `access_logs` ficam excluídos de `server/src/cli/export.js`, enquanto `backup.js` e `restore-test.js` operam integralmente com bancos na migração `011`.
+

@@ -55,6 +55,9 @@ acesso à rota no frontend, desde que a edição inclua o módulo.
 | `audit_lgpd` — Auditoria e LGPD | Sim | Sim | Sim | P | Clientes de exemplo, sem cobertura de todas as bases |
 | `store_profile` (`store`) — Aba **Loja** (dados gerais e mídias) | Sim | Sim | Sim | T/G/P (leitura); G/P (edição geral); P (cadastrais) | Modo demo isolado por loja em `localStorage`; modo real em SQLite (migração 010) e imagens WebP sem EXIF (SVG proibido) |
 | Seção **Plano, mensalidade e faturas** dentro da aba **Loja** | Sim | Sim | Sim | P (somente leitura) | Exclusivo do proprietário; escrita restrita ao fornecedor (`ADMIN_API_KEY` / CLI `billing.js`); site público intocado nesta etapa |
+| `access_control` (`access`) — Aba **Acessos** (minha conta, sessões e matriz) | Sim | Sim | Sim | T/G/P | Expiração deslizante em 10 min de inatividade (servidor e front-end); atendente vê apenas própria conta, próprias sessões e matriz |
+| Seção **Usuários do painel** (máx. 30 ativos) dentro da aba **Acessos** | Sim | Sim | Sim | P (todos os perfis) / G (apenas G e T) | Senha provisória única (`mustChangePassword` com bloqueio obrigatório até troca); anti-lockout do último Proprietário ativo |
+| Seção **Histórico de acessos e segurança** dentro da aba **Acessos** | Sim | Sim | Sim | P (somente leitura) | Paginado e filtrável em `audit_logs` (logins, falhas, bloqueios, expirações, trocas de senha e revogações); IPs mascarados |
 
 | Perfil | Enterprise Basic | Enterprise Expert | Enterprise Premium |
 | --- | --- | --- | --- |
@@ -62,7 +65,7 @@ acesso à rota no frontend, desde que a edição inclua o módulo.
 | Gerente | 6 | 9 | 12 |
 | Proprietário | 7 | 11 | 15 |
 
-*(Obs. 09/12/2026: com o módulo Core `store_profile` — aba **Loja** — cada perfil soma +1 rota disponível em todos os pacotes, com leitura de valores e faturas restrita ao Proprietário.)*
+*(Obs. 09/12/2026: com os módulos Core `store_profile` — aba **Loja** — e `access_control` — aba **Acessos** — cada perfil soma +2 rotas disponíveis em todos os pacotes, respeitando no servidor e na tela o escopo exclusivo do Proprietário para valores/faturas e histórico de segurança, e a hierarquia do Gerente sobre Gerentes e Atendentes.)*
 
 Visitante/cliente não têm painel. Excluir veículo exige gerente/proprietário.
 Contratos reutilizam clientes existentes ou os cadastram durante a emissão;

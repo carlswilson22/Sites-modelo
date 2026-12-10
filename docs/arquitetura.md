@@ -308,3 +308,28 @@ Assinatura eletrônica, pagamento on-line, aplicativo móvel, integração diret
   - Durante a fase de demonstração comercial, **nenhuma rota pública retorna dados da aba "Loja"** e nenhum arquivo em `sites/*` é alimentado por `store_profile` ou `store_billing`.
   - Após a venda para cliente real, uma etapa futura poderá criar um endpoint público somente leitura expondo exclusivamente um subconjunto explícito não sensível (`store_name`, `short_description`, `whatsapp`, `phone`, `email`, endereço comercial, link de mapa, horários, redes sociais, `about_text`, `differentials` e mídias da loja), mantendo **terminantemente excluídos** `legal_name`, `cnpj`, `responsible_name_encrypted`, `store_billing`, `store_invoices` e metadados internos.
 
+---
+
+## 16. Atualização (09/12/2026): Aba "Acessos" (Módulo Core `access_control` e Migração 011)
+
+- **Escopo e módulo Core:** o módulo `access_control` foi adicionado a `CORE_MODULES` e `BASIC` em `server/src/modules.js`, mantendo a aba **"Acessos"** ativa em todos os pacotes (1, 2 e 3) e nos três visuais (`auto-dealership`, `popular-dealership`, `luxury-dealership`), posicionada em `Operação diária` logo após **"Loja"** (`packages/merchant-core/src/components/layout/MerchantSidebar.jsx`).
+- **Modelagem e migração (`011_access_control.js`):**
+  - `users`: recebe `last_login_at` e `version` (controle de concorrência otimista com resposta `409` em edição simultânea).
+  - `sessions`: recebe `last_seen_at` (preenchido com `COALESCE(created_at, CURRENT_TIMESTAMP)` na migração), `revoked_at` e `revoked_reason`.
+  - `login_failures`: tabela dedicada para bloqueio temporário progressivo contra força bruta (`failed_attempts`, `first_failed_at`, `locked_until`), excluída de `server/src/cli/export.js`.
+  - Índices adicionais em `sessions` e `audit_logs` para consultas e paginação eficientes; `backup.js` e `restore-test.js` validados com a versão `011`.
+- **Rotas, hierarquia e invariantes de segurança (`server/src/policy.js` e `server/src/routes/accessRoutes.js`):**
+  - **Visibilidade geral e matriz (`GET /api/access/overview`):** acessível a `proprietario`, `gerente` e `atendente`; entrega dados resumidos da conta, regra de inatividade de 10 minutos e matriz de permissões derivada diretamente de `policy.js`.
+  - **Gestão de usuários (`GET/POST/PATCH /api/access/users` e `POST /api/access/users/:id/reset-password`):** permitida para `proprietario` e `gerente` (`atendente` recebe `403`):
+    - **Limite rígido de 30 usuários ativos por loja** (`active = 1`; contas desativadas liberam vaga; a 31ª criação ou reativação retorna `409`).
+    - **Hierarquia do Gerente:** visualiza toda a equipe, mas só cria, edita, ativa/desativa e redefine senha provisória de `gerente` e `atendente`; qualquer tentativa sobre `proprietario` (criar, promover, editar, desativar ou redefinir senha) retorna `403`.
+    - **Anti-lockout e auto-proteção:** bloqueado no servidor desativar ou rebaixar o último `proprietario` ativo ou alterar/desativar a própria conta (`400`).
+    - **Revogação imediata:** desativação, alteração de perfil ou redefinição de senha revoga instantaneamente todas as sessões ativas do alvo (`revoked_at`).
+  - **Sessões ativas (`GET /api/access/sessions`, `DELETE /api/access/sessions/:sessionId`, `POST /api/access/sessions/revoke-others`):** `atendente` vê e encerra apenas suas próprias sessões; `gerente` vê e encerra suas próprias sessões e de `gerente`/`atendente` (recebe `403` ao tentar em sessão de `proprietario`); `proprietario` gerencia qualquer sessão da loja. Exibe `User-Agent` sanitizado, IP mascarado (`maskIp`) e contagem regressiva dos 10 minutos, sem nunca expor tokens.
+  - **Histórico de acessos (`GET /api/access/logs`):** **exclusivo do `proprietario`** (`gerente` e `atendente` recebem `403`), com paginação e filtros por usuário, tipo de evento e período, mascarando IPs e redigindo chaves sensíveis.
+- **Timeout deslizante de 10 minutos e ciclo de vida de senha provisória:**
+  - Em cada requisição autenticada (`server/src/middlewares/authMiddleware.js`), o servidor verifica `now - last_seen_at > 10 * 60 * 1000` (configurável por `SESSION_IDLE_MS` em testes); se excedido, revoga a sessão com `revoked_reason = 'inactivity_timeout'`, registra `SESSAO_EXPIRADA_INATIVIDADE` em `audit_logs` e retorna `401` (`SESSION_IDLE_EXPIRED`); caso válida, renova `last_seen_at`. No front-end (`AuthContext.jsx`), o monitor de ociosidade e a captura de `401` encerram a sessão exibindo aviso claro no login.
+  - Contas criadas ou com senha redefinida recebem senha provisória forte exibida uma única vez (`ProvisionalPasswordModal`), gravada apenas como hash `scrypt` (`must_change_password = 1`), bloqueadas no servidor (`403` em `app.js`) e na interface (`ProvisionalPasswordGate`) até concluírem a troca no primeiro acesso.
+- **Site público intocado e evolução futura:** nenhum arquivo em `sites/*` foi alterado e nenhuma rota pública de usuários, perfis ou sessões foi criada. Como evolução futura pós-venda (fora do escopo atual), poderá ser adicionado segundo fator (2FA TOTP) por aplicativo autenticador sem impacto nas rotas públicas da vitrine.
+
+
