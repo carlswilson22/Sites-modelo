@@ -25,8 +25,14 @@ export const storeMediaUrl = url => (typeof url === 'string' && url.startsWith('
 export const mediaPath = url => (typeof url === 'string' && API_ORIGIN && url.startsWith(`${API_ORIGIN}/media/`) ? url.slice(API_ORIGIN.length) : url);
 
 export class ApiError extends Error {
-  constructor(message, status) { super(message); this.status = status; }
+  constructor(message, status, code = null) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
 }
+
+const PUBLIC_AUTH_PATHS = ['/auth/login', '/auth/recover', '/auth/reset', '/customers/login', '/customers/register'];
 
 /** Chamada à API com cookie de sessão. Devolve os dados; erro de rede ou de resposta vira ApiError com texto amigável. */
 export async function apiFetch(path, { method = 'GET', body, headers = {} } = {}) {
@@ -44,7 +50,11 @@ export async function apiFetch(path, { method = 'GET', body, headers = {} } = {}
   try { data = await response.json(); } catch { data = null; }
   if (!response.ok) {
     const fallback = response.status === 401 ? 'Sua sessão expirou. Entre de novo.' : response.status === 403 ? 'Você não tem permissão para esta ação.' : response.status === 429 ? 'Muitas tentativas. Aguarde um pouco e tente de novo.' : 'Não foi possível concluir agora. Tente de novo em instantes.';
-    throw new ApiError(typeof data?.error === 'string' ? data.error : fallback, response.status);
+    const message = typeof data?.error === 'string' ? data.error : fallback;
+    if (response.status === 401 && !PUBLIC_AUTH_PATHS.some(prefix => path.startsWith(prefix)) && typeof window !== 'undefined' && typeof CustomEvent === 'function') {
+      window.dispatchEvent(new CustomEvent('merchant:session-expired', { detail: { message, code: data?.code || null } }));
+    }
+    throw new ApiError(message, response.status, data?.code || null);
   }
   return data;
 }

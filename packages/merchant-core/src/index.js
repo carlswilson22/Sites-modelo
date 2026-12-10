@@ -25,5 +25,6 @@ export { SalesFunnelView } from './pages/SalesFunnelView';
 export { StoryStudioView } from './pages/StoryStudioView';
 export { AuditLgpdView } from './pages/AuditLgpdView';
 export { StoreView } from './pages/StoreView';
+export { AccessView } from './pages/AccessView';
 export { apiClient } from './services/apiClient';
 export { storeSync } from './services/storeSync';

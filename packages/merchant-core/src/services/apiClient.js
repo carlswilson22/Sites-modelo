@@ -9,6 +9,18 @@ import {
   updateDemoStoreMedia,
   uploadDemoStoreMedia
 } from '../utils/storeProfile.js';
+import {
+  changeDemoOwnPassword,
+  createDemoAccessUser,
+  getDemoAccessOverview,
+  listDemoAccessLogs,
+  listDemoAccessSessions,
+  listDemoAccessUsers,
+  resetDemoAccessUserPassword,
+  revokeDemoAccessSession,
+  revokeOtherDemoAccessSessions,
+  updateDemoAccessUser
+} from '../utils/accessControl.js';
 import { demoSalesFunnel } from '../utils/dashboardMetrics.js';
 /**
  * packages/merchant-core/src/services/apiClient.js
@@ -113,9 +125,19 @@ export const apiClient = {
     if (isDemoMode) return;
     await Promise.allSettled([apiFetch('/auth/logout', { method: 'POST' }), apiFetch('/customers/logout', { method: 'POST' })]);
   },
-  async changePassword(currentPassword, newPassword) {
-    if (isDemoMode) throw new Error('A troca de senha não existe na demonstração.');
-    return apiFetch('/auth/change-password', { method: 'POST', body: { current_password: currentPassword, new_password: newPassword } });
+  async changePassword(currentPassword, newPassword, confirmPassword, revokeOtherSessions = true, storeKey = 'default', actor = null) {
+    if (isDemoMode) {
+      return changeDemoOwnPassword(storeKey, actor, { currentPassword, newPassword, confirmPassword, revokeOtherSessions });
+    }
+    return apiFetch('/auth/change-password', {
+      method: 'POST',
+      body: {
+        current_password: currentPassword,
+        new_password: newPassword,
+        ...(confirmPassword !== undefined ? { confirm_password: confirmPassword } : {}),
+        revoke_other_sessions: revokeOtherSessions
+      }
+    });
   },
   async recoverPassword(email) {
     if (isDemoMode) return { message: 'Na demonstração não há envio de e-mail.' };
@@ -276,5 +298,64 @@ export const apiClient = {
   async getStoreBilling(tier = 1) {
     if (isDemoMode) return getDemoStoreBilling(tier);
     return apiFetch('/store/billing');
+  },
+
+  // Módulo Core: Aba Acessos
+  async getAccessOverview(storeKey, actor) {
+    if (isDemoMode) return getDemoAccessOverview(storeKey, actor);
+    return apiFetch('/access/overview');
+  },
+
+  async getAccessUsers(storeKey, actor, filters = {}) {
+    if (isDemoMode) return listDemoAccessUsers(storeKey, actor, filters);
+    const params = new URLSearchParams();
+    if (filters.search) params.set('search', filters.search);
+    if (filters.role) params.set('role', filters.role);
+    if (filters.status) params.set('status', filters.status);
+    const qs = params.toString();
+    return apiFetch(`/access/users${qs ? `?${qs}` : ''}`);
+  },
+
+  async createAccessUser(storeKey, actor, payload) {
+    if (isDemoMode) return createDemoAccessUser(storeKey, actor, payload);
+    return apiFetch('/access/users', { method: 'POST', body: payload });
+  },
+
+  async updateAccessUser(storeKey, actor, userId, payload) {
+    if (isDemoMode) return updateDemoAccessUser(storeKey, actor, userId, payload);
+    return apiFetch(`/access/users/${encodeURIComponent(userId)}`, { method: 'PATCH', body: payload });
+  },
+
+  async resetAccessUserPassword(storeKey, actor, userId) {
+    if (isDemoMode) return resetDemoAccessUserPassword(storeKey, actor, userId);
+    return apiFetch(`/access/users/${encodeURIComponent(userId)}/reset-password`, { method: 'POST', body: {} });
+  },
+
+  async getAccessSessions(storeKey, actor) {
+    if (isDemoMode) return listDemoAccessSessions(storeKey, actor);
+    return apiFetch('/access/sessions');
+  },
+
+  async revokeAccessSession(storeKey, actor, sessionId) {
+    if (isDemoMode) return revokeDemoAccessSession(storeKey, actor, sessionId);
+    return apiFetch(`/access/sessions/${encodeURIComponent(sessionId)}`, { method: 'DELETE' });
+  },
+
+  async revokeOtherAccessSessions(storeKey, actor) {
+    if (isDemoMode) return revokeOtherDemoAccessSessions(storeKey, actor);
+    return apiFetch('/access/sessions/revoke-others', { method: 'POST', body: {} });
+  },
+
+  async getAccessLogs(storeKey, actor, filters = {}) {
+    if (isDemoMode) return listDemoAccessLogs(storeKey, actor, filters);
+    const params = new URLSearchParams();
+    if (filters.page) params.set('page', String(filters.page));
+    if (filters.limit) params.set('limit', String(filters.limit));
+    if (filters.action) params.set('action', filters.action);
+    if (filters.userId) params.set('userId', String(filters.userId));
+    if (filters.from) params.set('from', filters.from);
+    if (filters.to) params.set('to', filters.to);
+    const qs = params.toString();
+    return apiFetch(`/access/logs${qs ? `?${qs}` : ''}`);
   }
 };

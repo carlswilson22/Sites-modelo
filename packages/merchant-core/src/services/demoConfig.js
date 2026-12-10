@@ -29,10 +29,13 @@ export function createDemoAccount(email, password) {
 
 export function demoSessionKey(storeKey) { return `store_access_${storeKey}`; }
 
+export const DEMO_IDLE_TIMEOUT_MS = 10 * 60 * 1000;
+
 export function readDemoSession(raw, storeKey, now = Date.now(), storage = globalThis.localStorage) {
   try {
     const session = JSON.parse(raw);
     if (session?.storeKey !== storeKey || !Number.isFinite(session.expiresAt) || session.expiresAt <= now || session.user?.demo !== true) return null;
+    if (Number.isFinite(session.lastSeenAt) && (now - session.lastSeenAt) > DEMO_IDLE_TIMEOUT_MS) return null;
     const user = session.user;
     if (user.role === 'cliente' && user.local === true) return registeredDemoCustomer(storeKey, user.id, user.email, storage);
     if (user.role === 'cliente' && user.email === 'cliente@demo.invalid' && user.id === 'customer-demo') return createDemoCustomer(user.email, 'Cliente@2026');

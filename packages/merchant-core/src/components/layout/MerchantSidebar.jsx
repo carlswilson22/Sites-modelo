@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { LayoutDashboard, CalendarDays, Car, MessageSquare, Calculator, Tags, FileSignature,
   CircleDollarSign, ChartColumn, Sparkles, ShieldAlert, X, Handshake, Coins,
-  Scale, ChartSpline, Store } from 'lucide-react';
+  Scale, ChartSpline, Store, KeyRound } from 'lucide-react';
 import { useTier } from '../../context/TierContext';
 import { useAuth } from '../../context/AuthContext';
 import { canAccessMerchantRoute } from '../../utils/merchantAccess';
@@ -21,6 +21,7 @@ export function MerchantSidebar({ activeTab, onSelectTab, isOpen, onClose }) {
       { id: 'contracts', label: 'Contratos & Termos', icon: FileSignature },
       { id: 'consignments', label: 'Consignação', icon: Handshake },
       { id: 'store', label: 'Loja', icon: Store },
+      { id: 'access', label: 'Acessos', icon: KeyRound },
     ] },
     { title: 'Financeiro e gestão', items: [
       { id: 'financing', label: 'Simulador de financiamento', icon: Calculator },

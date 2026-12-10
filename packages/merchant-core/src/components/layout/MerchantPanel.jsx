@@ -22,11 +22,14 @@ import { AuditLgpdView } from '../../pages/AuditLgpdView';
 import { AnalyticsView } from '../../pages/AnalyticsView';
 import { FinancingView } from '../../pages/FinancingView';
 import { StoreView } from '../../pages/StoreView';
+import { AccessView } from '../../pages/AccessView';
+import { ProvisionalPasswordGate } from '../common/ProvisionalPasswordGate';
 
 const merchantViews = { dashboard: DashboardView, inventory: InventoryView, leads: LeadsView, agenda: AgendaView,
   financing: FinancingView, fipe: FipePricingView, contracts: ContractsCenter, financial: FinancialView, analytics: AnalyticsView,
   consignments: ConsignmentsView, financial_full: FullFinancialView,
-  market_pricing: MarketPricingView, funnel: SalesFunnelView, stories: StoryStudioView, audit_lgpd: AuditLgpdView, store: StoreView };
+  market_pricing: MarketPricingView, funnel: SalesFunnelView, stories: StoryStudioView, audit_lgpd: AuditLgpdView,
+  store: StoreView, access: AccessView };
 export const merchantRoutes = Object.fromEntries(Object.entries(merchantViews).map(([id, component]) => [id, { component, ...merchantPermissions[id] }]));
 
 class PanelErrorBoundary extends React.Component {
@@ -42,7 +45,7 @@ class PanelErrorBoundary extends React.Component {
 }
 
 export function MerchantPanel({ storeKey, dealership, defaultVehicles, onExitToSite }) {
-  const { isStaff, loading, role } = useAuth();
+  const { isStaff, loading, role, mustChangePassword } = useAuth();
   const { tier } = useTier();
   const [tab, setTab] = useState('dashboard');
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
@@ -51,7 +54,7 @@ export function MerchantPanel({ storeKey, dealership, defaultVehicles, onExitToS
   const [leads, setLeads] = useState(() => storeSync.getLeads(storeKey));
   const confirmNavigation = next => {
     if (hasUnsavedChanges && typeof window !== 'undefined' && typeof window.confirm === 'function') {
-      if (!window.confirm('Há alterações não salvas na aba Loja. Deseja sair sem salvar?')) return;
+      if (!window.confirm('Há alterações não salvas nesta seção. Deseja sair sem salvar?')) return;
     }
     setHasUnsavedChanges(false);
     next();
@@ -62,6 +65,7 @@ export function MerchantPanel({ storeKey, dealership, defaultVehicles, onExitToS
   }), [storeKey]);
   if (loading) return <p role="status" className="p-8 text-white bg-slate-950 min-h-screen">Carregando acesso ao painel…</p>;
   if (!isStaff) return <LoginView storeKey={storeKey} storeName={dealership.nome} modelName={dealership.modelo} onLoginSuccess={() => setTab('dashboard')} onCancel={onExitToSite} />;
+  if (mustChangePassword) return <ProvisionalPasswordGate storeKey={storeKey} dealership={dealership} />;
   const allowed = canAccessMerchantRoute(tab, tier, role);
   const active = allowed ? tab : 'dashboard';
   const newSimulations = leads.filter(lead => lead.source === 'simulador_financiamento' && lead.status === 'novo');
