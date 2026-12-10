@@ -56,7 +56,8 @@ acesso à rota no frontend, desde que a edição inclua o módulo.
 | `audit_lgpd` — Auditoria e LGPD | Sim | Sim | Sim | P | Clientes de exemplo, sem cobertura de todas as bases |
 | `store_profile` (`store`) — Aba **Loja** (dados gerais e mídias) | Sim | Sim | Sim | T/G/P (leitura); G/P (edição geral); P (cadastrais) | Modo demo isolado por loja em `localStorage`; modo real em SQLite (migração 010) e imagens WebP sem EXIF (SVG proibido) |
 | Seção **Plano, mensalidade e faturas** dentro da aba **Loja** | Sim | Sim | Sim | P (somente leitura) | Exclusivo do proprietário; escrita restrita ao fornecedor (`ADMIN_API_KEY` / CLI `billing.js`); site público intocado nesta etapa |
-| `access_control` (`access`) — Aba **Acessos** (minha conta, sessões e matriz) | Sim | Sim | Sim | T/G/P | Expiração deslizante em 10 min de inatividade (servidor e front-end); atendente vê apenas própria conta, próprias sessões e matriz |
+| `access_control` (`access`) — Aba **Acessos** (minha conta e sessões) | Sim | Sim | Sim | T/G/P | Expiração deslizante em 10 min de inatividade (servidor e front-end); atendente vê apenas própria conta e próprias sessões |
+| Seção **Matriz de permissões por perfil** dentro da aba **Acessos** | Sim | Sim | Sim | G/P (somente leitura) | Visível apenas para Proprietário e Gerente; atendente não acessa a matriz (nem via `/api/access/overview`) |
 | Seção **Usuários do painel** (máx. 30 ativos) dentro da aba **Acessos** | Sim | Sim | Sim | P (todos os perfis) / G (apenas G e T) | Senha provisória única (`mustChangePassword` com bloqueio obrigatório até troca); anti-lockout do último Proprietário ativo |
 | Seção **Histórico de acessos e segurança** dentro da aba **Acessos** | Sim | Sim | Sim | P (somente leitura) | Paginado e filtrável em `audit_logs` (logins, falhas, bloqueios, expirações, trocas de senha e revogações); IPs mascarados |
 

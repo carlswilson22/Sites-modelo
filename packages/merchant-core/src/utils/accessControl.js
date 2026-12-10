@@ -405,8 +405,7 @@ export function getDemoAccessOverview(storeKey, actor, storage) {
       idleTimeoutMinutes: 10,
       idleTimeoutSeconds: 600
     },
-    ...(actor?.role === 'atendente' ? {} : { capacity: computeDemoCapacity(users) }),
-    permissionMatrix: buildDemoPermissionMatrix(),
+    ...(actor?.role === 'atendente' ? {} : { capacity: computeDemoCapacity(users), permissionMatrix: buildDemoPermissionMatrix() }),
     eventLabels: EVENT_LABELS
   };
 }

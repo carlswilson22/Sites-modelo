@@ -124,12 +124,20 @@ test('Hierarquia e RBAC: Atendente, Gerente e Proprietário em usuários, sessõ
   const managerAuth = { Authorization: `Bearer ${managerLogin.data.token}` };
   const attendantAuth = { Authorization: `Bearer ${attendantLogin.data.token}` };
 
-  // Atendente: acessa overview (sem capacity), próprias sessões; bloqueado em usuários e histórico
+  // Atendente: acessa overview (sem capacity e sem permissionMatrix), próprias sessões; bloqueado em usuários e histórico
   const attOverview = await api('GET', '/api/access/overview', undefined, attendantAuth);
   assert.equal(attOverview.status, 200);
   assert.equal(attOverview.data.capacity, undefined);
+  assert.equal(attOverview.data.permissionMatrix, undefined);
   assert.equal(attOverview.data.policy.idleTimeoutMinutes, 10);
-  assert.ok(Array.isArray(attOverview.data.permissionMatrix) && attOverview.data.permissionMatrix.length >= 6);
+
+  // Proprietário e Gerente recebem a matriz de permissões no overview
+  const mgrOverview = await api('GET', '/api/access/overview', undefined, managerAuth);
+  assert.equal(mgrOverview.status, 200);
+  assert.ok(Array.isArray(mgrOverview.data.permissionMatrix) && mgrOverview.data.permissionMatrix.length >= 6);
+  const ownerOverview = await api('GET', '/api/access/overview', undefined, ownerAuth);
+  assert.equal(ownerOverview.status, 200);
+  assert.ok(Array.isArray(ownerOverview.data.permissionMatrix) && ownerOverview.data.permissionMatrix.length >= 6);
 
   assert.equal((await api('GET', '/api/access/users', undefined, attendantAuth)).status, 403);
   assert.equal((await api('POST', '/api/access/users', { name: 'X', email: 'x@loja.com', role: 'atendente' }, attendantAuth)).status, 403);

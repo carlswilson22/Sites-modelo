@@ -172,7 +172,7 @@ export function AccessView({ storeKey = 'default', onDirtyChange }) {
   };
 
   const account = overview?.account || user || {};
-  const matrix = overview?.permissionMatrix || buildDemoPermissionMatrix();
+  const matrix = canManageUsers ? (overview?.permissionMatrix || buildDemoPermissionMatrix()) : [];
 
   return (
     <div className="space-y-6 text-slate-100">
@@ -350,7 +350,8 @@ export function AccessView({ storeKey = 'default', onDirtyChange }) {
             />
           )}
 
-          {/* Matriz de permissões por perfil (somente leitura, todos os perfis) */}
+          {/* Matriz de permissões por perfil (somente leitura; exclusivo proprietário e gerente) */}
+          {canManageUsers && (
           <section aria-labelledby="access-matrix-heading" className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 sm:p-6 space-y-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2.5">
@@ -388,6 +389,7 @@ export function AccessView({ storeKey = 'default', onDirtyChange }) {
               </table>
             </div>
           </section>
+          )}
         </>
       )}
     </div>

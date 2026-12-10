@@ -50,8 +50,7 @@ export async function handleAccessRoutes(req, res, pathname, body) {
         idleTimeoutMinutes: Math.round(idleMs / 60000),
         idleTimeoutSeconds: Math.round(idleMs / 1000)
       },
-      ...(actor.role === 'atendente' ? {} : { capacity: stats }),
-      permissionMatrix: buildPermissionMatrix(),
+      ...(actor.role === 'atendente' ? {} : { capacity: stats, permissionMatrix: buildPermissionMatrix() }),
       eventLabels: SECURITY_ACTION_LABELS
     });
   }

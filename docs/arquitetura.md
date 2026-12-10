@@ -319,7 +319,7 @@ Assinatura eletrônica, pagamento on-line, aplicativo móvel, integração diret
   - `login_failures`: tabela dedicada para bloqueio temporário progressivo contra força bruta (`failed_attempts`, `first_failed_at`, `locked_until`), excluída de `server/src/cli/export.js`.
   - Índices adicionais em `sessions` e `audit_logs` para consultas e paginação eficientes; `backup.js` e `restore-test.js` validados com a versão `011`.
 - **Rotas, hierarquia e invariantes de segurança (`server/src/policy.js` e `server/src/routes/accessRoutes.js`):**
-  - **Visibilidade geral e matriz (`GET /api/access/overview`):** acessível a `proprietario`, `gerente` e `atendente`; entrega dados resumidos da conta, regra de inatividade de 10 minutos e matriz de permissões derivada diretamente de `policy.js`.
+  - **Visibilidade geral e matriz (`GET /api/access/overview`):** acessível a `proprietario`, `gerente` e `atendente`; entrega dados resumidos da conta e regra de inatividade de 10 minutos para todos, e entrega a matriz de permissões derivada de `policy.js` exclusivamente para `proprietario` e `gerente` (`atendente` não visualiza a matriz).
   - **Gestão de usuários (`GET/POST/PATCH /api/access/users` e `POST /api/access/users/:id/reset-password`):** permitida para `proprietario` e `gerente` (`atendente` recebe `403`):
     - **Limite rígido de 30 usuários ativos por loja** (`active = 1`; contas desativadas liberam vaga; a 31ª criação ou reativação retorna `409`).
     - **Hierarquia do Gerente:** visualiza toda a equipe, mas só cria, edita, ativa/desativa e redefine senha provisória de `gerente` e `atendente`; qualquer tentativa sobre `proprietario` (criar, promover, editar, desativar ou redefinir senha) retorna `403`.

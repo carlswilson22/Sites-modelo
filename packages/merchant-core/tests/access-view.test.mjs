@@ -142,6 +142,9 @@ test('Validação e regras do modo demonstração isolam dados por loja e impõe
   const attendant = { id: 3, name: 'Lucas', email: 'atendente@demo.invalid', role: 'atendente' };
 
   assert.equal(getDemoAccessOverview('autoelite', owner, storage).policy.idleTimeoutMinutes, 10);
+  assert.ok(Array.isArray(getDemoAccessOverview('autoelite', owner, storage).permissionMatrix));
+  assert.ok(Array.isArray(getDemoAccessOverview('autoelite', manager, storage).permissionMatrix));
+  assert.equal(getDemoAccessOverview('autoelite', attendant, storage).permissionMatrix, undefined);
   assert.throws(() => listDemoAccessUsers('autoelite', attendant, {}, storage), { status: 403 });
   assert.throws(() => listDemoAccessLogs('autoelite', manager, {}, storage), { status: 403 });
   assert.throws(() => createDemoAccessUser('autoelite', manager, { name: 'Dono Novo', email: 'dn@loja.com', role: 'proprietario' }, storage), { status: 403 });
@@ -284,10 +287,11 @@ test('AccessView em modo demonstração respeita visibilidade por perfil, sideba
       );
     });
     await wait(() => container.textContent.includes('Protegido (Proprietário)'), 'linha protegida para gerente');
+    assert.ok(container.textContent.includes('Matriz de permissões por perfil'));
     assert.equal(container.textContent.includes('Histórico de acessos e eventos de segurança'), false);
     await act(async () => { root.unmount(); root = null; });
 
-    // Atendente: NÃO vê lista de usuários nem histórico, apenas Minha conta, sessões e Matriz
+    // Atendente: NÃO vê lista de usuários, histórico nem Matriz de permissões; vê apenas Minha conta e próprias sessões
     window.sessionStorage.setItem(
       'store_access_autoelite',
       JSON.stringify({
@@ -307,9 +311,10 @@ test('AccessView em modo demonstração respeita visibilidade por perfil, sideba
         )
       );
     });
-    await wait(() => container.textContent.includes('Matriz de permissões por perfil'), 'matriz para atendente');
+    await wait(() => container.textContent.includes('Sessões ativas e dispositivos conectados'), 'sessões para atendente');
     assert.equal(container.textContent.includes('Usuários do painel'), false);
     assert.equal(container.textContent.includes('Histórico de acessos e eventos de segurança'), false);
+    assert.equal(container.textContent.includes('Matriz de permissões por perfil'), false);
   } finally {
     if (root) await act(async () => root.unmount());
     env.restore();
