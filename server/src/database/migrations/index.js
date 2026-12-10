@@ -11,7 +11,8 @@ import { MIGRATION_005 } from './005_agenda_leads.js';
 import { MIGRATION_006 } from './006_lembretes.js';
 import { MIGRATION_007 } from './007_placa_fipe_manual.js';
 import { MIGRATION_008 } from './008_registros_de_acesso.js';
-import { MIGRATION_009 } from './009_store_profile.js';
+import { MIGRATION_009 } from './009_alerta_preco_disparado.js';
+import { MIGRATION_010 } from './010_store_profile.js';
 
 export const migrations = [
   // 001 usa CREATE IF NOT EXISTS, então é segura em bancos criados antes do runner existir.
@@ -23,5 +24,6 @@ export const migrations = [
   { id: 6, name: 'lembretes_da_agenda', sql: MIGRATION_006 },
   { id: 7, name: 'placa_e_fipe_manual', sql: MIGRATION_007 },
   { id: 8, name: 'registros_de_acesso', sql: MIGRATION_008 },
-  { id: 9, name: 'aba_loja_perfil_e_cobranca', sql: MIGRATION_009 }
+  { id: 9, name: 'alerta_preco_disparado', sql: MIGRATION_009 },
+  { id: 10, name: 'aba_loja_perfil_e_cobranca', sql: MIGRATION_010 }
 ];

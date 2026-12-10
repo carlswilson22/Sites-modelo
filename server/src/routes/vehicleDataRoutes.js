@@ -7,6 +7,8 @@ import { authenticate } from '../middlewares/authMiddleware.js';
 import { clientIp } from '../security/http.js';
 import { audit, sendJson } from './util.js';
 import { lookupVehicleByPlate } from '../services/vehicleData.js';
+import { inspectVehiclePhotos } from '../services/photoInspection.js';
+import { checkUsage, PAUSED_MESSAGE, recordUsage } from '../services/usage.js';
 import { deleteFipeReference, listFipeReferences, saveFipeReference } from '../services/fipeAdapter.js';
 
 const STATUS_HTTP = { ok: 200, nao_configurado: 200, nao_encontrado: 200, pausado: 429, erro: 502, invalida: 400 };
@@ -22,6 +24,23 @@ export async function handleVehicleDataRoutes(req, res, pathname, body) {
       audit(user, 'CONSULTA_PLACA', 'vehicle_lookups', result.plate, { status: result.status, cache: Boolean(result.cached) }, clientIp(req, req.trustProxy));
     }
     return sendJson(res, STATUS_HTTP[result.status] || 200, result), true;
+  }
+
+  // Scanner de avarias: cada foto analisada conta como uma geração na franquia de IA (contrato, item 3.3).
+  if (pathname === '/api/ai/photo-inspection' && req.method === 'POST') {
+    const { user } = authenticate(req);
+    const photos = Array.isArray(body?.photos) ? body.photos : [];
+    const usage = checkUsage('ai');
+    if (!usage.allowed || (usage.remainingBeforePause != null && usage.remainingBeforePause < photos.length)) {
+      return sendJson(res, 429, { status: 'pausado', error: PAUSED_MESSAGE('ai') }), true;
+    }
+    const result = await inspectVehiclePhotos({ photos, vehicle: body?.vehicle || {}, requestId: req.requestId });
+    if (result.status === 'ok') {
+      recordUsage('ai', result.photos, user?.id ?? null);
+      audit(user, 'SCANNER_AVARIAS', 'vehicles', body?.vehicle?.id ?? '', { fotos: result.photos, avarias: result.findings.length, condicao: result.overallCondition }, clientIp(req, req.trustProxy));
+    }
+    const http = { ok: 200, nao_configurado: 503, invalida: 400, erro: 502 }[result.status] || 200;
+    return sendJson(res, http, result), true;
   }
 
   if (pathname === '/api/fipe/references' && req.method === 'GET') {

@@ -3,8 +3,9 @@
  * Gestão de Contatos, Leads e WhatsApp (E6 - Nível 1)
  */
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { pendingPriceAlerts, priceAlertMessage, whatsappLink } from '../utils/priceAlerts.js';
 import { storeSync } from '../services/storeSync';
-import { buildLeadStatusUpdates, leadStatusLabels } from '../utils/leadHistory';
+import { buildLeadStatusUpdates, leadSourceLabel, leadStatusLabels } from '../utils/leadHistory';
 import { leadBooking, leadUnanswered } from '../utils/leadAgenda';
 import { MerchantModalTransition } from '../components/common/MerchantModalTransition';
 import { MerchantProposalChat } from '../components/common/ProposalChat';
@@ -46,7 +47,7 @@ export function LeadActionForm({ lead, storeKey, onSaved }) {
   </details>;
 }
 
-export function LeadsView({ storeKey = 'autoelite', onOpenContractWithClient, tier = 1, vehicles = [] }) {
+export function LeadsView({ storeKey = 'autoelite', onOpenContractWithClient, tier = 1, vehicles = [], dealership = {} }) {
   const [channel, setChannel] = useState('site');
   const [feedback, setFeedback] = useState('');
   const [leads, setLeads] = useState([]);
@@ -184,6 +185,22 @@ export function LeadsView({ storeKey = 'autoelite', onOpenContractWithClient, ti
         </div>
       </div>
 
+      {pendingPriceAlerts(leads).length > 0 && <section aria-labelledby="price-alerts-title" data-price-alerts className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-950">
+        <h2 id="price-alerts-title" className="text-sm font-bold">Alertas de preço atingidos ({pendingPriceAlerts(leads).length})</h2>
+        <p className="text-xs">O preço baixou até o valor que estes clientes pediram no site. Avise agora: é a hora de maior chance de venda.</p>
+        <ul className="mt-3 space-y-2">{pendingPriceAlerts(leads).map(lead => {
+          const link = whatsappLink(lead.phone, priceAlertMessage(lead, dealership?.nome || 'loja'));
+          return <li key={lead.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-200 bg-white p-3 text-sm">
+            <span className="font-semibold">{lead.name}</span>
+            <span className="text-slate-700">{lead.vehicle_title || lead.vehicleName} · pediu {Number(lead.targetPrice).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })} · agora {Number(lead.price_alert_new_price).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })}</span>
+            <span className="ml-auto flex gap-2">
+              {link && <a href={link} target="_blank" rel="noopener noreferrer" onClick={() => { try { storeSync.updateLead(storeKey, lead.id, { price_alert_notified_at: new Date().toISOString(), status: lead.status === 'novo' ? 'em_atendimento' : lead.status }); } catch (failure) { setFeedback(failure.message); } }} className="min-h-11 inline-flex items-center rounded-xl bg-emerald-600 px-3 font-semibold text-white">Avisar no WhatsApp</a>}
+              <button type="button" onClick={() => { try { storeSync.updateLead(storeKey, lead.id, { price_alert_notified_at: new Date().toISOString() }); } catch (failure) { setFeedback(failure.message); } }} className="min-h-11 rounded-xl border border-emerald-400 px-3 text-emerald-900">Já avisei</button>
+            </span>
+          </li>;
+        })}</ul>
+      </section>}
+
       {tier >= 3 && <div className="flex flex-wrap gap-2" aria-label="Canais de atendimento"><button type="button" aria-pressed={channel === 'site'} onClick={() => setChannel('site')} className={`min-h-11 rounded-xl border px-4 text-sm font-semibold ${channel === 'site' ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300 bg-white text-slate-800'}`}>Contatos do site</button><button type="button" aria-pressed={channel === 'olx'} onClick={() => setChannel('olx')} className={`min-h-11 rounded-xl border px-4 text-sm font-semibold ${channel === 'olx' ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300 bg-white text-slate-800'}`}>Chat OLX</button></div>}
       {tier >= 3 && channel === 'olx' ? <OlxChatDemo storeKey={storeKey} vehicles={vehicles} /> : <>
       {/* 2. Busca e Filtro de Situação */}
@@ -265,7 +282,7 @@ export function LeadsView({ storeKey = 'autoelite', onOpenContractWithClient, ti
                   <div className="text-xs text-slate-400 mt-1 flex flex-wrap items-center gap-2">
                     <span>{lead.phone}</span>
                     {lead.email && <span>• {lead.email}</span>}
-                    <span>• Origem: <strong className="text-slate-300 capitalize">{String(lead.source || 'site').replaceAll('_', ' ')}</strong></span>
+                    <span>• Origem: <strong className="text-slate-300">{leadSourceLabel(lead.source)}</strong></span>
                     <span>• Canal: {lead.marketing_source || 'Não informado'}{lead.marketing_campaign ? ` · Campanha: ${lead.marketing_campaign}` : ''}</span>
                   </div>
 

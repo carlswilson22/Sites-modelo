@@ -11,7 +11,7 @@ import { exportVehiclesToCsv } from '../utils/catalogExport.js';
 import { exportFinancialSummaryCsv } from '../utils/financialExport.js';
 import { normalizeVehicle } from '../utils/vehicles.js';
 
-export function FullFinancialView({ dealership = {}, vehicles = [] }) {
+export function FullFinancialView({ dealership = {}, vehicles = [], storeKey = 'autoelite' }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -24,7 +24,7 @@ export function FullFinancialView({ dealership = {}, vehicles = [] }) {
     setLoading(true);
     setError('');
     try {
-      const res = await apiClient.getFullFinancial();
+      const res = await apiClient.getFullFinancial({ storeKey, vehicles, storeName: dealership.nome });
       setData(res);
     } catch (failure) {
       setError(failure.message || 'Não foi possível carregar o demonstrativo financeiro.');
@@ -135,7 +135,7 @@ export function FullFinancialView({ dealership = {}, vehicles = [] }) {
             <TrendingUp className="w-4 h-4 text-emerald-400" />
           </div>
           <div className={`text-2xl font-black font-mono ${Number(salesMetrics?.totalRealizedProfit) < 0 ? 'text-red-400' : 'text-emerald-400'}`}>
-            {formatBrl(salesMetrics?.totalRealizedProfit)}
+            {salesMetrics?.totalRealizedProfit == null ? 'Sem custos lançados' : formatBrl(salesMetrics?.totalRealizedProfit)}
           </div>
           <div className="text-xs text-slate-400 mt-2">
             {salesMetrics?.totalSoldCars} vendas • Valor vendido: {formatBrl(salesMetrics?.totalSalesRevenue)}
@@ -195,7 +195,7 @@ export function FullFinancialView({ dealership = {}, vehicles = [] }) {
           </div>
 
           <p className="text-xs text-slate-400">
-            Resumo gerado a partir dos dados registrados pela loja, para apresentar a instituições financeiras. Não é parecer contábil nem auditoria. Na demonstração, os valores são de exemplo.
+            Resumo gerado a partir dos dados registrados pela loja, para apresentar a instituições financeiras. Não é parecer contábil nem auditoria. {data?.note || ''}
           </p>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 bg-slate-800/40 rounded-xl border border-slate-800">
@@ -205,7 +205,7 @@ export function FullFinancialView({ dealership = {}, vehicles = [] }) {
             </div>
             <div>
               <span className="text-[11px] text-slate-400 uppercase font-semibold">Resultado apurado 12M</span>
-              <div className="text-base font-bold text-emerald-400 font-mono mt-0.5">{formatBrl(bankReport.last12MonthsNetProfit)}</div>
+              <div className="text-base font-bold text-emerald-400 font-mono mt-0.5">{bankReport.last12MonthsNetProfit == null ? 'Sem custos lançados' : formatBrl(bankReport.last12MonthsNetProfit)}</div>
             </div>
             <div>
               <span className="text-[11px] text-slate-400 uppercase font-semibold">Estoque Total</span>

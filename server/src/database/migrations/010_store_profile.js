@@ -1,9 +1,9 @@
 /**
- * 009: dados da aba "Loja" (perfil institucional/cadastral, mídias da loja,
+ * 010: dados da aba "Loja" (perfil institucional/cadastral, mídias da loja,
  * cobrança do plano/avulsos configurada pelo fornecedor e faturas somente leitura).
  * Nenhum campo desta migração é exposto publicamente nesta etapa.
  */
-export const MIGRATION_009 = `
+export const MIGRATION_010 = `
 CREATE TABLE IF NOT EXISTS store_profile (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   store_name TEXT NOT NULL DEFAULT '',

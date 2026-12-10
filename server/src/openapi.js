@@ -86,6 +86,7 @@ export const OPERATIONS = [
   ['GET', '/api/tier3/funnel', 'Métricas', 'Funil e giro'],
 
   ['POST', '/api/ai/description', 'IA', 'Rascunho de descrição do anúncio'],
+  ['POST', '/api/ai/photo-inspection', 'IA', 'Scanner de avarias nas fotos do veículo'],
   ['GET', '/api/tier3/stories/templates', 'Stories', 'Modelos de Stories'],
   ['GET', '/api/tier3/instagram/status', 'Stories', 'Situação da conta Instagram'],
   ['GET', '/api/tier3/instagram/history', 'Stories', 'Histórico de publicações'],

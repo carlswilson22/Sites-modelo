@@ -16,7 +16,7 @@ export function HomePage({ vehicles = [], onNavigate, onSelectVehicle, isFavorit
         </div>
         <div className="text-white text-sm leading-relaxed space-y-4 lg:pb-3 drop-shadow-md">
           <p>Explore cada detalhe e encontre sua próxima escolha, no seu tempo.</p>
-          <button type="button" onClick={() => onNavigate('sobre-contato')} className="inline-flex items-center gap-2 min-h-11 text-sm text-amber-200">Conheça a Enterprise Premium<ArrowUpRight aria-hidden="true" className="w-4 h-4" /></button>
+          <button type="button" onClick={() => onNavigate('sobre-contato')} className="inline-flex items-center gap-2 min-h-11 text-sm text-amber-200">Conheça a {dealershipInfo.nome}<ArrowUpRight aria-hidden="true" className="w-4 h-4" /></button>
         </div>
       </div>
     </HeroVideoScrub>

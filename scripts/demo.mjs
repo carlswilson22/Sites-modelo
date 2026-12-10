@@ -7,6 +7,7 @@
  *       npm run demo -- --tier 2          (1 = Basic, 2 = Expert, 3 = Premium)
  *       npm run demo -- --model popular-dealership --tier 3
  *       npm run demo -- --color "#0f6cbd" --name "Minha Loja" --open [--rebuild]
+ *       Com GEMINI_API_KEY no ambiente, o módulo de IA (scanner de avarias) já vem ligado.
  *
  * Os dados vivem só na memória: ao parar (Ctrl+C) tudo some, e na próxima vez começa do zero.
  */
@@ -170,6 +171,14 @@ await call('PUT', '/api/provider/store/billing', {
   payment_status: 'em_dia',
   provider_contact: 'financeiro@fornecedor-demo.invalid (exemplo)'
 }, { 'x-admin-key': 'demo-admin-key-1234567890' });
+
+// Com a chave do Gemini no ambiente, liga o módulo de IA (descrição de anúncios e scanner de avarias nas fotos).
+if (process.env.GEMINI_API_KEY) {
+  await call('PUT', '/api/settings', { addons: ['ai'] }, { ...auth, 'X-Admin-Key': 'demo-admin-key-1234567890' });
+  console.log('IA ligada: scanner de avarias e descrição de anúncios usam o Gemini.');
+} else {
+  console.log('IA desligada: defina GEMINI_API_KEY antes de rodar para ver o scanner de avarias funcionando.');
+}
 
 const palette = [['#2b4a7a', '#7da0c8'], ['#7a2b2b', '#c88a8a'], ['#2b6a4a', '#8ac8a8'], ['#4a4a4a', '#b5b5b5'], ['#8a6a1f', '#d8c48a'], ['#3a2b6a', '#9a8ac8']];
 const extra = [

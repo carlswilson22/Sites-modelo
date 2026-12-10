@@ -24,7 +24,7 @@ entra na OS com data prevista (contrato v6, item 2.1).
 | Favoritos | Não | Sim | Sim | Visitante ou conta local por loja |
 | Comparação de dois a três veículos | Não | Sim | Sim | Pública, sem login |
 | TCO | Não | Sim | Sim | Estimativas, sem consulta externa |
-| Interesse em condição de preço | Não | Sim | Não (ainda não existe no visual editorial) | Cadastro local; sem notificações automáticas |
+| Interesse em condição de preço | Não | Sim | Não (ainda não existe no visual editorial) | Ao baixar o preço até o valor pedido, o alerta dispara: aparece no painel com mensagem pronta de WhatsApp (demonstração) e o cliente recebe e-mail (sistema real) |
 | Consultor virtual em tela própria | Não | Sim | Não (ainda não existe no visual editorial) | Respostas programadas, sem IA externa |
 
 ## Módulos do painel
@@ -38,7 +38,7 @@ acesso à rota no frontend, desde que a edição inclua o módulo.
 | `inventory` — Estoque | Sim | Sim | Sim | T/G/P | Cadastro, edição, publicação e mídia locais |
 | Cadastro rápido por placa no estoque | Sim | Sim | Sim | T/G/P | Placas de demonstração; sem consulta oficial ou FIPE |
 | `leads` — Contatos e propostas | Sim | Sim | Sim | T/G/P | Situações, observações, histórico, conversa local e exclusão confirmada |
-| Análise de fotos no painel | Não | Sim | Sim | T/G/P | Fotos anexadas pela equipe; verifica dimensões e iluminação localmente, sem detecção de avarias por IA |
+| Scanner de avarias nas fotos | Não | Sim | Sim | T/G/P | IA de visão (Gemini) no servidor aponta amassados, riscos, pintura, vidros, faróis e rodas, com a área marcada na foto; exige o módulo de IA e conta na franquia. Na demonstração estática só verifica luz e tamanho |
 | Chat OLX no atendimento | Não | Não | Sim | T/G/P | Conversas simuladas no navegador; não conecta à OLX |
 | `agenda` — Agenda e próximas ações | Sim | Sim | Sim | T/G/P | Lembretes, pedidos e acompanhamento de contatos |
 | `financing` — Financiamento | Sim | Sim | Sim | T/G/P | Estimativa com taxa manual |
@@ -48,12 +48,12 @@ acesso à rota no frontend, desde que a edição inclua o módulo.
 | `analytics` — Métricas do site | Não | Sim | Sim | G/P | Eventos do navegador, 7/30/90 dias |
 | `consignments` — Consignação | Não | Não | Sim | G/P | Dados e cálculos persistidos localmente |
 | Contratos avançados, dentro de `contracts` | Não | Não | Sim | G/P | Minutas com dados, numeração e aditivos |
-| `financial_full` — DRE e comissões | Não | Não | Sim | P | Números de exemplo |
+| `financial_full` — DRE e comissões | Não | Não | Sim | P | Calculado com estoque, vendas e gastos da loja; sem vendas ou custos lançados, a demonstração usa exemplos identificados na tela |
 | `market_pricing` — Mercado e leilão | Não | Não | Sim | T/G/P | Entradas manuais e cálculo |
-| `funnel` — Funil e giro | Não | Sim | Sim | G/P | Números de exemplo; no Expert desde 04/12/2026 |
+| `funnel` — Funil e giro | Não | Sim | Sim | G/P | Calculado com os contatos e o estoque, incluindo o tempo médio de primeira resposta |
 | `stories` — Estúdio de Stories | Não | Não | Sim | T/G/P | PNG e publicação fictícia local |
 | `audit_lgpd` — Auditoria e LGPD | Sim | Sim | Sim | P | Clientes de exemplo, sem cobertura de todas as bases |
-| `store_profile` (`store`) — Aba **Loja** (dados gerais e mídias) | Sim | Sim | Sim | T/G/P (leitura); G/P (edição geral); P (cadastrais) | Modo demo isolado por loja em `localStorage`; modo real em SQLite (migração 009) e imagens WebP sem EXIF (SVG proibido) |
+| `store_profile` (`store`) — Aba **Loja** (dados gerais e mídias) | Sim | Sim | Sim | T/G/P (leitura); G/P (edição geral); P (cadastrais) | Modo demo isolado por loja em `localStorage`; modo real em SQLite (migração 010) e imagens WebP sem EXIF (SVG proibido) |
 | Seção **Plano, mensalidade e faturas** dentro da aba **Loja** | Sim | Sim | Sim | P (somente leitura) | Exclusivo do proprietário; escrita restrita ao fornecedor (`ADMIN_API_KEY` / CLI `billing.js`); site público intocado nesta etapa |
 
 | Perfil | Enterprise Basic | Enterprise Expert | Enterprise Premium |

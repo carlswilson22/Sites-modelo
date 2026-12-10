@@ -81,7 +81,7 @@ export function createServer(settings = config) {
     let body = null;
     if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
       try {
-        const isUpload = /^\/api\/(vehicles\/\d+|store)\/media$/.test(pathname);
+        const isUpload = /^\/api\/(vehicles\/\d+|store)\/media$/.test(pathname) || pathname === '/api/ai/photo-inspection';
         body = await readJsonBody(req, isUpload ? settings.maxUploadBytes : settings.maxBodyBytes);
       } catch (err) {
         const tooLarge = err instanceof BodyTooLargeError;

@@ -288,10 +288,10 @@ Assinatura eletrônica, pagamento on-line, aplicativo móvel, integração diret
 
 ---
 
-## 15. Atualização (09/12/2026): Aba "Loja" (Módulo Core `store_profile` e Migração 009)
+## 15. Atualização (09/12/2026): Aba "Loja" (Módulo Core `store_profile` e Migração 010)
 
 - **Escopo e módulo Core:** o módulo `store_profile` foi adicionado a `CORE_MODULES` e `BASIC` em `server/src/modules.js`, garantindo a presença da aba **"Loja"** em todos os pacotes (1 Basic, 2 Expert e 3 Premium) e nos três visuais (`auto-dealership`, `popular-dealership`, `luxury-dealership`).
-- **Modelagem (Migração `009_store_profile.js`):** quatro tabelas dedicadas com integridade referencial, restrições `CHECK` e controle otimista de concorrência (`version`):
+- **Modelagem (Migração `010_store_profile.js`):** quatro tabelas dedicadas com integridade referencial, restrições `CHECK` e controle otimista de concorrência (`version`):
   - `store_profile` (linha única `id = 1`): identidade, descrição curta, razão social, nome fantasia, CNPJ, `responsible_name_encrypted` (cifrado com `AES-256-GCM`; CPF não é coletado), contato, endereço estruturado, link do Google Maps, horários (`business_hours_json`), redes sociais (`social_links_json`), texto institucional e até 8 diferenciais.
   - `store_media`: imagens nos slots únicos `logo`, `favicon`, `cover` e galeria (`gallery`, até 6 fotos) com `alt_text`, armazenadas via `storage.js` sob a chave `store/<uuid>.<ext>` e servidas exclusivamente de forma autenticada em `GET /api/store/media/:id`.
   - `store_billing` (linha única `id = 1`): valores em centavos inteiros (`package_amount_cents`, `addon_prices_json`, `adjustments_json`), vencimento, forma de pagamento, status (`em_dia`, `em_atraso`, `nao_informado`), canal do fornecedor e data da atualização pelo fornecedor.

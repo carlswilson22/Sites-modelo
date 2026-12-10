@@ -3,11 +3,11 @@ import { formatCurrency } from './formatters';
 
 export function buildVehicleWhatsappLink(vehicle, phone = dealershipInfo.whatsapp) {
   const text = 
-    `🚗 *Olá, Enterprise Basic!*\n\n` +
+    `*Olá, ${dealershipInfo.nome}!*\n\n` +
     `Tenho interesse no seguinte veículo do estoque:\n` +
     `• *Modelo:* ${vehicle.nome} ${vehicle.versao}\n` +
     `• *Ano:* ${vehicle.ano}\n` +
-    `• *Km:* ${vehicle.km.toLocaleString('pt-BR')} km\n` +
+    `• *Km:* ${Number(vehicle.km || 0).toLocaleString('pt-BR')} km\n` +
     `• *Valor à vista:* ${formatCurrency(vehicle.preco)}\n` +
     `• *Laudo:* ${vehicle.laudoCautelar?.status || 'Não informado'}\n\n` +
     `Gostaria de agendar uma visita e saber mais sobre as condições de negociação.`;
@@ -17,20 +17,20 @@ export function buildVehicleWhatsappLink(vehicle, phone = dealershipInfo.whatsap
 
 export function buildFinancingWhatsappLink(vehicle, entrada, prazo, parcela, phone = dealershipInfo.whatsapp) {
   const text = 
-    `💰 *Olá, Enterprise Basic!*\n\n` +
+    `*Olá, ${dealershipInfo.nome}!*\n\n` +
     `Fiz uma simulação de financiamento pelo site e gostaria de análise cadastral:\n` +
     `• *Veículo:* ${vehicle ? `${vehicle.nome} ${vehicle.versao}` : 'Seminovos em Geral'}\n` +
     `• *Valor de Entrada:* ${formatCurrency(entrada)}\n` +
     `• *Prazo:* ${prazo}x parcelas\n` +
     `• *Estimativa da Parcela:* ${formatCurrency(parcela)}/mês\n\n` +
-    `Poderiam simular com meu CPF junto aos bancos parceiros?`;
+    `Poderiam me passar as condições de financiamento da loja?`;
 
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }
 
 export function buildTradeInWhatsappLink(tradeIn, phone = dealershipInfo.whatsapp) {
   const text = 
-    `🔄 *Olá, Enterprise Basic! Proposta de Avaliação de Usado*\n\n` +
+    `*Olá, ${dealershipInfo.nome}! Proposta de Avaliação de Usado*\n\n` +
     `Gostaria de avaliar meu veículo para dar como entrada:\n` +
     `• *Nome:* ${tradeIn.nome || 'Não informado'}\n` +
     `• *Telefone:* ${tradeIn.telefone || 'Não informado'}\n` +
@@ -44,7 +44,7 @@ export function buildTradeInWhatsappLink(tradeIn, phone = dealershipInfo.whatsap
 }
 
 export function buildGeneralWhatsappLink(customMsg = '', phone = dealershipInfo.whatsapp) {
-  const defaultText = `👋 Olá, Enterprise Basic! Gostaria de falar com um consultor sobre o estoque de seminovos.`;
+  const defaultText = `Olá, ${dealershipInfo.nome}! Gostaria de falar com um consultor sobre o estoque de seminovos.`;
   const text = customMsg || defaultText;
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }

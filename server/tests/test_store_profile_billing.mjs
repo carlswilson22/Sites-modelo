@@ -64,20 +64,20 @@ async function loginAs(email, password = 'Admin@123456') {
   return res.data.token;
 }
 
-test('Migração 009 atualiza banco na versão 008 preservando dados existentes e mantendo idempotência', () => {
-  const legacyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'legacy-v8-'));
+test('Migração 010 atualiza banco na versão 009 preservando dados existentes e mantendo idempotência', () => {
+  const legacyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'legacy-v9-'));
   try {
     const dbFile = path.join(legacyDir, 'legacy.db');
     const db = new DatabaseSync(dbFile);
     db.exec('PRAGMA foreign_keys = ON;');
     db.exec('CREATE TABLE IF NOT EXISTS schema_migrations (id INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL)');
-    for (const m of migrations.filter(item => item.id <= 8)) {
+    for (const m of migrations.filter(item => item.id <= 9)) {
       db.exec(m.sql);
       db.prepare('INSERT INTO schema_migrations (id, name, applied_at) VALUES (?, ?, ?)').run(m.id, m.name, '2026-12-01T00:00:00Z');
     }
     db.prepare("INSERT INTO vehicles (title, year, color, price) VALUES ('Carro Legado', '2022', 'Prata', 55000)").run();
     const firstPass = runMigrations(db, { backupDir: path.join(legacyDir, 'backups') });
-    assert.deepEqual(firstPass, [9]);
+    assert.deepEqual(firstPass, [10]);
     const vehicle = db.prepare('SELECT title, price FROM vehicles').get();
     assert.equal(vehicle.title, 'Carro Legado');
     assert.equal(vehicle.price, 55000);

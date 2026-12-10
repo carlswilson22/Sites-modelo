@@ -119,12 +119,12 @@ export async function handleCustomerRoutes(req, res, pathname, body) {
     if (!vehicle) return sendJson(res, 404, { error: 'Veículo não encontrado.' });
     if (!(Number(desiredPrice) > 0)) return sendJson(res, 400, { error: 'Informe um valor desejado válido.' });
     if (consent !== true) return sendJson(res, 400, { error: 'É necessário aceitar o aviso de privacidade.' });
-    // Não monitora preço: registra um contato para a loja negociar (conforme o escopo do pacote).
+    // Registra o contato para a loja e o alerta: se o preço baixar até esse valor, o cliente recebe e-mail (priceAlertNotifier).
     const lead = db.prepare(`INSERT INTO leads (vehicle_id, name, phone, email, source, temperature, status, message, consent_lgpd, consent_version, consent_at)
       VALUES (?, ?, ?, ?, 'site_formulario', 'morno', 'novo', ?, 1, ?, ?)`)
       .run(vehicle.id, customer.name, customer.phone || 'não informado', customer.email, `Interesse em condição de preço: R$ ${Number(desiredPrice)} em ${vehicle.title}`, CONSENT_VERSION, new Date().toISOString());
     db.prepare('INSERT INTO price_alerts (customer_id, vehicle_id, desired_price, lead_id) VALUES (?, ?, ?, ?)').run(customer.id, vehicle.id, Number(desiredPrice), lead.lastInsertRowid);
-    return sendJson(res, 201, { message: 'Pedido registrado. A loja entrará em contato.' });
+    return sendJson(res, 201, { message: 'Pedido registrado. Avisaremos por e-mail se o preço chegar a esse valor.' });
   }
   return false;
 }

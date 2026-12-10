@@ -1107,12 +1107,16 @@ for (const [model, scenario] of scenarios) {
       const formInspection = createForm.querySelector('[data-photo-inspection]');
       assert.equal(Boolean(formInspection), model !== 'auto-dealership', 'Verificação de fotos deve estar apenas no Expert e Premium');
       if (formInspection) {
-        assert(formInspection.textContent.includes('IA não está conectada'), 'Avaliação deve explicar o limite atual da análise');
+        assert(formInspection.textContent.includes('Scanner de avarias'), 'Scanner de avarias deve aparecer no cadastro');
+        // Na demonstração estática não há servidor nem IA: o scanner explica isso e não inventa resultado.
+        [...formInspection.querySelectorAll('button')].find(item => item.textContent === 'Escanear avarias').click();
+        await wait(() => formInspection.textContent.includes('Nesta demonstração no navegador não há servidor conectado'));
+        assert(!formInspection.textContent.includes('avaria(s) em'), 'Demonstração não pode mostrar avarias inventadas');
         const oldInspectionImage = window.Image;
         const oldInspectionContext = window.HTMLCanvasElement.prototype.getContext;
         window.Image = class { width = 1000; height = 500; set src(value) { window.setTimeout(() => this.onload(), 0); } };
         window.HTMLCanvasElement.prototype.getContext = () => ({ drawImage() {}, getImageData: () => ({ data: new Uint8ClampedArray(64 * 64 * 4).fill(128) }) });
-        [...formInspection.querySelectorAll('button')].find(item => item.textContent === 'Verificar fotos').click();
+        [...formInspection.querySelectorAll('button')].find(item => item.textContent === 'Verificar luz e tamanho').click();
         await wait(() => formInspection.textContent.includes('1000 × 500 px'));
         window.Image = oldInspectionImage; window.HTMLCanvasElement.prototype.getContext = oldInspectionContext;
         await changeField(formInspection.querySelector('textarea'), 'Revisar a pintura');

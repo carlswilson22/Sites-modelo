@@ -328,7 +328,7 @@ export function VehicleForm({ selectedVehicle, vehicles, tier, error, onClose, o
                 </>}
               </section>}
 
-              {tier >= 2 && !selectedVehicle && !isRemote && <VehiclePhotoInspection photos={photos} note={photoReview} onNoteChange={setPhotoReview} />}
+              {tier >= 2 && !selectedVehicle && <VehiclePhotoInspection photos={photos} vehicle={formData} note={photoReview} onNoteChange={isRemote ? undefined : setPhotoReview} />}
 
               {/* Ficha do Anúncio (E5): Descrição Editável */}
               <div>

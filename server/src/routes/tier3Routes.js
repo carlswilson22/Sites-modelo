@@ -345,6 +345,14 @@ export async function handleTier3Routes(req, res, pathname, body) {
       return { ...vehicle, suggestedDiscountPercent: percent, suggestedNewPrice: Math.round(vehicle.price * (1 - percent / 100)) };
     });
 
+    // Tempo médio de primeira resposta: do contato até o primeiro registro no histórico de atendimento.
+    const response = db.prepare(`
+      SELECT AVG((julianday(first_at) - julianday(created_at)) * 1440) AS minutes FROM (
+        SELECT l.created_at, MIN(h.created_at) AS first_at FROM leads l JOIN lead_history h ON h.lead_id = l.id GROUP BY l.id
+      ) WHERE first_at >= created_at
+    `).get();
+    const averageResponseTimeMinutes = response?.minutes == null ? null : Math.round(response.minutes);
+
     return sendJson(res, 200, {
       hasData: totalLeads > 0,
       funnelSteps: [
@@ -353,7 +361,7 @@ export async function handleTier3Routes(req, res, pathname, body) {
         { step: 'Em atendimento ou ganhos', count: attendedLeads },
         { step: 'Vendas fechadas', count: wonLeads }
       ],
-      averageResponseTimeMinutes: null,
+      averageResponseTimeMinutes,
       staleVehiclesAlert: {
         totalStale: staleVehicles.length,
         rule: 'Sugestão por regra fixa: mais de 60 dias em estoque, desconto de 4%; mais de 90 dias, 7%. É um ponto de partida, não uma avaliação de mercado.',

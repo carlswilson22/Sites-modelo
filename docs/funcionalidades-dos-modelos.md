@@ -52,7 +52,7 @@ Vitrine panorâmica em tons cinza azulados, com veículos de valor médio, filtr
 - O precificador usa marca, modelo, ano, referência informada, custos de preparação e margem, sem consulta FIPE atualizada.
 - O financeiro registra gastos por veículo; as métricas contam eventos deste navegador, sem consolidar visitantes ou dispositivos.
 
-Nos modelos Expert e Premium, a equipe anexa fotos no cadastro ou na galeria do veículo e pode verificar dimensões e iluminação e registrar observações. A verificação é local, não detecta avarias por IA e os dados da demonstração ficam no navegador.
+Nos modelos Expert e Premium, a equipe anexa fotos no cadastro ou na galeria do veículo e usa o **Scanner de avarias**: a IA de visão no servidor da loja (Gemini) aponta amassados, riscos, pintura, ferrugem, vidros, faróis e rodas com problema, com gravidade, confiança e a área marcada na foto, e o resultado pode ir para as observações da avaliação. Exige o módulo de IA contratado; cada foto conta uma geração na franquia. É apoio à avaliação e não substitui vistoria cautelar. Na demonstração estática (sem servidor), só há a verificação local de luz e tamanho.
 
 ## Modelo 3 — Enterprise Premium
 

@@ -39,7 +39,7 @@ export function TradeInEvaluation({ vehicles = [] }) {
       if (!formData.consent || !formData.marca.trim() || !formData.modelo.trim()) throw new Error('Preencha o veículo e autorize o contato da loja.');
     } catch (failure) { setError(failure.message); return; }
     const text = 
-      `🔄 *Avaliação de Usado - ${dealershipInfo.nome}*\n\n` +
+      `*Avaliação de Usado - ${dealershipInfo.nome}*\n\n` +
       `• *Cliente:* ${formData.nome}\n` +
       `• *Telefone:* ${formData.telefone}\n` +
       `• *Meu Carro:* ${formData.marca} ${formData.modelo} (${formData.ano})\n` +
