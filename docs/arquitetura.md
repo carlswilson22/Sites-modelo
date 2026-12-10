@@ -285,3 +285,26 @@ Assinatura eletrônica, pagamento on-line, aplicativo móvel, integração diret
 | Suporte e manutenção consumirem mais horas que o previsto | Preço da mensalidade baseado em horas, com escopo de suporte no contrato |
 | Dado pessoal vazar por erro de configuração | Segredos por cliente, auditoria, testes de acesso por cargo |
 | Dependência de uma única conta de hospedagem | Backup externo e script de provisionamento que recria tudo em outro provedor |
+
+---
+
+## 15. Atualização (09/12/2026): Aba "Loja" (Módulo Core `store_profile` e Migração 009)
+
+- **Escopo e módulo Core:** o módulo `store_profile` foi adicionado a `CORE_MODULES` e `BASIC` em `server/src/modules.js`, garantindo a presença da aba **"Loja"** em todos os pacotes (1 Basic, 2 Expert e 3 Premium) e nos três visuais (`auto-dealership`, `popular-dealership`, `luxury-dealership`).
+- **Modelagem (Migração `009_store_profile.js`):** quatro tabelas dedicadas com integridade referencial, restrições `CHECK` e controle otimista de concorrência (`version`):
+  - `store_profile` (linha única `id = 1`): identidade, descrição curta, razão social, nome fantasia, CNPJ, `responsible_name_encrypted` (cifrado com `AES-256-GCM`; CPF não é coletado), contato, endereço estruturado, link do Google Maps, horários (`business_hours_json`), redes sociais (`social_links_json`), texto institucional e até 8 diferenciais.
+  - `store_media`: imagens nos slots únicos `logo`, `favicon`, `cover` e galeria (`gallery`, até 6 fotos) com `alt_text`, armazenadas via `storage.js` sob a chave `store/<uuid>.<ext>` e servidas exclusivamente de forma autenticada em `GET /api/store/media/:id`.
+  - `store_billing` (linha única `id = 1`): valores em centavos inteiros (`package_amount_cents`, `addon_prices_json`, `adjustments_json`), vencimento, forma de pagamento, status (`em_dia`, `em_atraso`, `nao_informado`), canal do fornecedor e data da atualização pelo fornecedor.
+  - `store_invoices`: histórico somente leitura de faturas (`reference_month`, `amount_cents`, `due_date`, `status`, `paid_at`, `notes`).
+- **Rotas, permissões e procedimento do fornecedor:**
+  - `GET /api/store/profile` e `GET /api/store/media/:id`: toda a equipe (`proprietario`, `gerente`, `atendente`).
+  - `PUT /api/store/profile`, `POST /api/store/media`, `PATCH /api/store/media/:id`, `DELETE /api/store/media/:id`: `proprietario` e `gerente` (atendente recebe `403`). Apenas `proprietario` pode alterar campos cadastrais (`legal_name`, `trade_name`, `cnpj`, `responsible_name`); se `gerente` alterá-los, recebe `403`.
+  - `GET /api/store/billing`: **exclusivo do `proprietario`** (`gerente` e `atendente` recebem `403`). Total mensal e detalhamento por pacote/avulsos/ajustes são calculados no servidor; valores ausentes retornam `null` e exibem `"Valor não informado"`. Não gera cobrança nem boleto.
+  - **Procedimento exclusivo da empresa fornecedora:** escrita via `PUT /api/provider/store/billing`, `POST /api/provider/store/invoices`, `PATCH /api/provider/store/invoices/:id` (protegidos por `access: 'provider'` + cabeçalho `x-admin-key` validado com `ADMIN_API_KEY` em tempo constante; negado a qualquer usuário da loja) ou via CLI `node --env-file=.env server/src/cli/billing.js` (`show`, `billing`, `invoice-add`, `invoice-update`). Todas as alterações gravam em `audit_logs` com ator `fornecedor` e sem expor valores sensíveis.
+- **Segurança de imagens e mapa:**
+  - Conversão automática para **WebP** via `<canvas>` no navegador (removendo metadados EXIF/GPS), validação por *magic bytes* no servidor (`detectImage`: somente WebP, PNG e JPEG) e **proibição estrita de SVG**.
+  - Mapa incorporado exibido em conjunto com endereço formatado e link `"Abrir no Google Maps"` (`rel="noopener noreferrer"`), com `<iframe>` restrito a URLs HTTPS oficiais do Google Maps, `sandbox="allow-scripts allow-same-origin"` e `referrerPolicy="no-referrer"`.
+- **Site público intocado e exposição futura controlada (pós-venda):**
+  - Durante a fase de demonstração comercial, **nenhuma rota pública retorna dados da aba "Loja"** e nenhum arquivo em `sites/*` é alimentado por `store_profile` ou `store_billing`.
+  - Após a venda para cliente real, uma etapa futura poderá criar um endpoint público somente leitura expondo exclusivamente um subconjunto explícito não sensível (`store_name`, `short_description`, `whatsapp`, `phone`, `email`, endereço comercial, link de mapa, horários, redes sociais, `about_text`, `differentials` e mídias da loja), mantendo **terminantemente excluídos** `legal_name`, `cnpj`, `responsible_name_encrypted`, `store_billing`, `store_invoices` e metadados internos.
+

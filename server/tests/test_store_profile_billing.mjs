@@ -390,3 +390,65 @@ test('CLI server/src/cli/billing.js configura cobrança e faturas em banco SQLit
     fs.rmSync(cliDir, { recursive: true, force: true });
   }
 });
+
+test('Provisionamento inicializa store_profile com --name e export.js preserva tabelas da aba Loja sem vazar cifragem', async () => {
+  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'prov-export-loja-'));
+  const provCli = fileURLToPath(new URL('../src/cli/provision.js', import.meta.url));
+  const exportCli = fileURLToPath(new URL('../src/cli/export.js', import.meta.url));
+  const clientSlug = 'loja-export-teste';
+  const clientDir = path.join(workDir, clientSlug);
+  const cleanEnv = { ...process.env };
+  for (const k of ['DATABASE_PATH', 'DATA_DIR', 'MEDIA_DIR', 'BACKUP_DIR', 'MERCHANT_TIER', 'DATA_ENCRYPTION_KEY', 'NODE_ENV', 'ADMIN_API_KEY', 'STORE_NAME', 'STORE_CNPJ', 'CORS_ORIGINS']) {
+    delete cleanEnv[k];
+  }
+  try {
+    const prov = spawnSync(process.execPath, [
+      '--no-warnings', provCli,
+      '--client', clientSlug,
+      '--tier', '2',
+      '--name', 'Revenda Horizonte',
+      '--cnpj', '11.222.333/0001-81',
+      '--city', 'Goiânia',
+      '--uf', 'GO',
+      '--owner-name', 'Ana Paula',
+      '--owner-email', 'ana@horizonte.com.br',
+      '--origin', 'https://www.horizonte.com.br',
+      '--port', '3199',
+      '--out', workDir
+    ], { encoding: 'utf8', env: cleanEnv });
+    assert.equal(prov.status, 0, prov.stderr);
+
+    const envVars = Object.fromEntries(
+      fs.readFileSync(path.join(clientDir, '.env'), 'utf8')
+        .split('\n')
+        .filter(line => /^[A-Z_]+=/.test(line))
+        .map(line => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)])
+    );
+    const instEnv = {
+      ...cleanEnv,
+      ...envVars,
+      DATA_DIR: path.join(clientDir, 'data'),
+      MEDIA_DIR: path.join(clientDir, 'data', 'media'),
+      BACKUP_DIR: path.join(clientDir, 'backups')
+    };
+
+    const db = new DatabaseSync(path.join(clientDir, 'data', 'merchant.db'));
+    const row = db.prepare('SELECT store_name, cnpj FROM store_profile WHERE id = 1').get();
+    assert.equal(row.store_name, 'Revenda Horizonte');
+    assert.equal(row.cnpj, '11.222.333/0001-81');
+    const bill = db.prepare('SELECT package_amount_cents FROM store_billing WHERE id = 1').get();
+    assert.equal(bill.package_amount_cents, null);
+    db.close();
+
+    const exportDir = path.join(workDir, 'export-out');
+    const exp = spawnSync(process.execPath, ['--no-warnings', exportCli, '--out', exportDir], { encoding: 'utf8', env: instEnv });
+    assert.equal(exp.status, 0, exp.stderr);
+    const exportedProfile = JSON.parse(fs.readFileSync(path.join(exportDir, 'store_profile.json'), 'utf8'));
+    assert.equal(exportedProfile[0].store_name, 'Revenda Horizonte');
+    assert.ok(fs.existsSync(path.join(exportDir, 'store_billing.json')));
+    assert.ok(fs.existsSync(path.join(exportDir, 'store_invoices.json')));
+    assert.ok(fs.existsSync(path.join(exportDir, 'store_media.json')));
+  } finally {
+    fs.rmSync(workDir, { recursive: true, force: true });
+  }
+});

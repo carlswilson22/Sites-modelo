@@ -53,12 +53,16 @@ acesso à rota no frontend, desde que a edição inclua o módulo.
 | `funnel` — Funil e giro | Não | Sim | Sim | G/P | Números de exemplo; no Expert desde 04/12/2026 |
 | `stories` — Estúdio de Stories | Não | Não | Sim | T/G/P | PNG e publicação fictícia local |
 | `audit_lgpd` — Auditoria e LGPD | Sim | Sim | Sim | P | Clientes de exemplo, sem cobertura de todas as bases |
+| `store_profile` (`store`) — Aba **Loja** (dados gerais e mídias) | Sim | Sim | Sim | T/G/P (leitura); G/P (edição geral); P (cadastrais) | Modo demo isolado por loja em `localStorage`; modo real em SQLite (migração 009) e imagens WebP sem EXIF (SVG proibido) |
+| Seção **Plano, mensalidade e faturas** dentro da aba **Loja** | Sim | Sim | Sim | P (somente leitura) | Exclusivo do proprietário; escrita restrita ao fornecedor (`ADMIN_API_KEY` / CLI `billing.js`); site público intocado nesta etapa |
 
 | Perfil | Enterprise Basic | Enterprise Expert | Enterprise Premium |
 | --- | --- | --- | --- |
 | Atendente | 6 | 7 | 9 |
 | Gerente | 6 | 9 | 12 |
 | Proprietário | 7 | 11 | 15 |
+
+*(Obs. 09/12/2026: com o módulo Core `store_profile` — aba **Loja** — cada perfil soma +1 rota disponível em todos os pacotes, com leitura de valores e faturas restrita ao Proprietário.)*
 
 Visitante/cliente não têm painel. Excluir veículo exige gerente/proprietário.
 Contratos reutilizam clientes existentes ou os cadastram durante a emissão;

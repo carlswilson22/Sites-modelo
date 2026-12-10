@@ -77,13 +77,20 @@ try {
   report.counts = { users: count('users'), vehicles: count('vehicles'), leads: count('leads'), clients: count('clients') };
   report.migrations = db.prepare('SELECT MAX(id) AS last FROM schema_migrations').get().last;
 
-  // A chave de criptografia precisa existir fora do servidor: sem ela, CPF e dados bancários não abrem.
-  const sample = db.prepare('SELECT cpf_encrypted FROM clients WHERE cpf_encrypted IS NOT NULL LIMIT 1').get();
+  // A chave de criptografia precisa existir fora do servidor: sem ela, dados sensíveis cifrados não abrem.
+  const clientSample = db.prepare('SELECT cpf_encrypted AS encrypted FROM clients WHERE cpf_encrypted IS NOT NULL LIMIT 1').get();
+  let storeSample = null;
+  if (!clientSample) {
+    try {
+      storeSample = db.prepare('SELECT responsible_name_encrypted AS encrypted FROM store_profile WHERE responsible_name_encrypted IS NOT NULL LIMIT 1').get();
+    } catch { storeSample = null; }
+  }
+  const sample = clientSample || storeSample;
   if (sample) {
     let opened = false;
     try {
-      const plain = decryptSensitive(sample.cpf_encrypted);
-      opened = Boolean(plain) && plain !== sample.cpf_encrypted && !String(plain).startsWith('[DADO_CORROMPIDO');
+      const plain = decryptSensitive(sample.encrypted);
+      opened = Boolean(plain) && plain !== sample.encrypted && !String(plain).startsWith('[DADO_CORROMPIDO');
     } catch { opened = false; }
     if (!opened) fail('A DATA_ENCRYPTION_KEY atual não abre os dados sensíveis do backup.');
     report.sensitiveDataReadable = true;
