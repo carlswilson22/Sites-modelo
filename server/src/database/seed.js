@@ -156,6 +156,25 @@ export async function runSeed(tier = 1) {
   `).run(storeName, storeName);
 
   if (process.env.SEED_DEMO === 'true') {
+    const demoNow = new Date().toISOString();
+    db.prepare('UPDATE users SET last_login_at = COALESCE(last_login_at, ?)').run(demoNow);
+
+    const hasAccessAudit = db.prepare("SELECT COUNT(*) AS n FROM audit_logs WHERE entity IN ('auth', 'users')").get().n;
+    if (hasAccessAudit === 0) {
+      db.prepare(`
+        INSERT INTO audit_logs (user_id, user_name, user_role, action, entity, entity_id, details, ip_address)
+        VALUES (?, ?, ?, 'USUARIO_CRIADO', 'users', '3', '{"role":"atendente","demo":true}', '127.0.0.1')
+      `).run(1, 'Carlos Silva (Proprietário)', 'proprietario');
+      db.prepare(`
+        INSERT INTO audit_logs (user_id, user_name, user_role, action, entity, entity_id, details, ip_address)
+        VALUES (?, ?, ?, 'SENHA_ALTERADA', 'auth', '2', '{"revokedOthers":true,"demo":true}', '127.0.0.1')
+      `).run(2, 'Renata Souza (Gerente)', 'gerente');
+      db.prepare(`
+        INSERT INTO audit_logs (user_id, user_name, user_role, action, entity, entity_id, details, ip_address)
+        VALUES (?, ?, ?, 'login', 'auth', '1', '{"demo":true}', '127.0.0.1')
+      `).run(1, 'Carlos Silva (Proprietário)', 'proprietario');
+    }
+
     const demoPackageCents = { 1: 19700, 2: 34700, 3: 59700 }[tier] || 19700;
     db.prepare(`
       UPDATE store_billing SET

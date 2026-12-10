@@ -120,6 +120,7 @@ const call = async (method, route, body, headers = {}) => {
 };
 const login = await call('POST', '/api/auth/login', { email: 'proprietario@lojaexemplo.com.br', password: 'Admin@123456' });
 const auth = { Authorization: `Bearer ${login.data.token}` };
+await call('POST', '/api/auth/login', { email: 'gerente@lojaexemplo.com.br', password: 'Admin@123456' }, { 'User-Agent': 'Mozilla/5.0 Chrome/124.0 Windows NT 10.0' });
 
 console.log('Cadastrando a loja, os carros e as fotos…');
 await call('PUT', '/api/settings', {

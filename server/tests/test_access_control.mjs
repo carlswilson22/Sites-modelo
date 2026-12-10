@@ -3,6 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 
 const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'access-control-test-'));
@@ -17,6 +19,7 @@ const { migrations } = await import('../src/database/migrations/index.js');
 const { loadConfig } = await import('../src/config.js');
 const { enabledModules } = await import('../src/modules.js');
 const { hashToken } = await import('../src/security/http.js');
+const { validatePassword } = await import('../src/routes/util.js');
 
 let server;
 let base;
@@ -354,4 +357,87 @@ test('Expiração por inatividade de 10 minutos, encerramento de outras sessões
   assert.equal(failedOnly.status, 200);
   assert.ok(failedOnly.data.items.length >= 1);
   assert.ok(failedOnly.data.items.every(i => i.action === 'LOGIN_FALHO'));
+});
+
+test('Provisão, export.js e backup/restore preservam esquema da migração 011 sem vazar senhas nem falhas de login', () => {
+  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'access-lote3-'));
+  let db = null;
+  try {
+    const cliDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/cli');
+    const outClients = path.join(workDir, 'clientes');
+    const cleanEnv = { ...process.env };
+    delete cleanEnv.DATABASE_PATH;
+    delete cleanEnv.DATA_DIR;
+    delete cleanEnv.MEDIA_DIR;
+    const prov = spawnSync(process.execPath, [
+      path.join(cliDir, 'provision.js'),
+      '--client', 'loja-acesso',
+      '--tier', '2',
+      '--name', 'Loja Acesso Teste',
+      '--cnpj', '11.222.333/0001-81',
+      '--city', 'Brasília',
+      '--uf', 'DF',
+      '--owner-name', 'Dono Provisao',
+      '--owner-email', 'dono@lojacesso.com.br',
+      '--origin', 'https://www.lojacesso.com.br',
+      '--out', outClients
+    ], { env: cleanEnv, encoding: 'utf8' });
+    assert.equal(prov.status, 0, prov.stderr);
+
+    const pwdMatch = prov.stdout.match(/Senha provisória:\s+(\S+)/);
+    assert.ok(pwdMatch && !validatePassword(pwdMatch[1], 10), 'provision.js deve gerar senha provisória forte');
+
+    const instDir = path.join(outClients, 'loja-acesso');
+    const dbPath = path.join(instDir, 'data', 'merchant.db');
+    db = new DatabaseSync(dbPath);
+    const owner = db.prepare("SELECT role, must_change_password, version FROM users WHERE email = 'dono@lojacesso.com.br'").get();
+    assert.equal(owner.role, 'proprietario');
+    assert.equal(owner.must_change_password, 1);
+    assert.equal(owner.version, 1);
+    const auditCreated = db.prepare("SELECT action FROM audit_logs WHERE entity = 'users' AND action = 'USUARIO_CRIADO'").get();
+    assert.ok(auditCreated);
+    db.close();
+    db = null;
+
+    const envVars = Object.fromEntries(
+      fs.readFileSync(path.join(instDir, '.env'), 'utf8')
+        .split('\n')
+        .filter(line => line && !line.startsWith('#') && line.includes('='))
+        .map(line => {
+          const i = line.indexOf('=');
+          return [line.slice(0, i), line.slice(i + 1)];
+        })
+    );
+    const runEnv = {
+      ...cleanEnv,
+      ...envVars,
+      NODE_ENV: 'development',
+      DATA_DIR: path.join(instDir, 'data'),
+      MEDIA_DIR: path.join(instDir, 'data', 'media'),
+      BACKUP_DIR: path.join(instDir, 'backups')
+    };
+
+    // Exportação exclui login_failures/sessions e não vaza password_hash
+    const exportDir = path.join(workDir, 'export');
+    const exp = spawnSync(process.execPath, [path.join(cliDir, 'export.js'), '--out', exportDir], { env: runEnv, encoding: 'utf8' });
+    assert.equal(exp.status, 0, exp.stderr);
+    assert.equal(fs.existsSync(path.join(exportDir, 'login_failures.json')), false);
+    assert.equal(fs.existsSync(path.join(exportDir, 'sessions.json')), false);
+    const exportedUsers = JSON.parse(fs.readFileSync(path.join(exportDir, 'users.json'), 'utf8'));
+    assert.equal(exportedUsers.length, 1);
+    assert.equal(exportedUsers[0].password_hash, undefined);
+
+    // Backup cifrado + restore-test confirmando migração 11
+    const backup = spawnSync(process.execPath, [path.join(cliDir, 'backup.js')], { env: runEnv, encoding: 'utf8' });
+    assert.equal(backup.status, 0, backup.stdout + backup.stderr);
+    const restore = spawnSync(process.execPath, [path.join(cliDir, 'restore-test.js')], { env: runEnv, encoding: 'utf8' });
+    assert.equal(restore.status, 0, restore.stdout + restore.stderr);
+    const report = JSON.parse(fs.readFileSync(path.join(runEnv.BACKUP_DIR, 'restore-test-status.json'), 'utf8'));
+    assert.equal(report.ok, true);
+    assert.equal(report.migrations, 11);
+    assert.equal(report.counts.users, 1);
+  } finally {
+    try { db?.close(); } catch {}
+    fs.rmSync(workDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+  }
 });

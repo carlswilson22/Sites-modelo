@@ -1,5 +1,5 @@
 #!/bin/sh
-# Reinicia a instalação de DEMONSTRAÇÃO com dados fictícios novos (incluindo perfil e cobrança de exemplo da aba Loja). Rodar todo dia (cron), ex.: 0 4 * * *
+# Reinicia a instalação de DEMONSTRAÇÃO com dados fictícios novos (incluindo abas Loja e Acessos). Rodar todo dia (cron), ex.: 0 4 * * *
 # Só use em uma instalação criada para demonstração (SEED_DEMO=true no .env). NUNCA em cliente real.
 # Uso: demo-reset.sh /srv/clientes/demo
 set -eu

@@ -135,6 +135,8 @@ Object.assign(process.env, {
 const { getDb } = await import('../database/db.js');
 const { hashPassword } = await import('../security/crypto.js');
 const { ALL_MODULES, writeSetting } = await import('../modules.js');
+const { generateTemporaryPassword } = await import('../services/accessControlService.js');
+const { audit } = await import('../routes/util.js');
 const unknown = addons.filter(item => !ALL_MODULES.includes(item));
 if (unknown.length) { fs.rmSync(dir, { recursive: true, force: true }); fail(`Módulo(s) desconhecido(s): ${unknown.join(', ')}. Válidos: ${ALL_MODULES.join(', ')}`); }
 
@@ -148,9 +150,10 @@ db.prepare(`
     address_city = ?, address_state = ?, updated_at = CURRENT_TIMESTAMP
   WHERE id = 1
 `).run(name.trim(), name.trim(), cnpj, leadsEmail, city.trim(), uf);
-const password = `${crypto.randomBytes(9).toString('base64url')}a1`;
-db.prepare('INSERT INTO users (name, email, password_hash, role, tier, active, must_change_password) VALUES (?, ?, ?, ?, ?, 1, 1)')
+const password = generateTemporaryPassword(14);
+const ownerInsert = db.prepare('INSERT INTO users (name, email, password_hash, role, tier, active, must_change_password, version) VALUES (?, ?, ?, ?, ?, 1, 1, 1)')
   .run(ownerName.trim(), ownerEmail, await hashPassword(password), 'proprietario', tier);
+audit({ id: null, name: 'Sistema', role: 'sistema' }, 'USUARIO_CRIADO', 'users', String(ownerInsert.lastInsertRowid), { role: 'proprietario', via: 'provision' }, '127.0.0.1');
 db.close();
 
 console.log(`\nInstalação criada em ${dir}`);
