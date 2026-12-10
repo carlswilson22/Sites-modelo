@@ -1,6 +1,14 @@
 import { isDemoMode, createDemoAccount } from './demoConfig';
 import { loginDemoCustomer, registerDemoCustomer } from './demoCustomerAccounts.js';
 import { API_BASE_URL, apiFetch, isRemote } from './remote.js';
+import {
+  deleteDemoStoreMedia,
+  getDemoStoreBilling,
+  getDemoStoreProfile,
+  saveDemoStoreProfile,
+  updateDemoStoreMedia,
+  uploadDemoStoreMedia
+} from '../utils/storeProfile.js';
 import { demoSalesFunnel } from '../utils/dashboardMetrics.js';
 /**
  * packages/merchant-core/src/services/apiClient.js
@@ -234,5 +242,36 @@ export const apiClient = {
 
   async anonymizeLgpd(clientId, storeKey) {
     return toolApi('/tier3/lgpd/anonymize/' + encodeURIComponent(clientId), { method: 'POST' }, async () => (await loadSamples()).anonymize(storeKey, clientId));
+  },
+
+  // Módulo Core: Aba Loja
+  async getStoreProfile(storeKey, dealership) {
+    if (isDemoMode) return getDemoStoreProfile(storeKey, dealership);
+    return apiFetch('/store/profile');
+  },
+
+  async updateStoreProfile(storeKey, payload, dealership) {
+    if (isDemoMode) return saveDemoStoreProfile(storeKey, payload, dealership);
+    return apiFetch('/store/profile', { method: 'PUT', body: payload });
+  },
+
+  async uploadStoreMedia(storeKey, payload, dealership) {
+    if (isDemoMode) return uploadDemoStoreMedia(storeKey, payload, dealership);
+    return apiFetch('/store/media', { method: 'POST', body: payload });
+  },
+
+  async updateStoreMedia(storeKey, mediaId, payload, dealership) {
+    if (isDemoMode) return updateDemoStoreMedia(storeKey, mediaId, payload, dealership);
+    return apiFetch(`/store/media/${encodeURIComponent(mediaId)}`, { method: 'PATCH', body: payload });
+  },
+
+  async deleteStoreMedia(storeKey, mediaId, dealership) {
+    if (isDemoMode) return deleteDemoStoreMedia(storeKey, mediaId, dealership);
+    return apiFetch(`/store/media/${encodeURIComponent(mediaId)}`, { method: 'DELETE' });
+  },
+
+  async getStoreBilling(tier = 1) {
+    if (isDemoMode) return getDemoStoreBilling(tier);
+    return apiFetch('/store/billing');
   }
 };

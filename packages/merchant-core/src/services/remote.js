@@ -19,6 +19,8 @@ export const API_BASE_URL = `${API_ORIGIN}/api`;
 
 /** Fotos vêm do servidor como "/media/..."; o front pode estar em outro endereço. */
 export const mediaUrl = url => (typeof url === 'string' && url.startsWith('/media/') ? `${API_ORIGIN}${url}` : url);
+/** Imagens da aba Loja vêm autenticadas em "/api/store/media/...". */
+export const storeMediaUrl = url => (typeof url === 'string' && url.startsWith('/api/') ? `${API_ORIGIN}${url}` : url);
 /** Volta ao caminho "/media/..." (para comparar com o que o servidor guardou). */
 export const mediaPath = url => (typeof url === 'string' && API_ORIGIN && url.startsWith(`${API_ORIGIN}/media/`) ? url.slice(API_ORIGIN.length) : url);
 

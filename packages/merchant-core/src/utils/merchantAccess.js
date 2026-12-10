@@ -7,6 +7,7 @@ export const merchantPermissions = {
   consignments: { tier: 3, roles: ['gerente'] }, contracts_adv: { tier: 3, roles: ['gerente'] },
   financial_full: { tier: 3, roles: [] }, market_pricing: { tier: 3 },
   funnel: { tier: 2, roles: ['gerente'] }, stories: { tier: 3 }, audit_lgpd: { tier: 1, roles: [] },
+  store: { tier: 1 },
 };
 
 export function canAccessMerchantRoute(routeId, tier, role) {

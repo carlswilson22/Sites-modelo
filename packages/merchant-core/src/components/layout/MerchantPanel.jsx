@@ -21,11 +21,12 @@ import { StoryStudioView } from '../../pages/StoryStudioView';
 import { AuditLgpdView } from '../../pages/AuditLgpdView';
 import { AnalyticsView } from '../../pages/AnalyticsView';
 import { FinancingView } from '../../pages/FinancingView';
+import { StoreView } from '../../pages/StoreView';
 
 const merchantViews = { dashboard: DashboardView, inventory: InventoryView, leads: LeadsView, agenda: AgendaView,
   financing: FinancingView, fipe: FipePricingView, contracts: ContractsCenter, financial: FinancialView, analytics: AnalyticsView,
   consignments: ConsignmentsView, financial_full: FullFinancialView,
-  market_pricing: MarketPricingView, funnel: SalesFunnelView, stories: StoryStudioView, audit_lgpd: AuditLgpdView };
+  market_pricing: MarketPricingView, funnel: SalesFunnelView, stories: StoryStudioView, audit_lgpd: AuditLgpdView, store: StoreView };
 export const merchantRoutes = Object.fromEntries(Object.entries(merchantViews).map(([id, component]) => [id, { component, ...merchantPermissions[id] }]));
 
 class PanelErrorBoundary extends React.Component {
@@ -44,9 +45,17 @@ export function MerchantPanel({ storeKey, dealership, defaultVehicles, onExitToS
   const { isStaff, loading, role } = useAuth();
   const { tier } = useTier();
   const [tab, setTab] = useState('dashboard');
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [client, setClient] = useState(null);
   const [vehicles, setVehicles] = useState(() => storeSync.getVehicles(storeKey, defaultVehicles));
   const [leads, setLeads] = useState(() => storeSync.getLeads(storeKey));
+  const confirmNavigation = next => {
+    if (hasUnsavedChanges && typeof window !== 'undefined' && typeof window.confirm === 'function') {
+      if (!window.confirm('Há alterações não salvas na aba Loja. Deseja sair sem salvar?')) return;
+    }
+    setHasUnsavedChanges(false);
+    next();
+  };
   useEffect(() => storeSync.subscribe(storeKey, detail => {
     if (detail.type === 'VEHICLES_UPDATED') setVehicles(detail.vehicles);
     if (detail.type === 'LEADS_UPDATED') setLeads(detail.leads);
@@ -57,7 +66,7 @@ export function MerchantPanel({ storeKey, dealership, defaultVehicles, onExitToS
   const active = allowed ? tab : 'dashboard';
   const newSimulations = leads.filter(lead => lead.source === 'simulador_financiamento' && lead.status === 'novo');
   const newProposals = leads.filter(lead => lead.source === 'proposta_site' && lead.status === 'novo');
-  return <MerchantShell storeKey={storeKey} storeName={dealership.nome} modelName={dealership.modelo} activeTab={active} onSelectTab={setTab} onExitToSite={onExitToSite}>
+  return <MerchantShell storeKey={storeKey} storeName={dealership.nome} modelName={dealership.modelo} activeTab={active} onSelectTab={nextTab => { if (nextTab !== active) confirmNavigation(() => setTab(nextTab)); }} onExitToSite={onExitToSite ? () => confirmNavigation(onExitToSite) : undefined}>
     {active !== 'leads' && newSimulations.length > 0 && <button type="button" onClick={() => setTab('leads')} className="mb-6 w-full rounded-2xl border border-blue-400/40 bg-blue-500/10 p-4 text-left text-sm text-blue-100 hover:bg-blue-500/20" aria-label={`${newSimulations.length} novas simulações de financiamento. Abrir contatos`}>
       <strong className="block text-white">{newSimulations.length === 1 ? 'Nova simulação de financiamento' : `${newSimulations.length} novas simulações de financiamento`}</strong>
       <span>Veja os dados do veículo e do contato em Contatos e propostas.</span>
@@ -71,7 +80,8 @@ export function MerchantPanel({ storeKey, dealership, defaultVehicles, onExitToS
       return <PanelErrorBoundary key={`${visible}-${storeKey}`} onRecover={() => setTab('dashboard')}>
         {View ? <View storeKey={storeKey} defaultVehicles={defaultVehicles} vehicles={vehicles} tier={tier}
           dealership={{ ...dealership, ...dealership.endereco }} selectedClient={client}
-          onNavigateTo={setTab} onClientPrefilled={() => setClient(null)} onOpenContractWithClient={selected => { setClient(selected); setTab('contracts'); }} />
+          onDirtyChange={setHasUnsavedChanges}
+          onNavigateTo={nextTab => confirmNavigation(() => setTab(nextTab))} onClientPrefilled={() => setClient(null)} onOpenContractWithClient={selected => confirmNavigation(() => { setClient(selected); setTab('contracts'); })} />
           : <p role="status">Selecione uma funcionalidade no menu.</p>}
       </PanelErrorBoundary>;
     }}</MerchantViewTransition>

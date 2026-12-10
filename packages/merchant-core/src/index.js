@@ -24,5 +24,6 @@ export { MarketPricingView } from './pages/MarketPricingView';
 export { SalesFunnelView } from './pages/SalesFunnelView';
 export { StoryStudioView } from './pages/StoryStudioView';
 export { AuditLgpdView } from './pages/AuditLgpdView';
+export { StoreView } from './pages/StoreView';
 export { apiClient } from './services/apiClient';
 export { storeSync } from './services/storeSync';
