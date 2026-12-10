@@ -135,6 +135,52 @@ export async function runSeed(tier = 1) {
     'percentual', 6.0, 350.00, 15.00, '2026-11-01', '2026-12-01', 5, 'ativo'
   );
 
+  // 9. Dados iniciais da aba "Loja" (perfil institucional + cobrança demonstrativa só quando SEED_DEMO=true)
+  const storeName = process.env.STORE_NAME || 'Loja Exemplo Multimarcas';
+  db.prepare(`
+    UPDATE store_profile SET
+      store_name = CASE WHEN store_name = '' THEN ? ELSE store_name END,
+      trade_name = CASE WHEN trade_name = '' THEN ? ELSE trade_name END,
+      short_description = CASE WHEN short_description = '' THEN 'Seminovos selecionados (dados de demonstração)' ELSE short_description END,
+      whatsapp = CASE WHEN whatsapp = '' THEN '(61) 99999-0000' ELSE whatsapp END,
+      phone = CASE WHEN phone = '' THEN '(61) 3333-0000' ELSE phone END,
+      email = CASE WHEN email = '' THEN 'contato@lojaexemplo.com.br' ELSE email END,
+      address_street = CASE WHEN address_street = '' THEN 'SIA Trecho 3' ELSE address_street END,
+      address_number = CASE WHEN address_number = '' THEN 'Lote 10' ELSE address_number END,
+      address_neighborhood = CASE WHEN address_neighborhood = '' THEN 'Guará' ELSE address_neighborhood END,
+      address_city = CASE WHEN address_city = '' THEN 'Brasília' ELSE address_city END,
+      address_state = CASE WHEN address_state = '' THEN 'DF' ELSE address_state END,
+      address_zip = CASE WHEN address_zip = '' THEN '71200-030' ELSE address_zip END,
+      about_text = CASE WHEN about_text = '' THEN 'Cadastro demonstrativo para exibição do painel administrativo.' ELSE about_text END
+    WHERE id = 1
+  `).run(storeName, storeName);
+
+  if (process.env.SEED_DEMO === 'true') {
+    const demoPackageCents = { 1: 19700, 2: 34700, 3: 59700 }[tier] || 19700;
+    db.prepare(`
+      UPDATE store_billing SET
+        package_amount_cents = COALESCE(package_amount_cents, ?),
+        due_day = COALESCE(due_day, 10),
+        payment_method = CASE WHEN payment_method = '' THEN 'Pix (exemplo)' ELSE payment_method END,
+        payment_status = CASE WHEN payment_status = 'nao_informado' THEN 'em_dia' ELSE payment_status END,
+        provider_contact = CASE WHEN provider_contact = '' THEN 'financeiro@fornecedor-demo.invalid (exemplo)' ELSE provider_contact END,
+        provider_updated_at = COALESCE(provider_updated_at, CURRENT_TIMESTAMP)
+      WHERE id = 1
+    `).run(demoPackageCents);
+
+    const invCount = db.prepare('SELECT COUNT(*) AS n FROM store_invoices').get().n;
+    if (invCount === 0) {
+      db.prepare(`
+        INSERT INTO store_invoices (reference_month, amount_cents, due_date, status, paid_at, notes)
+        VALUES ('2026-12', ?, '2026-12-10', 'paga', '2026-12-08', 'Fatura de exemplo (demonstração)')
+      `).run(demoPackageCents);
+      db.prepare(`
+        INSERT INTO store_invoices (reference_month, amount_cents, due_date, status, paid_at, notes)
+        VALUES ('2026-11', ?, '2026-11-10', 'paga', '2026-11-09', 'Fatura de exemplo (demonstração)')
+      `).run(demoPackageCents);
+    }
+  }
+
   backfillSlugs(db);
   return { message: 'Seed de demonstração fictícia inserido com sucesso!' };
 }

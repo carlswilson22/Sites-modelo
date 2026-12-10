@@ -100,6 +100,9 @@ export const OPERATIONS = [
   ['PATCH', '/api/store/media/{id}', 'Loja', 'Atualizar texto alternativo ou ordem da mídia da loja'],
   ['DELETE', '/api/store/media/{id}', 'Loja', 'Remover mídia da aba Loja'],
   ['GET', '/api/store/billing', 'Loja', 'Consultar plano, mensalidade detalhada e faturas (exclusivo do proprietário)'],
+  ['PUT', '/api/provider/store/billing', 'Fornecedor', 'Configurar valores do pacote, avulsos, vencimento e status da cobrança'],
+  ['POST', '/api/provider/store/invoices', 'Fornecedor', 'Registrar fatura da loja'],
+  ['PATCH', '/api/provider/store/invoices/{id}', 'Fornecedor', 'Atualizar fatura da loja'],
   ['GET', '/api/users', 'Configuração', 'Listar equipe'],
   ['POST', '/api/users', 'Configuração', 'Cadastrar membro da equipe'],
   ['PATCH', '/api/users/{id}', 'Configuração', 'Alterar/desligar membro'],
@@ -118,6 +121,7 @@ const ROLE_LABEL = { proprietario: 'proprietário', gerente: 'gerente', atendent
 function describeAccess(rule) {
   if (rule.access === 'public') return 'Pública.';
   if (rule.access === 'customer') return 'Cliente do site autenticado.';
+  if (rule.access === 'provider') return 'Empresa fornecedora (chave ADMIN_API_KEY no cabeçalho x-admin-key).';
   if (!rule.roles) return 'Equipe autenticada (todos os perfis).';
   const roles = ['proprietario', ...rule.roles].map(role => ROLE_LABEL[role] || role);
   return `Equipe autenticada: ${roles.join(', ')}.`;
@@ -131,6 +135,11 @@ export function buildSpec() {
     const params = [...template.matchAll(/\{(\w+)\}/g)].map(([, name]) => ({
       name, in: 'path', required: true, schema: { type: name === 'id' || name.endsWith('Id') ? 'integer' : 'string' }
     }));
+    const securityScheme = rule.access === 'customer'
+      ? 'customerSession'
+      : rule.access === 'provider'
+        ? 'providerAdminKey'
+        : 'staffSession';
     const operation = {
       tags: [tag],
       summary,
@@ -139,11 +148,11 @@ export function buildSpec() {
       'x-roles': rule.access === 'staff' ? ['proprietario', ...(rule.roles || ['gerente', 'atendente'])] : [],
       ...(rule.module ? { 'x-module': rule.module } : {}),
       ...(params.length ? { parameters: params } : {}),
-      ...(rule.access === 'public' ? {} : { security: [{ [rule.access === 'customer' ? 'customerSession' : 'staffSession']: [] }] }),
+      ...(rule.access === 'public' ? {} : { security: [{ [securityScheme]: [] }] }),
       responses: {
         200: { description: 'Sucesso.' },
-        ...(rule.access === 'public' ? {} : { 401: { description: 'Sem sessão válida.' } }),
-        ...(rule.roles ? { 403: { description: 'Perfil sem permissão.' } } : {}),
+        ...(rule.access === 'public' || rule.access === 'provider' ? {} : { 401: { description: 'Sem sessão válida.' } }),
+        ...(rule.roles || rule.access === 'provider' ? { 403: { description: rule.access === 'provider' ? 'Chave do fornecedor ausente ou inválida.' : 'Perfil sem permissão.' } } : {}),
         404: { description: rule.module ? 'Não encontrado ou módulo não contratado.' : 'Não encontrado.' }
       }
     };
@@ -161,7 +170,8 @@ export function buildSpec() {
     components: {
       securitySchemes: {
         staffSession: { type: 'http', scheme: 'bearer', description: 'Sessão da equipe (cookie HttpOnly ou Authorization).' },
-        customerSession: { type: 'http', scheme: 'bearer', description: 'Sessão do cliente do site.' }
+        customerSession: { type: 'http', scheme: 'bearer', description: 'Sessão do cliente do site.' },
+        providerAdminKey: { type: 'apiKey', in: 'header', name: 'x-admin-key', description: 'Chave exclusiva da empresa fornecedora (ADMIN_API_KEY).' }
       }
     },
     paths

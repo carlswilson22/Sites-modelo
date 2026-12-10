@@ -137,6 +137,40 @@ await call('PUT', '/api/settings', {
   commission: { ratePercent: 1.5 }
 }, auth);
 
+const currentStoreProfile = (await call('GET', '/api/store/profile', undefined, auth)).data;
+if (currentStoreProfile?.version) {
+  await call('PUT', '/api/store/profile', {
+    version: currentStoreProfile.version,
+    store_name: STORE,
+    trade_name: STORE,
+    short_description: `Seminovos selecionados — ${STORE}`,
+    legal_name: `${STORE} Comércio de Veículos Ltda`,
+    cnpj: '11.222.333/0001-81',
+    responsible_name: 'Carlos Silva',
+    whatsapp: '(61) 99999-0000',
+    phone: '(61) 3333-0000',
+    email: 'vendas@autosilva.com.br',
+    address_street: 'SIA Trecho 3',
+    address_number: 'Lote 10',
+    address_neighborhood: 'Guará',
+    address_city: 'Brasília',
+    address_state: 'DF',
+    address_zip: '71200-030',
+    maps_url: 'https://www.google.com/maps/place/Brasilia',
+    about_text: `A ${STORE} é uma loja de seminovos em Brasília desde 2011. Atendimento direto com o dono e carros com procedência conhecida.`,
+    differentials: ['Procedência garantida', 'Troca facilitada', 'Simulação transparente']
+  }, auth);
+  const demoLogo = carImage(COLOR, '#f8fafc', 0);
+  await call('POST', '/api/store/media', { slot: 'logo', alt_text: `Logo ${STORE}`, data: demoLogo.toString('base64') }, auth);
+}
+await call('PUT', '/api/provider/store/billing', {
+  package_amount_cents: [0, 19700, 34700, 59700][TIER],
+  due_day: 10,
+  payment_method: 'Pix (demonstração)',
+  payment_status: 'em_dia',
+  provider_contact: 'financeiro@fornecedor-demo.invalid (exemplo)'
+}, { 'x-admin-key': 'demo-admin-key-1234567890' });
+
 const palette = [['#2b4a7a', '#7da0c8'], ['#7a2b2b', '#c88a8a'], ['#2b6a4a', '#8ac8a8'], ['#4a4a4a', '#b5b5b5'], ['#8a6a1f', '#d8c48a'], ['#3a2b6a', '#9a8ac8']];
 const extra = [
   { title: 'Honda Civic EXL', version: '2.0 Flex Automático', brand: 'Honda', category: 'sedan', year: '2021/2022', km: 42000, transmission: 'Automático', fuel: 'Flex', color: 'Prata', doors: 4, engine: '2.0', power: '155 cv', price: 119900, original_price: 124900, highlight: true, features: ['Ar-condicionado', 'Direção elétrica', 'Central multimídia', 'Câmera de ré', 'Bancos em couro'], report_data: { status: 'Aprovado' } },

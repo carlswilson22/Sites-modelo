@@ -4,10 +4,10 @@
  */
 import { getDb } from '../database/db.js';
 import { config } from '../config.js';
-import { addonModules, currentPackage, readSetting } from '../modules.js';
+import { ALL_MODULES, addonModules, currentPackage, readSetting } from '../modules.js';
 import { getStoreTier } from '../middlewares/tierGate.js';
 import { decryptSensitive, encryptSensitive } from '../security/crypto.js';
-import { isEmail } from '../routes/util.js';
+import { audit, isEmail } from '../routes/util.js';
 
 export const REGISTRATION_FIELDS = ['legal_name', 'trade_name', 'cnpj', 'responsible_name'];
 export const BUSINESS_DAYS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sab', 'dom'];
@@ -550,4 +550,235 @@ export function calculateBillingSummary(db = getDb()) {
     version: row.version,
     invoices
   };
+}
+
+const VALID_PAYMENT_STATUSES = new Set(['em_dia', 'em_atraso', 'nao_informado']);
+const VALID_INVOICE_STATUSES = new Set(['paga', 'aberta', 'atrasada']);
+const REF_MONTH_RE = /^20\d{2}-(0[1-9]|1[0-2])$/;
+const ISO_DATE_RE = /^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+
+export function validateProviderBillingPayload(body) {
+  const errors = [];
+  const data = {};
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { errors: ['Payload de cobrança inválido.'], data };
+  }
+  const allowed = new Set([
+    'package_amount_cents', 'addon_prices', 'adjustments',
+    'due_day', 'payment_method', 'payment_status', 'provider_contact'
+  ]);
+  for (const key of Object.keys(body)) {
+    if (!allowed.has(key)) errors.push(`Campo desconhecido em cobrança: ${key}.`);
+  }
+
+  if (body.package_amount_cents !== undefined) {
+    if (body.package_amount_cents !== null && (!Number.isInteger(body.package_amount_cents) || body.package_amount_cents < 0)) {
+      errors.push('package_amount_cents deve ser null ou um inteiro maior ou igual a zero (centavos).');
+    } else {
+      data.package_amount_cents = body.package_amount_cents;
+    }
+  }
+
+  if (body.addon_prices !== undefined) {
+    if (!body.addon_prices || typeof body.addon_prices !== 'object' || Array.isArray(body.addon_prices)) {
+      errors.push('addon_prices deve ser um objeto { modulo: centavos }.');
+    } else {
+      const cleanPrices = {};
+      for (const [modId, val] of Object.entries(body.addon_prices)) {
+        if (!ALL_MODULES.includes(modId)) {
+          errors.push(`Módulo desconhecido em addon_prices: ${modId}.`);
+        } else if (val !== null && (!Number.isInteger(val) || val < 0)) {
+          errors.push(`Valor inválido em addon_prices.${modId}: informe centavos inteiros >= 0 ou null.`);
+        } else if (val !== null) {
+          cleanPrices[modId] = val;
+        }
+      }
+      data.addon_prices = cleanPrices;
+    }
+  }
+
+  if (body.adjustments !== undefined) {
+    if (!Array.isArray(body.adjustments) || body.adjustments.length > 10) {
+      errors.push('adjustments deve ser uma lista de até 10 descontos ou acréscimos.');
+    } else {
+      const cleanAdjustments = [];
+      for (const item of body.adjustments) {
+        if (!item || typeof item !== 'object' || !isPlainText(item.label, 100) || !item.label.trim() || !Number.isInteger(item.amount_cents)) {
+          errors.push('Cada ajuste exige label (texto simples até 100) e amount_cents inteiro.');
+          break;
+        }
+        cleanAdjustments.push({ label: item.label.trim(), amount_cents: item.amount_cents });
+      }
+      data.adjustments = cleanAdjustments;
+    }
+  }
+
+  if (body.due_day !== undefined) {
+    if (body.due_day !== null && (!Number.isInteger(body.due_day) || body.due_day < 1 || body.due_day > 31)) {
+      errors.push('due_day deve ser null ou inteiro de 1 a 31.');
+    } else {
+      data.due_day = body.due_day;
+    }
+  }
+
+  if (body.payment_method !== undefined) {
+    if (body.payment_method === null) data.payment_method = '';
+    else if (!isPlainText(body.payment_method, 80)) errors.push('payment_method deve ser texto simples até 80 caracteres.');
+    else data.payment_method = body.payment_method.trim();
+  }
+
+  if (body.payment_status !== undefined) {
+    if (!VALID_PAYMENT_STATUSES.has(body.payment_status)) {
+      errors.push('payment_status deve ser em_dia, em_atraso ou nao_informado.');
+    } else {
+      data.payment_status = body.payment_status;
+    }
+  }
+
+  if (body.provider_contact !== undefined) {
+    if (body.provider_contact === null) data.provider_contact = '';
+    else if (!isPlainText(body.provider_contact, 160)) errors.push('provider_contact deve ser texto simples até 160 caracteres.');
+    else data.provider_contact = body.provider_contact.trim();
+  }
+
+  return { errors, data };
+}
+
+export function upsertProviderBilling(db, data, ip = null) {
+  ensureStoreRows(db);
+  const current = db.prepare('SELECT * FROM store_billing WHERE id = 1').get();
+  const nextPackageCents = data.package_amount_cents !== undefined ? data.package_amount_cents : current.package_amount_cents;
+  const nextAddonPrices = data.addon_prices !== undefined ? JSON.stringify(data.addon_prices) : current.addon_prices_json;
+  const nextAdjustments = data.adjustments !== undefined ? JSON.stringify(data.adjustments) : current.adjustments_json;
+  const nextDueDay = data.due_day !== undefined ? data.due_day : current.due_day;
+  const nextMethod = data.payment_method !== undefined ? data.payment_method : current.payment_method;
+  const nextStatus = data.payment_status !== undefined ? data.payment_status : current.payment_status;
+  const nextContact = data.provider_contact !== undefined ? data.provider_contact : current.provider_contact;
+
+  db.prepare(`
+    UPDATE store_billing SET
+      package_amount_cents = ?, addon_prices_json = ?, adjustments_json = ?,
+      due_day = ?, payment_method = ?, payment_status = ?, provider_contact = ?,
+      provider_updated_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP,
+      version = version + 1
+    WHERE id = 1
+  `).run(nextPackageCents, nextAddonPrices, nextAdjustments, nextDueDay, nextMethod, nextStatus, nextContact);
+
+  audit(
+    { id: null, name: 'Empresa Fornecedora', role: 'fornecedor' },
+    'FORNECEDOR_COBRANCA_ATUALIZADA',
+    'store_billing',
+    '1',
+    { campos: Object.keys(data) },
+    ip
+  );
+  return calculateBillingSummary(db);
+}
+
+export function validateInvoicePayload(body, { partial = false } = {}) {
+  const errors = [];
+  const data = {};
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { errors: ['Payload de fatura inválido.'], data };
+  }
+  const allowed = new Set(['reference_month', 'amount_cents', 'due_date', 'status', 'paid_at', 'notes']);
+  for (const key of Object.keys(body)) {
+    if (!allowed.has(key)) errors.push(`Campo desconhecido em fatura: ${key}.`);
+  }
+
+  if (!partial || body.reference_month !== undefined) {
+    if (typeof body.reference_month !== 'string' || !REF_MONTH_RE.test(body.reference_month.trim())) {
+      errors.push('reference_month deve estar no formato AAAA-MM.');
+    } else {
+      data.reference_month = body.reference_month.trim();
+    }
+  }
+  if (!partial || body.amount_cents !== undefined) {
+    if (!Number.isInteger(body.amount_cents) || body.amount_cents < 0) {
+      errors.push('amount_cents deve ser um inteiro maior ou igual a zero.');
+    } else {
+      data.amount_cents = body.amount_cents;
+    }
+  }
+  if (!partial || body.due_date !== undefined) {
+    if (typeof body.due_date !== 'string' || !ISO_DATE_RE.test(body.due_date.trim())) {
+      errors.push('due_date deve estar no formato AAAA-MM-DD.');
+    } else {
+      data.due_date = body.due_date.trim();
+    }
+  }
+  if (!partial || body.status !== undefined) {
+    if (!VALID_INVOICE_STATUSES.has(body.status)) {
+      errors.push('status da fatura deve ser paga, aberta ou atrasada.');
+    } else {
+      data.status = body.status;
+    }
+  }
+  if (body.paid_at !== undefined) {
+    if (body.paid_at === null || body.paid_at === '') data.paid_at = null;
+    else if (typeof body.paid_at !== 'string' || !ISO_DATE_RE.test(body.paid_at.trim())) {
+      errors.push('paid_at deve ser null ou AAAA-MM-DD.');
+    } else {
+      data.paid_at = body.paid_at.trim();
+    }
+  }
+  if (body.notes !== undefined) {
+    if (body.notes === null) data.notes = '';
+    else if (!isPlainText(body.notes, 300)) errors.push('notes deve ser texto simples até 300 caracteres.');
+    else data.notes = body.notes.trim();
+  }
+
+  return { errors, data };
+}
+
+export function createProviderInvoice(db, data, ip = null) {
+  const result = db.prepare(`
+    INSERT INTO store_invoices (reference_month, amount_cents, due_date, status, paid_at, notes)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `).run(
+    data.reference_month,
+    data.amount_cents,
+    data.due_date,
+    data.status,
+    data.paid_at ?? null,
+    data.notes ?? ''
+  );
+  const id = Number(result.lastInsertRowid);
+  audit(
+    { id: null, name: 'Empresa Fornecedora', role: 'fornecedor' },
+    'FORNECEDOR_FATURA_CRIADA',
+    'store_invoices',
+    String(id),
+    { reference_month: data.reference_month, status: data.status },
+    ip
+  );
+  return db.prepare('SELECT id, reference_month, amount_cents, due_date, status, paid_at, notes, created_at, updated_at FROM store_invoices WHERE id = ?').get(id);
+}
+
+export function updateProviderInvoice(db, invoiceId, data, ip = null) {
+  const current = db.prepare('SELECT * FROM store_invoices WHERE id = ?').get(invoiceId);
+  if (!current) return null;
+  db.prepare(`
+    UPDATE store_invoices SET
+      reference_month = ?, amount_cents = ?, due_date = ?, status = ?, paid_at = ?, notes = ?,
+      updated_at = CURRENT_TIMESTAMP
+    WHERE id = ?
+  `).run(
+    data.reference_month ?? current.reference_month,
+    data.amount_cents ?? current.amount_cents,
+    data.due_date ?? current.due_date,
+    data.status ?? current.status,
+    data.paid_at !== undefined ? data.paid_at : current.paid_at,
+    data.notes ?? current.notes,
+    invoiceId
+  );
+  audit(
+    { id: null, name: 'Empresa Fornecedora', role: 'fornecedor' },
+    'FORNECEDOR_FATURA_ATUALIZADA',
+    'store_invoices',
+    String(invoiceId),
+    { campos: Object.keys(data) },
+    ip
+  );
+  return db.prepare('SELECT id, reference_month, amount_cents, due_date, status, paid_at, notes, created_at, updated_at FROM store_invoices WHERE id = ?').get(invoiceId);
 }

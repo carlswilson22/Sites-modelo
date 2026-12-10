@@ -13,12 +13,17 @@ import {
   MAX_STORE_MEDIA_BYTES,
   REGISTRATION_FIELDS,
   calculateBillingSummary,
+  createProviderInvoice,
   ensureStoreRows,
   getStoreProfile,
   isSvgPayload,
   persistProfileUpdate,
+  updateProviderInvoice,
+  upsertProviderBilling,
+  validateInvoicePayload,
   validateMediaAlt,
-  validateProfilePayload
+  validateProfilePayload,
+  validateProviderBillingPayload
 } from '../services/storeProfileService.js';
 
 const SINGLETON_SLOTS = new Set(['logo', 'favicon', 'cover']);
@@ -227,6 +232,29 @@ export async function handleStoreProfileRoutes(req, res, pathname, body) {
       return sendJson(res, 403, { error: 'Acesso negado: somente o proprietário pode visualizar plano e mensalidade.' });
     }
     return sendJson(res, 200, calculateBillingSummary(db));
+  }
+
+  if (pathname === '/api/provider/store/billing' && req.method === 'PUT') {
+    const { errors, data } = validateProviderBillingPayload(body);
+    if (errors.length) return sendJson(res, 400, { error: errors.join(' '), errors });
+    const summary = upsertProviderBilling(db, data, clientIp(req, req.trustProxy));
+    return sendJson(res, 200, { message: 'Cobrança da loja atualizada.', billing: summary });
+  }
+
+  if (pathname === '/api/provider/store/invoices' && req.method === 'POST') {
+    const { errors, data } = validateInvoicePayload(body, { partial: false });
+    if (errors.length) return sendJson(res, 400, { error: errors.join(' '), errors });
+    const invoice = createProviderInvoice(db, data, clientIp(req, req.trustProxy));
+    return sendJson(res, 201, { message: 'Fatura registrada.', invoice });
+  }
+
+  const invoiceMatch = pathname.match(/^\/api\/provider\/store\/invoices\/(\d+)$/);
+  if (invoiceMatch && req.method === 'PATCH') {
+    const { errors, data } = validateInvoicePayload(body, { partial: true });
+    if (errors.length) return sendJson(res, 400, { error: errors.join(' '), errors });
+    const updated = updateProviderInvoice(db, Number(invoiceMatch[1]), data, clientIp(req, req.trustProxy));
+    if (!updated) return sendJson(res, 404, { error: 'Fatura não encontrada.' });
+    return sendJson(res, 200, { message: 'Fatura atualizada.', invoice: updated });
   }
 
   return false;

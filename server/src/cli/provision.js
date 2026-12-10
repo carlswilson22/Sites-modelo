@@ -142,6 +142,12 @@ const db = getDb();
 writeSetting('store', { name, cnpj, city, uf, email: leadsEmail });
 if (addons.length) writeSetting('addons', addons);
 if (Object.keys(quotas).length) writeSetting('quotas', quotas);
+db.prepare(`
+  UPDATE store_profile SET
+    store_name = ?, trade_name = ?, cnpj = ?, email = ?,
+    address_city = ?, address_state = ?, updated_at = CURRENT_TIMESTAMP
+  WHERE id = 1
+`).run(name.trim(), name.trim(), cnpj, leadsEmail, city.trim(), uf);
 const password = `${crypto.randomBytes(9).toString('base64url')}a1`;
 db.prepare('INSERT INTO users (name, email, password_hash, role, tier, active, must_change_password) VALUES (?, ?, ?, ?, ?, 1, 1)')
   .run(ownerName.trim(), ownerEmail, await hashPassword(password), 'proprietario', tier);

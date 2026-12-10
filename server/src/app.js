@@ -25,6 +25,7 @@ import { handleSiteRoutes } from './routes/siteRoutes.js';
 import { handleVehicleDataRoutes } from './routes/vehicleDataRoutes.js';
 import { handleStoreProfileRoutes } from './routes/storeProfileRoutes.js';
 import { allowedOrigin, clientIp, readJsonBody, BodyTooLargeError } from './security/http.js';
+import { adminKeyValid } from './security/adminKey.js';
 import { recordAccess } from './services/accessLog.js';
 import { createLogger, resolveRequestId } from './logger.js';
 
@@ -116,6 +117,9 @@ export function createServer(settings = config) {
       } else if (rule.access === 'customer') {
         if (!authenticateCustomer(req)) return deny(401, 'Entre na sua conta para continuar.');
         req.authCustomer = true;
+      } else if (rule.access === 'provider') {
+        if (!adminKeyValid(req)) return deny(403, 'Acesso restrito à empresa fornecedora.');
+        req.isProvider = true;
       }
 
       // 2.6 Rotas da fase M2 e aba Loja

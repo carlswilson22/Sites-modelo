@@ -3,6 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 
 const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'store-profile-test-'));
@@ -10,6 +12,7 @@ process.env.DATA_DIR = tempDir;
 process.env.MEDIA_DIR = path.join(tempDir, 'media-root');
 process.env.DATABASE_PATH = path.join(tempDir, 'merchant.db');
 process.env.MERCHANT_TIER = '1';
+process.env.ADMIN_API_KEY = 'chave-exclusiva-fornecedor-teste-123456';
 
 const { createServer } = await import('../src/app.js');
 const { runSeed } = await import('../src/database/seed.js');
@@ -313,4 +316,77 @@ test('Cobrança calcula total detalhado em centavos no servidor e bloqueia conta
   assert.equal(created.status, 201);
   const provLogin = await loginAs('provisorio@lojaexemplo.com.br', 'SenhaProv123');
   assert.equal((await api('GET', '/api/store/profile', undefined, { Authorization: `Bearer ${provLogin}` })).status, 403);
+});
+
+test('Endpoints do fornecedor exigem ADMIN_API_KEY, bloqueiam lojista e registram auditoria como fornecedor', async () => {
+  const ownerToken = await loginAs('proprietario@lojaexemplo.com.br');
+  const managerToken = await loginAs('gerente@lojaexemplo.com.br');
+
+  // Lojista (nem proprietário) pode escrever cobrança/faturas
+  assert.equal((await api('PUT', '/api/provider/store/billing', { package_amount_cents: 100 }, { Authorization: `Bearer ${ownerToken}` })).status, 403);
+  assert.equal((await api('PUT', '/api/provider/store/billing', { package_amount_cents: 100 }, { Authorization: `Bearer ${managerToken}` })).status, 403);
+  assert.equal((await api('PUT', '/api/provider/store/billing', { package_amount_cents: 100 }, { 'x-admin-key': 'errada' })).status, 403);
+  assert.equal((await api('POST', '/api/provider/store/invoices', { reference_month: '2026-12', amount_cents: 100, due_date: '2026-12-10', status: 'aberta' }, { Authorization: `Bearer ${ownerToken}` })).status, 403);
+
+  const adminHeaders = { 'x-admin-key': process.env.ADMIN_API_KEY };
+
+  // Validação de entrada do fornecedor
+  assert.equal((await api('PUT', '/api/provider/store/billing', { package_amount_cents: -1 }, adminHeaders)).status, 400);
+  assert.equal((await api('PUT', '/api/provider/store/billing', { due_day: 40 }, adminHeaders)).status, 400);
+  assert.equal((await api('POST', '/api/provider/store/invoices', { reference_month: '12/2026', amount_cents: 100, due_date: '2026-12-10', status: 'aberta' }, adminHeaders)).status, 400);
+
+  // Atualização válida pelo fornecedor
+  writeSetting('addons', ['ai']);
+  const updated = await api('PUT', '/api/provider/store/billing', {
+    package_amount_cents: 29900,
+    addon_prices: { ai: 5900 },
+    adjustments: [{ label: 'Bônus implantação', amount_cents: -5000 }],
+    due_day: 15,
+    payment_method: 'Boleto bancário',
+    payment_status: 'em_dia',
+    provider_contact: 'suporte@fornecedor.invalid'
+  }, adminHeaders);
+  assert.equal(updated.status, 200);
+  assert.equal(updated.data.billing.total_cents, 30800);
+
+  const inv = await api('POST', '/api/provider/store/invoices', {
+    reference_month: '2027-01',
+    amount_cents: 30800,
+    due_date: '2027-01-15',
+    status: 'aberta',
+    notes: 'Parcela janeiro'
+  }, adminHeaders);
+  assert.equal(inv.status, 201);
+
+  const patched = await api('PATCH', `/api/provider/store/invoices/${inv.data.invoice.id}`, {
+    status: 'paga',
+    paid_at: '2027-01-14'
+  }, adminHeaders);
+  assert.equal(patched.status, 200);
+  assert.equal(patched.data.invoice.status, 'paga');
+
+  const providerAudit = getDb().prepare("SELECT user_role, action FROM audit_logs WHERE user_role = 'fornecedor' ORDER BY id DESC LIMIT 3").all();
+  assert.equal(providerAudit.length, 3);
+});
+
+test('CLI server/src/cli/billing.js configura cobrança e faturas em banco SQLite isolado', () => {
+  const cliDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-billing-'));
+  const billingCli = fileURLToPath(new URL('../src/cli/billing.js', import.meta.url));
+  const env = { ...process.env, DATA_DIR: cliDir, DATABASE_PATH: path.join(cliDir, 'billing.db'), MEDIA_DIR: path.join(cliDir, 'media'), MERCHANT_TIER: '2' };
+  try {
+    const r1 = spawnSync(process.execPath, ['--no-warnings', billingCli, 'billing', '--package-cents', '34700', '--due-day', '5', '--status', 'em_dia', '--method', 'Pix', '--contact', 'suporte@cli.invalid'], { encoding: 'utf8', env });
+    assert.equal(r1.status, 0, r1.stderr);
+    const parsed1 = JSON.parse(r1.stdout);
+    assert.equal(parsed1.billing.total_cents, 34700);
+
+    const r2 = spawnSync(process.execPath, ['--no-warnings', billingCli, 'invoice-add', '--ref', '2026-12', '--amount-cents', '34700', '--due', '2026-12-05', '--status', 'aberta'], { encoding: 'utf8', env });
+    assert.equal(r2.status, 0, r2.stderr);
+    const invId = JSON.parse(r2.stdout).invoice.id;
+
+    const r3 = spawnSync(process.execPath, ['--no-warnings', billingCli, 'invoice-update', '--id', String(invId), '--status', 'paga', '--paid-at', '2026-12-05'], { encoding: 'utf8', env });
+    assert.equal(r3.status, 0, r3.stderr);
+    assert.equal(JSON.parse(r3.stdout).invoice.status, 'paga');
+  } finally {
+    fs.rmSync(cliDir, { recursive: true, force: true });
+  }
 });

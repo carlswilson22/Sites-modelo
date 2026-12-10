@@ -3,8 +3,8 @@
  * Configuração da loja (PN-18). Módulos e franquias só podem ser alterados pela empresa
  * (chave ADMIN_API_KEY), nunca pelo proprietário da loja, senão ele liberaria módulos sozinho.
  */
-import crypto from 'node:crypto';
 import { authenticate } from '../middlewares/authMiddleware.js';
+import { adminKeyValid } from '../security/adminKey.js';
 import { config } from '../config.js';
 import { ALL_MODULES, addonModules, currentPackage, deleteSetting, enabledModules, readSetting, writeSetting } from '../modules.js';
 import { audit, sendJson } from './util.js';
@@ -15,13 +15,6 @@ import { alertMinutes } from '../services/leadReports.js';
 
 const CONSENT_VERSION = '1';
 const text = (value, max) => typeof value === 'string' && value.length <= max;
-
-function adminKeyValid(req) {
-  const expected = process.env.ADMIN_API_KEY || '';
-  const given = String(req.headers['x-admin-key'] || '');
-  if (expected.length < 16 || given.length !== expected.length) return false;
-  return crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected));
-}
 
 function publicSettings() {
   const store = { name: config.store.name, cnpj: config.store.cnpj, city: config.store.city, uf: config.store.uf, ...(readSetting('store', {}) || {}) };

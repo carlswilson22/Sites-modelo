@@ -19,6 +19,11 @@ components:
       type: "http"
       scheme: "bearer"
       description: "Sessão do cliente do site."
+    providerAdminKey:
+      type: "apiKey"
+      in: "header"
+      name: "x-admin-key"
+      description: "Chave exclusiva da empresa fornecedora (ADMIN_API_KEY)."
 paths:
   "/api/health":
     get:
@@ -1702,6 +1707,66 @@ paths:
           description: "Sem sessão válida."
         "403":
           description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/provider/store/billing":
+    put:
+      tags:
+        - "Fornecedor"
+      summary: "Configurar valores do pacote, avulsos, vencimento e status da cobrança"
+      description: "Empresa fornecedora (chave ADMIN_API_KEY no cabeçalho x-admin-key). Exige o módulo `store_profile`."
+      x-access: "provider"
+      x-roles: []
+      x-module: "store_profile"
+      security:
+        - providerAdminKey: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "403":
+          description: "Chave do fornecedor ausente ou inválida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/provider/store/invoices":
+    post:
+      tags:
+        - "Fornecedor"
+      summary: "Registrar fatura da loja"
+      description: "Empresa fornecedora (chave ADMIN_API_KEY no cabeçalho x-admin-key). Exige o módulo `store_profile`."
+      x-access: "provider"
+      x-roles: []
+      x-module: "store_profile"
+      security:
+        - providerAdminKey: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "403":
+          description: "Chave do fornecedor ausente ou inválida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/provider/store/invoices/{id}":
+    patch:
+      tags:
+        - "Fornecedor"
+      summary: "Atualizar fatura da loja"
+      description: "Empresa fornecedora (chave ADMIN_API_KEY no cabeçalho x-admin-key). Exige o módulo `store_profile`."
+      x-access: "provider"
+      x-roles: []
+      x-module: "store_profile"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - providerAdminKey: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "403":
+          description: "Chave do fornecedor ausente ou inválida."
         "404":
           description: "Não encontrado ou módulo não contratado."
   "/api/users":
