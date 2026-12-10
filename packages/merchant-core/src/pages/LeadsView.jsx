@@ -9,7 +9,6 @@ import { buildLeadStatusUpdates, leadSourceLabel, leadStatusLabels } from '../ut
 import { leadBooking, leadUnanswered } from '../utils/leadAgenda';
 import { MerchantModalTransition } from '../components/common/MerchantModalTransition';
 import { MerchantProposalChat } from '../components/common/ProposalChat';
-import { OlxChatDemo } from '../components/common/OlxChatDemo';
 import {
   MessageSquare,
   Search,
@@ -48,7 +47,7 @@ export function LeadActionForm({ lead, storeKey, onSaved }) {
 }
 
 export function LeadsView({ storeKey = 'autoelite', onOpenContractWithClient, tier = 1, vehicles = [], dealership = {} }) {
-  const [channel, setChannel] = useState('site');
+  
   const [feedback, setFeedback] = useState('');
   const [leads, setLeads] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -201,8 +200,6 @@ export function LeadsView({ storeKey = 'autoelite', onOpenContractWithClient, ti
         })}</ul>
       </section>}
 
-      {tier >= 3 && <div className="flex flex-wrap gap-2" aria-label="Canais de atendimento"><button type="button" aria-pressed={channel === 'site'} onClick={() => setChannel('site')} className={`min-h-11 rounded-xl border px-4 text-sm font-semibold ${channel === 'site' ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300 bg-white text-slate-800'}`}>Contatos do site</button><button type="button" aria-pressed={channel === 'olx'} onClick={() => setChannel('olx')} className={`min-h-11 rounded-xl border px-4 text-sm font-semibold ${channel === 'olx' ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300 bg-white text-slate-800'}`}>Chat OLX</button></div>}
-      {tier >= 3 && channel === 'olx' ? <OlxChatDemo storeKey={storeKey} vehicles={vehicles} /> : <>
       {/* 2. Busca e Filtro de Situação */}
       <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-slate-900/60 p-3.5 rounded-2xl border border-slate-800">
         <div className="relative flex-1">
@@ -406,7 +403,6 @@ export function LeadsView({ storeKey = 'autoelite', onOpenContractWithClient, ti
           </div>
         </div>
       )}</MerchantModalTransition>
-      </>}
     </div>
   );
 }

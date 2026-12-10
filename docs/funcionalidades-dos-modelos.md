@@ -56,7 +56,7 @@ Nos modelos Expert e Premium, a equipe anexa fotos no cadastro ou na galeria do 
 
 ## Modelo 3 — Enterprise Premium
 
-Showroom editorial em tons âmbar, com veículos de maior valor, fotos amplas e abertura cinematográfica. A vitrine oferece favoritos, comparação, calculadora TCO, financiamento, troca e atendimento. O painel inclui as funções do Expert, o cadastro demonstrativo por placa e as ferramentas avançadas abaixo. Em Contatos e propostas, a aba **Chat OLX** mostra conversas de exemplo e respostas armazenadas somente neste navegador; não há conexão real com a OLX.
+Showroom editorial em tons âmbar, com veículos de maior valor, fotos amplas e abertura cinematográfica. A vitrine oferece favoritos, comparação, calculadora TCO, financiamento, troca e atendimento. O painel inclui as funções do Expert, o cadastro demonstrativo por placa e as ferramentas avançadas abaixo. A **Central OLX** simula a conta conectada, os anúncios do estoque e o chat com compradores: cada conversa vira lead no funil e é respondida no próprio painel. Os dados ficam somente neste navegador; não há conexão real com a OLX.
 
 10. **Consignação:** consignante, comissão, taxas, diárias, vigência,
     prazo e cálculo de repasse; gravação local na demonstração.

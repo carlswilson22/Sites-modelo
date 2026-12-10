@@ -24,8 +24,9 @@ import { FinancingView } from '../../pages/FinancingView';
 import { StoreView } from '../../pages/StoreView';
 import { AccessView } from '../../pages/AccessView';
 import { ProvisionalPasswordGate } from '../common/ProvisionalPasswordGate';
+import { OlxHubView } from '../../pages/OlxHubView';
 
-const merchantViews = { dashboard: DashboardView, inventory: InventoryView, leads: LeadsView, agenda: AgendaView,
+const merchantViews = { dashboard: DashboardView, inventory: InventoryView, leads: LeadsView, olx: OlxHubView, agenda: AgendaView,
   financing: FinancingView, fipe: FipePricingView, contracts: ContractsCenter, financial: FinancialView, analytics: AnalyticsView,
   consignments: ConsignmentsView, financial_full: FullFinancialView,
   market_pricing: MarketPricingView, funnel: SalesFunnelView, stories: StoryStudioView, audit_lgpd: AuditLgpdView,

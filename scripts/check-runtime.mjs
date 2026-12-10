@@ -1256,6 +1256,7 @@ for (const [model, scenario] of scenarios) {
         assert.equal(new Set(labels).size, labels.length, 'Itens duplicados no menu do painel');
         assert(!labels.includes('Contratos Avançados & Troca'), 'Menu mantém contratos separados');
         assert(!labels.includes('Clientes (CRM)'), 'Menu ainda apresenta a aba de cadastro de clientes');
+        assert.equal(labels.includes('Central OLX'), model !== 'auto-dealership', 'Central OLX deve aparecer no Expert e no Premium');
         assert([...menu.querySelectorAll('details')].every(group => group.querySelectorAll('button').length > 1), 'Menu contém seção com apenas uma ferramenta');
         const icons = [...menu.querySelectorAll('button svg')].map(icon => icon.getAttribute('class'));
         assert.equal(new Set(icons).size, icons.length, 'Menu contém ícones repetidos');
@@ -1265,7 +1266,7 @@ for (const [model, scenario] of scenarios) {
           assert(document.querySelector('[data-merchant-view]'), 'Ferramenta sem transição de entrada');
           if (label === 'Contatos e propostas') {
             await wait(() => document.querySelector('main h1')?.textContent.includes('Contatos e propostas'));
-            assert.equal(Boolean(button('Chat OLX')), model === 'luxury-dealership', 'O acesso OLX deve aparecer apenas no Premium');
+            assert(!button('Chat OLX'), 'O chat OLX agora fica na Central OLX, fora de Contatos');
           }
           assert(!document.querySelector('main').textContent.includes('Não foi possível abrir esta seção'), `Rota com erro: ${model}/${role}/${label}`);
           checkedRoutes += 1;
@@ -1316,19 +1317,31 @@ for (const [model, scenario] of scenarios) {
       await switchStaffRole('proprietario');
       if (model === 'luxury-dealership') {
         button('Contatos e propostas').click();
-        await wait(() => button('Chat OLX'));
-        button('Chat OLX').click();
-        await wait(() => document.querySelector('[data-olx-demo]'));
-        assert(document.querySelector('[data-olx-demo]').textContent.includes('nenhuma mensagem é enviada à OLX'), 'Amostra OLX não informa o limite da demonstração');
-        const olx = () => document.querySelector('[data-olx-demo]');
-        await changeField(olx().querySelector('textarea'), 'Resposta para demonstração');
-        olx().querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
-        await wait(() => olx().textContent.includes('Resposta para demonstração'));
-        button('Contatos do site').click();
-        await wait(() => !olx());
-        button('Chat OLX').click();
-        await wait(() => olx()?.textContent.includes('Resposta para demonstração'));
-        assert.equal(JSON.parse(window.localStorage.getItem('store_olx_demo_' + storeKey)).length, 1, 'Resposta OLX não foi preservada');
+        button('Central OLX').click();
+        const olx = () => document.querySelector('[data-olx-hub]');
+        await wait(() => olx());
+        assert(olx().textContent.includes('nada é enviado à OLX'), 'Central OLX não informa o limite da demonstração');
+        button('Conectar conta profissional OLX').click();
+        await wait(() => olx().textContent.includes('Conectado:'));
+        const firstVehicle = () => olx().querySelector('[data-olx-vehicle]');
+        await wait(() => firstVehicle());
+        [...firstVehicle().querySelectorAll('button')].find(item => item.textContent.includes('Publicar na OLX')).click();
+        await wait(() => firstVehicle().querySelector('[data-olx-status="publicado"]'));
+        const leadsBefore = JSON.parse(window.localStorage.getItem('store_leads_' + storeKey) || '[]').length;
+        button('Simular nova mensagem').click();
+        await wait(() => olx().querySelector('[data-olx-chat] button[aria-pressed]'));
+        const leadsAfter = JSON.parse(window.localStorage.getItem('store_leads_' + storeKey) || '[]');
+        assert.equal(leadsAfter.length, leadsBefore + 1, 'Conversa da OLX não virou lead');
+        assert.equal(leadsAfter[0].source, 'olx', 'Lead da OLX sem origem');
+        olx().querySelector('[data-olx-chat] button[aria-pressed]').click();
+        await wait(() => olx().querySelector('[data-olx-chat] form'));
+        button('Ainda disponível').click();
+        await wait(() => olx().querySelector('[data-olx-chat] textarea').value.includes('disponível'));
+        olx().querySelector('[data-olx-chat] form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+        await wait(() => olx().textContent.includes('Em atendimento'));
+        const answered = JSON.parse(window.localStorage.getItem('store_leads_' + storeKey))[0];
+        assert.equal(answered.status, 'em_atendimento', 'Primeira resposta na OLX não atualizou o lead');
+        assert.equal(JSON.parse(window.localStorage.getItem('store_olx_hub_' + storeKey)).conversations[0].messages.length, 2, 'Resposta OLX não foi preservada');
         button('Simulador de financiamento').click();
         await wait(() => document.querySelector('main [data-financing-vehicle]'));
         const financing = document.querySelector('main [data-financing-vehicle]');

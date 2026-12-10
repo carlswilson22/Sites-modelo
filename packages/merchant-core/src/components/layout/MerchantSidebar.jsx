@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { LayoutDashboard, CalendarDays, Car, MessageSquare, Calculator, Tags, FileSignature,
   CircleDollarSign, ChartColumn, Sparkles, ShieldAlert, X, Handshake, Coins,
-  Scale, ChartSpline, Store, KeyRound } from 'lucide-react';
+  Scale, ChartSpline, Store, KeyRound, Megaphone } from 'lucide-react';
 import { useTier } from '../../context/TierContext';
 import { useAuth } from '../../context/AuthContext';
 import { canAccessMerchantRoute } from '../../utils/merchantAccess';
@@ -17,6 +17,7 @@ export function MerchantSidebar({ activeTab, onSelectTab, isOpen, onClose }) {
       { id: 'dashboard', label: 'Início & Indicadores', icon: LayoutDashboard },
       { id: 'inventory', label: 'Estoque de Veículos', icon: Car },
       { id: 'leads', label: 'Contatos e propostas', icon: MessageSquare },
+      { id: 'olx', label: 'Central OLX', icon: Megaphone },
       { id: 'agenda', label: 'Agenda e próximas ações', icon: CalendarDays },
       { id: 'contracts', label: 'Contratos & Termos', icon: FileSignature },
       { id: 'consignments', label: 'Consignação', icon: Handshake },

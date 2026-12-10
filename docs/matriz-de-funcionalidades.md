@@ -39,7 +39,8 @@ acesso à rota no frontend, desde que a edição inclua o módulo.
 | Cadastro rápido por placa no estoque | Sim | Sim | Sim | T/G/P | Placas de demonstração; sem consulta oficial ou FIPE |
 | `leads` — Contatos e propostas | Sim | Sim | Sim | T/G/P | Situações, observações, histórico, conversa local e exclusão confirmada |
 | Scanner de avarias nas fotos | Não | Sim | Sim | T/G/P | IA de visão (Gemini) no servidor aponta amassados, riscos, pintura, vidros, faróis e rodas, com a área marcada na foto; exige o módulo de IA e conta na franquia. Na demonstração estática só verifica luz e tamanho |
-| Chat OLX no atendimento | Não | Não | Sim | T/G/P | Conversas simuladas no navegador; não conecta à OLX |
+| `olx` — Central OLX: conexão e anúncios do estoque | Não | Sim | Sim | T/G/P | Publicar, atualizar preço/fotos e pausar; simulado no navegador, não conecta à OLX |
+| Central OLX: chat com compradores no painel | Não | Não | Sim | T/G/P | Conversa nova vira lead (origem OLX); primeira resposta conta no tempo de resposta; simulado |
 | `agenda` — Agenda e próximas ações | Sim | Sim | Sim | T/G/P | Lembretes, pedidos e acompanhamento de contatos |
 | `financing` — Financiamento | Sim | Sim | Sim | T/G/P | Estimativa com taxa manual |
 | `contracts` — Contratos e termos | Sim | Sim | Sim | T/G/P | Minutas básicas, histórico e impressão |
@@ -61,9 +62,9 @@ acesso à rota no frontend, desde que a edição inclua o módulo.
 
 | Perfil | Enterprise Basic | Enterprise Expert | Enterprise Premium |
 | --- | --- | --- | --- |
-| Atendente | 6 | 7 | 9 |
-| Gerente | 6 | 9 | 12 |
-| Proprietário | 7 | 11 | 15 |
+| Atendente | 6 | 8 | 10 |
+| Gerente | 6 | 10 | 13 |
+| Proprietário | 7 | 12 | 16 |
 
 *(Obs. 09/12/2026: com os módulos Core `store_profile` — aba **Loja** — e `access_control` — aba **Acessos** — cada perfil soma +2 rotas disponíveis em todos os pacotes, respeitando no servidor e na tela o escopo exclusivo do Proprietário para valores/faturas e histórico de segurança, e a hierarquia do Gerente sobre Gerentes e Atendentes.)*
 
