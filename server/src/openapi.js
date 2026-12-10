@@ -93,6 +93,13 @@ export const OPERATIONS = [
 
   ['GET', '/api/settings', 'Configuração', 'Configuração da loja'],
   ['PUT', '/api/settings', 'Configuração', 'Alterar configuração e marca'],
+  ['GET', '/api/store/profile', 'Loja', 'Consultar perfil completo e mídias da loja'],
+  ['PUT', '/api/store/profile', 'Loja', 'Atualizar perfil e dados cadastrais da loja'],
+  ['GET', '/api/store/media/{id}', 'Loja', 'Baixar mídia autenticada da aba Loja'],
+  ['POST', '/api/store/media', 'Loja', 'Enviar logo, ícone, capa ou foto da loja'],
+  ['PATCH', '/api/store/media/{id}', 'Loja', 'Atualizar texto alternativo ou ordem da mídia da loja'],
+  ['DELETE', '/api/store/media/{id}', 'Loja', 'Remover mídia da aba Loja'],
+  ['GET', '/api/store/billing', 'Loja', 'Consultar plano, mensalidade detalhada e faturas (exclusivo do proprietário)'],
   ['GET', '/api/users', 'Configuração', 'Listar equipe'],
   ['POST', '/api/users', 'Configuração', 'Cadastrar membro da equipe'],
   ['PATCH', '/api/users/{id}', 'Configuração', 'Alterar/desligar membro'],

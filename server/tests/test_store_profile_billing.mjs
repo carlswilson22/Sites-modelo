@@ -1,0 +1,316 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+
+const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'store-profile-test-'));
+process.env.DATA_DIR = tempDir;
+process.env.MEDIA_DIR = path.join(tempDir, 'media-root');
+process.env.DATABASE_PATH = path.join(tempDir, 'merchant.db');
+process.env.MERCHANT_TIER = '1';
+
+const { createServer } = await import('../src/app.js');
+const { runSeed } = await import('../src/database/seed.js');
+const { getDb, closeDb, runMigrations } = await import('../src/database/db.js');
+const { migrations } = await import('../src/database/migrations/index.js');
+const { loadConfig } = await import('../src/config.js');
+const { writeSetting } = await import('../src/modules.js');
+
+const TINY_WEBP_BASE64 = 'UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=';
+const TINY_PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZkAAAAASUVORK5CYII=';
+
+let server;
+let base;
+
+before(async () => {
+  await runSeed(1);
+  server = createServer({
+    ...loadConfig({}),
+    corsOrigins: ['https://loja.exemplo.com.br'],
+    isProduction: false,
+    logRequests: false,
+    accessLog: false
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+
+after(() => {
+  server.close();
+  closeDb();
+  fs.rmSync(tempDir, { recursive: true, force: true });
+});
+
+async function api(method, route, body, headers = {}) {
+  const res = await fetch(base + route, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: body !== undefined ? JSON.stringify(body) : undefined
+  });
+  const text = await res.text();
+  let data = null;
+  try { data = JSON.parse(text); } catch { data = text; }
+  return { status: res.status, headers: res.headers, data };
+}
+
+async function loginAs(email, password = 'Admin@123456') {
+  const res = await api('POST', '/api/auth/login', { email, password });
+  assert.equal(res.status, 200);
+  return res.data.token;
+}
+
+test('Migração 009 atualiza banco na versão 008 preservando dados existentes e mantendo idempotência', () => {
+  const legacyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'legacy-v8-'));
+  try {
+    const dbFile = path.join(legacyDir, 'legacy.db');
+    const db = new DatabaseSync(dbFile);
+    db.exec('PRAGMA foreign_keys = ON;');
+    db.exec('CREATE TABLE IF NOT EXISTS schema_migrations (id INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL)');
+    for (const m of migrations.filter(item => item.id <= 8)) {
+      db.exec(m.sql);
+      db.prepare('INSERT INTO schema_migrations (id, name, applied_at) VALUES (?, ?, ?)').run(m.id, m.name, '2026-12-01T00:00:00Z');
+    }
+    db.prepare("INSERT INTO vehicles (title, year, color, price) VALUES ('Carro Legado', '2022', 'Prata', 55000)").run();
+    const firstPass = runMigrations(db, { backupDir: path.join(legacyDir, 'backups') });
+    assert.deepEqual(firstPass, [9]);
+    const vehicle = db.prepare('SELECT title, price FROM vehicles').get();
+    assert.equal(vehicle.title, 'Carro Legado');
+    assert.equal(vehicle.price, 55000);
+    assert.ok(db.prepare('SELECT id FROM store_profile WHERE id = 1').get());
+    assert.ok(db.prepare('SELECT id FROM store_billing WHERE id = 1').get());
+    const secondPass = runMigrations(db, { backupDir: path.join(legacyDir, 'backups') });
+    assert.deepEqual(secondPass, []);
+    db.close();
+  } finally {
+    fs.rmSync(legacyDir, { recursive: true, force: true });
+  }
+});
+
+test('Nenhuma rota pública devolve dados da aba Loja e rotas desconhecidas retornam 404', async () => {
+  const pub = await api('GET', '/api/settings/public');
+  assert.equal(pub.status, 200);
+  assert.ok(pub.data.modules.includes('store_profile'));
+  assert.equal(pub.data.billing, undefined);
+  assert.equal(pub.data.store_profile, undefined);
+
+  assert.equal((await api('GET', '/api/store/profile')).status, 401);
+  assert.equal((await api('GET', '/api/store/billing')).status, 401);
+  assert.equal((await api('GET', '/api/store/media/1')).status, 401);
+  assert.equal((await api('GET', '/api/store/desconhecido')).status, 404);
+});
+
+test('Permissões por perfil: atendente só lê geral; gerente não altera cadastrais nem vê cobrança; proprietário vê cobrança', async () => {
+  const ownerToken = await loginAs('proprietario@lojaexemplo.com.br');
+  const managerToken = await loginAs('gerente@lojaexemplo.com.br');
+  const attendantToken = await loginAs('atendente@lojaexemplo.com.br');
+
+  // Atendente vê perfil, não edita, não acessa cobrança
+  const pAtt = await api('GET', '/api/store/profile', undefined, { Authorization: `Bearer ${attendantToken}` });
+  assert.equal(pAtt.status, 200);
+  const putAtt = await api('PUT', '/api/store/profile', { store_name: 'Tentativa', version: pAtt.data.version }, { Authorization: `Bearer ${attendantToken}` });
+  assert.equal(putAtt.status, 403);
+  const billAtt = await api('GET', '/api/store/billing', undefined, { Authorization: `Bearer ${attendantToken}` });
+  assert.equal(billAtt.status, 403);
+
+  // Gerente NÃO vê cobrança e NÃO altera dados cadastrais
+  const billMgr = await api('GET', '/api/store/billing', undefined, { Authorization: `Bearer ${managerToken}` });
+  assert.equal(billMgr.status, 403);
+  const cadMgr = await api('PUT', '/api/store/profile', { cnpj: '11.222.333/0001-81', version: pAtt.data.version }, { Authorization: `Bearer ${managerToken}` });
+  assert.equal(cadMgr.status, 403);
+
+  // Gerente edita identidade/contato/endereço/horários/redes/sobre
+  const okMgr = await api('PUT', '/api/store/profile', {
+    version: pAtt.data.version,
+    store_name: 'Loja Teste Centro',
+    short_description: 'Seminovos revisados',
+    whatsapp: '61999998888',
+    phone: '6133334444',
+    email: 'CONTATO@LOJA.COM.BR',
+    address_street: 'SIA Trecho 3',
+    address_number: '100',
+    address_neighborhood: 'Guará',
+    address_city: 'Brasília',
+    address_state: 'df',
+    address_zip: '71200030',
+    maps_url: 'https://www.google.com/maps/place/Brasilia',
+    business_hours: {
+      seg: { closed: false, open: '08:30', close: '18:30' },
+      ter: { closed: false, open: '08:30', close: '18:30' },
+      qua: { closed: false, open: '08:30', close: '18:30' },
+      qui: { closed: false, open: '08:30', close: '18:30' },
+      sex: { closed: false, open: '08:30', close: '18:30' },
+      sab: { closed: false, open: '09:00', close: '13:00' },
+      dom: { closed: true, open: '', close: '' },
+      notes: 'Feriados mediante agendamento.'
+    },
+    social_links: { instagram: 'https://instagram.com/lojateste', facebook: '', website: 'https://lojateste.com.br', youtube: '', tiktok: '' },
+    about_text: 'Atendimento transparente desde 2012.',
+    differentials: ['Revisão completa', 'Troca facilitada']
+  }, { Authorization: `Bearer ${managerToken}` });
+  assert.equal(okMgr.status, 200);
+  assert.equal(okMgr.data.profile.address_state, 'DF');
+  assert.equal(okMgr.data.profile.address_zip, '71200-030');
+  assert.equal(okMgr.data.profile.whatsapp, '(61) 99999-8888');
+  assert.equal(okMgr.data.profile.phone, '(61) 3333-4444');
+  assert.equal(okMgr.data.profile.email, 'contato@loja.com.br');
+
+  // Proprietário altera cadastrais + cifragem de responsible_name + auditoria sem vazar valores
+  const okOwner = await api('PUT', '/api/store/profile', {
+    version: okMgr.data.profile.version,
+    legal_name: 'Loja Teste Comércio de Veículos Ltda',
+    trade_name: 'Loja Teste',
+    cnpj: '11222333000181',
+    responsible_name: 'Carlos Henrique Silva'
+  }, { Authorization: `Bearer ${ownerToken}` });
+  assert.equal(okOwner.status, 200);
+  assert.equal(okOwner.data.profile.cnpj, '11.222.333/0001-81');
+  assert.equal(okOwner.data.profile.responsible_name, 'Carlos Henrique Silva');
+
+  const rawRow = getDb().prepare('SELECT responsible_name_encrypted FROM store_profile WHERE id = 1').get();
+  assert.ok(rawRow.responsible_name_encrypted && !rawRow.responsible_name_encrypted.includes('Carlos Henrique Silva'));
+
+  const auditRow = getDb().prepare("SELECT details FROM audit_logs WHERE action = 'LOJA_PERFIL_ATUALIZADO' ORDER BY id DESC LIMIT 1").get();
+  assert.ok(auditRow.details.includes('responsible_name'));
+  assert.ok(!auditRow.details.includes('Carlos Henrique Silva'));
+  assert.ok(!auditRow.details.includes('11.222.333/0001-81'));
+
+  // Gerente salvando novamente mantendo cadastrais inalterados consegue salvar outros campos
+  const nextMgr = await api('PUT', '/api/store/profile', {
+    version: okOwner.data.profile.version,
+    legal_name: 'Loja Teste Comércio de Veículos Ltda',
+    trade_name: 'Loja Teste',
+    cnpj: '11.222.333/0001-81',
+    responsible_name: 'Carlos Henrique Silva',
+    short_description: 'Seminovos com garantia'
+  }, { Authorization: `Bearer ${managerToken}` });
+  assert.equal(nextMgr.status, 200);
+
+  // Concorrência: versão antiga gera 409 Conflict
+  const conflict = await api('PUT', '/api/store/profile', {
+    version: okOwner.data.profile.version,
+    short_description: 'Desatualizado'
+  }, { Authorization: `Bearer ${ownerToken}` });
+  assert.equal(conflict.status, 409);
+});
+
+test('Validação estrita rejeita CNPJ inválido, CPF, esquemas inseguros, HTML, horários inválidos e lista excessiva', async () => {
+  const ownerToken = await loginAs('proprietario@lojaexemplo.com.br');
+  const current = (await api('GET', '/api/store/profile', undefined, { Authorization: `Bearer ${ownerToken}` })).data;
+  const v = current.version;
+
+  assert.equal((await api('PUT', '/api/store/profile', { version: v, cnpj: '11.111.111/1111-11' }, { Authorization: `Bearer ${ownerToken}` })).status, 400);
+  assert.equal((await api('PUT', '/api/store/profile', { version: v, cnpj: '11.222.333/0001-82' }, { Authorization: `Bearer ${ownerToken}` })).status, 400);
+  assert.equal((await api('PUT', '/api/store/profile', { version: v, cpf: '123.456.789-00' }, { Authorization: `Bearer ${ownerToken}` })).status, 400);
+  assert.equal((await api('PUT', '/api/store/profile', { version: v, maps_url: 'https://evil.example/maps' }, { Authorization: `Bearer ${ownerToken}` })).status, 400);
+  assert.equal((await api('PUT', '/api/store/profile', { version: v, maps_url: 'javascript:alert(1)' }, { Authorization: `Bearer ${ownerToken}` })).status, 400);
+  assert.equal((await api('PUT', '/api/store/profile', { version: v, social_links: { instagram: 'javascript:alert(1)' } }, { Authorization: `Bearer ${ownerToken}` })).status, 400);
+  assert.equal((await api('PUT', '/api/store/profile', { version: v, social_links: { website: 'http://inseguro.com.br' } }, { Authorization: `Bearer ${ownerToken}` })).status, 400);
+  assert.equal((await api('PUT', '/api/store/profile', { version: v, store_name: '<script>alert(1)</script>' }, { Authorization: `Bearer ${ownerToken}` })).status, 400);
+  assert.equal((await api('PUT', '/api/store/profile', { version: v, short_description: 'abc\u0007def' }, { Authorization: `Bearer ${ownerToken}` })).status, 400);
+  assert.equal((await api('PUT', '/api/store/profile', { version: v, differentials: Array(9).fill('Item') }, { Authorization: `Bearer ${ownerToken}` })).status, 400);
+  assert.equal((await api('PUT', '/api/store/profile', {
+    version: v,
+    business_hours: {
+      seg: { closed: false, open: '18:00', close: '08:00' },
+      ter: { closed: true }, qua: { closed: true }, qui: { closed: true }, sex: { closed: true }, sab: { closed: true }, dom: { closed: true }
+    }
+  }, { Authorization: `Bearer ${ownerToken}` })).status, 400);
+});
+
+test('Mídia da loja aceita WebP/PNG/JPEG reais, bloqueia SVG/falso/excesso e remove arquivo substituído', async () => {
+  const ownerToken = await loginAs('proprietario@lojaexemplo.com.br');
+
+  const svgPayload = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>').toString('base64');
+  assert.equal((await api('POST', '/api/store/media', { slot: 'logo', data: `data:image/svg+xml;base64,${svgPayload}` }, { Authorization: `Bearer ${ownerToken}` })).status, 400);
+  assert.equal((await api('POST', '/api/store/media', { slot: 'logo', data: `data:image/png;base64,${svgPayload}` }, { Authorization: `Bearer ${ownerToken}` })).status, 400);
+
+  const fakePng = Buffer.from('not-an-image').toString('base64');
+  assert.equal((await api('POST', '/api/store/media', { slot: 'logo', data: fakePng }, { Authorization: `Bearer ${ownerToken}` })).status, 400);
+
+  const firstLogo = await api('POST', '/api/store/media', {
+    slot: 'logo',
+    alt_text: 'Logotipo principal',
+    data: `data:image/webp;base64,${TINY_WEBP_BASE64}`
+  }, { Authorization: `Bearer ${ownerToken}` });
+  assert.equal(firstLogo.status, 201);
+  const firstKey = getDb().prepare('SELECT storage_key FROM store_media WHERE id = ?').get(firstLogo.data.media.id).storage_key;
+  const firstDiskPath = path.join(process.env.MEDIA_DIR, 'media', firstKey);
+  assert.ok(fs.existsSync(firstDiskPath));
+
+  // Substitui logo -> arquivo antigo removido do disco
+  const secondLogo = await api('POST', '/api/store/media', {
+    slot: 'logo',
+    alt_text: 'Logotipo atualizado',
+    data: `data:image/png;base64,${TINY_PNG_BASE64}`
+  }, { Authorization: `Bearer ${ownerToken}` });
+  assert.equal(secondLogo.status, 201);
+  assert.equal(fs.existsSync(firstDiskPath), false);
+
+  const imgFetch = await fetch(base + secondLogo.data.media.url, { headers: { Authorization: `Bearer ${ownerToken}` } });
+  assert.equal(imgFetch.status, 200);
+  assert.equal(imgFetch.headers.get('content-type'), 'image/png');
+  assert.equal(imgFetch.headers.get('x-content-type-options'), 'nosniff');
+
+  // Galeria até 6 itens
+  for (let i = 0; i < 6; i += 1) {
+    const g = await api('POST', '/api/store/media', {
+      slot: 'gallery',
+      alt_text: `Foto ${i + 1}`,
+      data: `data:image/webp;base64,${TINY_WEBP_BASE64}`
+    }, { Authorization: `Bearer ${ownerToken}` });
+    assert.equal(g.status, 201);
+  }
+  const seventh = await api('POST', '/api/store/media', {
+    slot: 'gallery',
+    data: `data:image/webp;base64,${TINY_WEBP_BASE64}`
+  }, { Authorization: `Bearer ${ownerToken}` });
+  assert.equal(seventh.status, 400);
+});
+
+test('Cobrança calcula total detalhado em centavos no servidor e bloqueia contas provisórias', async () => {
+  const ownerToken = await loginAs('proprietario@lojaexemplo.com.br');
+
+  // Estado inicial sem valores configurados -> null ("Valor não informado")
+  const emptyBilling = await api('GET', '/api/store/billing', undefined, { Authorization: `Bearer ${ownerToken}` });
+  assert.equal(emptyBilling.status, 200);
+  assert.equal(emptyBilling.data.package_amount_cents, null);
+  assert.equal(emptyBilling.data.total_cents, null);
+  assert.equal(emptyBilling.data.payment_status, 'nao_informado');
+
+  // Simula valores configurados no banco + módulo avulso ai + fatura
+  writeSetting('addons', ['ai']);
+  getDb().prepare(`
+    UPDATE store_billing SET
+      package_amount_cents = 19700,
+      addon_prices_json = '{"ai":5900}',
+      adjustments_json = '[{"label":"Desconto anual","amount_cents":-1000}]',
+      due_day = 10,
+      payment_method = 'Pix',
+      payment_status = 'em_dia',
+      provider_contact = 'financeiro@fornecedor.invalid',
+      provider_updated_at = '2026-12-09T21:00:00Z'
+    WHERE id = 1
+  `).run();
+  getDb().prepare(`
+    INSERT INTO store_invoices (reference_month, amount_cents, due_date, status, paid_at, notes)
+    VALUES ('2026-12', 24600, '2026-12-10', 'paga', '2026-12-08', 'Mensalidade integral')
+  `).run();
+
+  const billed = await api('GET', '/api/store/billing', undefined, { Authorization: `Bearer ${ownerToken}` });
+  assert.equal(billed.status, 200);
+  assert.equal(billed.data.package_amount_cents, 19700);
+  assert.equal(billed.data.addons.length, 1);
+  assert.equal(billed.data.addons[0].id, 'ai');
+  assert.equal(billed.data.addons[0].amount_cents, 5900);
+  assert.equal(billed.data.total_cents, 24600);
+  assert.equal(billed.data.invoices.length, 1);
+  assert.equal(billed.data.invoices[0].status, 'paga');
+
+  // Conta provisória bloqueada nas rotas da aba Loja
+  const created = await api('POST', '/api/users', { name: 'Novo Gerente', email: 'provisorio@lojaexemplo.com.br', role: 'gerente', password: 'SenhaProv123' }, { Authorization: `Bearer ${ownerToken}` });
+  assert.equal(created.status, 201);
+  const provLogin = await loginAs('provisorio@lojaexemplo.com.br', 'SenhaProv123');
+  assert.equal((await api('GET', '/api/store/profile', undefined, { Authorization: `Bearer ${provLogin}` })).status, 403);
+});

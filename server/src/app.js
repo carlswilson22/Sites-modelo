@@ -23,6 +23,7 @@ import { handleUserRoutes } from './routes/userRoutes.js';
 import { handleMediaRoutes } from './routes/mediaRoutes.js';
 import { handleSiteRoutes } from './routes/siteRoutes.js';
 import { handleVehicleDataRoutes } from './routes/vehicleDataRoutes.js';
+import { handleStoreProfileRoutes } from './routes/storeProfileRoutes.js';
 import { allowedOrigin, clientIp, readJsonBody, BodyTooLargeError } from './security/http.js';
 import { recordAccess } from './services/accessLog.js';
 import { createLogger, resolveRequestId } from './logger.js';
@@ -79,7 +80,7 @@ export function createServer(settings = config) {
     let body = null;
     if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
       try {
-        const isUpload = /^\/api\/vehicles\/\d+\/media$/.test(pathname);
+        const isUpload = /^\/api\/(vehicles\/\d+|store)\/media$/.test(pathname);
         body = await readJsonBody(req, isUpload ? settings.maxUploadBytes : settings.maxBodyBytes);
       } catch (err) {
         const tooLarge = err instanceof BodyTooLargeError;
@@ -117,8 +118,8 @@ export function createServer(settings = config) {
         req.authCustomer = true;
       }
 
-      // 2.6 Rotas da fase M2
-      for (const handler of [handleVehicleDataRoutes, handleSettingsRoutes, handleUserRoutes, handleMediaRoutes, handleCustomerRoutes, handleSiteRoutes]) {
+      // 2.6 Rotas da fase M2 e aba Loja
+      for (const handler of [handleVehicleDataRoutes, handleSettingsRoutes, handleStoreProfileRoutes, handleUserRoutes, handleMediaRoutes, handleCustomerRoutes, handleSiteRoutes]) {
         if (await handler(req, res, pathname, body)) return;
       }
 

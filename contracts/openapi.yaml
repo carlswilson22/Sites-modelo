@@ -1538,6 +1538,172 @@ paths:
           description: "Perfil sem permissão."
         "404":
           description: "Não encontrado ou módulo não contratado."
+  "/api/store/profile":
+    get:
+      tags:
+        - "Loja"
+      summary: "Consultar perfil completo e mídias da loja"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `store_profile`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "store_profile"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+    put:
+      tags:
+        - "Loja"
+      summary: "Atualizar perfil e dados cadastrais da loja"
+      description: "Equipe autenticada: proprietário, gerente. Exige o módulo `store_profile`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+      x-module: "store_profile"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/store/media/{id}":
+    get:
+      tags:
+        - "Loja"
+      summary: "Baixar mídia autenticada da aba Loja"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `store_profile`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "store_profile"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+    patch:
+      tags:
+        - "Loja"
+      summary: "Atualizar texto alternativo ou ordem da mídia da loja"
+      description: "Equipe autenticada: proprietário, gerente. Exige o módulo `store_profile`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+      x-module: "store_profile"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+    delete:
+      tags:
+        - "Loja"
+      summary: "Remover mídia da aba Loja"
+      description: "Equipe autenticada: proprietário, gerente. Exige o módulo `store_profile`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+      x-module: "store_profile"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/store/media":
+    post:
+      tags:
+        - "Loja"
+      summary: "Enviar logo, ícone, capa ou foto da loja"
+      description: "Equipe autenticada: proprietário, gerente. Exige o módulo `store_profile`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+      x-module: "store_profile"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/store/billing":
+    get:
+      tags:
+        - "Loja"
+      summary: "Consultar plano, mensalidade detalhada e faturas (exclusivo do proprietário)"
+      description: "Equipe autenticada: proprietário. Exige o módulo `store_profile`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+      x-module: "store_profile"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
   "/api/users":
     get:
       tags:
