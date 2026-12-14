@@ -977,11 +977,11 @@ paths:
           description: "Sem sessão válida."
         "404":
           description: "Não encontrado ou módulo não contratado."
-  "/api/contracts":
+  "/api/contracts/prefill":
     get:
       tags:
         - "Contratos"
-      summary: "Listar documentos"
+      summary: "Carregar dados da loja e carteira de clientes para emissão"
       description: "Equipe autenticada (todos os perfis). Exige o módulo `contracts`."
       x-access: "staff"
       x-roles:
@@ -998,11 +998,11 @@ paths:
           description: "Sem sessão válida."
         "404":
           description: "Não encontrado ou módulo não contratado."
-  "/api/contracts/generate":
-    post:
+  "/api/contracts":
+    get:
       tags:
         - "Contratos"
-      summary: "Emitir documento básico"
+      summary: "Listar documentos emitidos (escopo do perfil)"
       description: "Equipe autenticada (todos os perfis). Exige o módulo `contracts`."
       x-access: "staff"
       x-roles:
@@ -1017,6 +1017,82 @@ paths:
           description: "Sucesso."
         "401":
           description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/contracts/{id}":
+    get:
+      tags:
+        - "Contratos"
+      summary: "Consultar detalhes e conteúdo completo do contrato"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `contracts`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "contracts"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/contracts/generate":
+    post:
+      tags:
+        - "Contratos"
+      summary: "Validar e emitir contrato, recibo de sinal ou vistoria"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `contracts`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "contracts"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/contracts/{id}/cancel":
+    post:
+      tags:
+        - "Contratos"
+      summary: "Cancelar contrato emitido mantendo registro e auditoria"
+      description: "Equipe autenticada: proprietário, gerente. Exige o módulo `contracts`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+      x-module: "contracts"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
         "404":
           description: "Não encontrado ou módulo não contratado."
   "/api/tier3/contracts/advanced":

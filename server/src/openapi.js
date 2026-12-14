@@ -63,8 +63,11 @@ export const OPERATIONS = [
   ['GET', '/api/clients', 'CRM', 'Listar clientes'],
   ['POST', '/api/clients', 'CRM', 'Cadastrar cliente'],
 
-  ['GET', '/api/contracts', 'Contratos', 'Listar documentos'],
-  ['POST', '/api/contracts/generate', 'Contratos', 'Emitir documento básico'],
+  ['GET', '/api/contracts/prefill', 'Contratos', 'Carregar dados da loja e carteira de clientes para emissão'],
+  ['GET', '/api/contracts', 'Contratos', 'Listar documentos emitidos (escopo do perfil)'],
+  ['GET', '/api/contracts/{id}', 'Contratos', 'Consultar detalhes e conteúdo completo do contrato'],
+  ['POST', '/api/contracts/generate', 'Contratos', 'Validar e emitir contrato, recibo de sinal ou vistoria'],
+  ['POST', '/api/contracts/{id}/cancel', 'Contratos', 'Cancelar contrato emitido mantendo registro e auditoria'],
   ['POST', '/api/tier3/contracts/advanced', 'Contratos', 'Emitir contrato avançado/aditivo'],
   ['GET', '/api/tier3/consignments', 'Consignação', 'Listar consignações'],
   ['GET', '/api/tier3/consignments/alerts', 'Consignação', 'Alertas de vencimento'],
