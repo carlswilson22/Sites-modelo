@@ -6,6 +6,11 @@
 import { backfillSlugs } from '../services/slug.js';
 import { getDb } from './db.js';
 import { hashPassword, encryptSensitive } from '../security/crypto.js';
+import {
+  DEFAULT_TRANSFER_DEADLINE_DAYS,
+  DEFAULT_WARRANTY_DAYS,
+  buildStructuredContractModel
+} from '../services/contractGenerator.js';
 
 export async function runSeed(tier = 1) {
   const db = getDb();
@@ -99,28 +104,160 @@ export async function runSeed(tier = 1) {
 
   // 6. Cliente Fictício com Criptografia LGPD
   const insertClient = db.prepare(`
-    INSERT INTO clients (name, cpf_encrypted, phone, email, address_encrypted, notes)
-    VALUES (?, ?, ?, ?, ?, ?)
+    INSERT INTO clients (name, document_type, cpf_encrypted, phone, email, rg_encrypted, address_encrypted, details_encrypted, notes)
+    VALUES (?, 'cpf', ?, ?, ?, ?, ?, ?, ?)
   `);
-  const cpfEncrypted = encryptSensitive('123.456.789-00');
-  const addressEncrypted = encryptSensitive('Rua das Amostras Fictícias, 100 - Bairro Modelo');
-  const client1 = insertClient.run('Juliana Mendes (Fictícia)', cpfEncrypted, '(11) 96666-0003', 'juliana.ficticia@exemplo.com', addressEncrypted, 'Cliente pré-aprovada para crédito.');
+  const demoCpf = '529.982.247-25';
+  const demoAddrObj = {
+    zip: '71200-030',
+    street: 'Rua das Amostras Fictícias',
+    number: '100',
+    complement: 'Bloco B',
+    neighborhood: 'Bairro Modelo',
+    city: 'Brasília',
+    state: 'DF'
+  };
+  const cpfEncrypted = encryptSensitive(demoCpf);
+  const rgEncrypted = encryptSensitive('1234567');
+  const addressEncrypted = encryptSensitive('Rua das Amostras Fictícias, 100 - Bloco B - Bairro Modelo - Brasília/DF - CEP 71200-030');
+  const detailsEncrypted = encryptSensitive(JSON.stringify({
+    rgIssuer: 'SSP/DF',
+    maritalStatus: 'Solteira',
+    profession: 'Analista',
+    address: demoAddrObj
+  }));
+  const client1 = insertClient.run(
+    'Juliana Mendes (Fictícia)',
+    cpfEncrypted,
+    '(11) 96666-0003',
+    'juliana.ficticia@exemplo.com',
+    rgEncrypted,
+    addressEncrypted,
+    detailsEncrypted,
+    'Cliente pré-aprovada para crédito.'
+  );
 
-  // 7. Contrato Básico de Teste (Nível 2)
+  // 7. Contratos de Demonstração com Snapshot Cifrado (LGPD)
+  const storeName = process.env.STORE_NAME || 'Loja Exemplo Multimarcas';
+  const demoStoreCnpj = (process.env.STORE_CNPJ && /^\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}$/.test(process.env.STORE_CNPJ))
+    ? process.env.STORE_CNPJ
+    : '12.345.678/0001-95';
+  const demoSellerSnapshot = {
+    storeName,
+    legalName: `${storeName} LTDA (Demonstração)`,
+    tradeName: storeName,
+    cnpj: demoStoreCnpj,
+    responsibleName: 'Carlos Silva (Proprietário)',
+    phone: '(61) 99999-0000',
+    email: 'contato@lojaexemplo.com.br',
+    address: 'SIA Trecho 3, Lote 10 - Guará - Brasília/DF - CEP 71200-030',
+    city: 'Brasília',
+    state: 'DF'
+  };
+  const demoBuyerSnapshot = {
+    mode: 'existing',
+    clientId: Number(client1.lastInsertRowid),
+    name: 'Juliana Mendes (Fictícia)',
+    documentType: 'cpf',
+    cpfCnpj: demoCpf,
+    cpfCnpjDigits: '52998224725',
+    phone: '(11) 96666-0003',
+    email: 'juliana.ficticia@exemplo.com',
+    rg: '1234567',
+    rgIssuer: 'SSP/DF',
+    maritalStatus: 'Solteira',
+    profession: 'Analista',
+    address: demoAddrObj,
+    formattedAddress: 'Rua das Amostras Fictícias, 100 - Bloco B - Bairro Modelo - Brasília/DF - CEP 71200-030'
+  };
+
+  const cvInput = {
+    documentType: 'compra_venda',
+    seller: demoSellerSnapshot,
+    buyer: demoBuyerSnapshot,
+    vehicle: {
+      source: 'stock',
+      vehicleId: Number(c4.lastInsertRowid),
+      title: 'Executivo Sport Line',
+      brand: 'Executivo',
+      model: 'Sport Line',
+      version: '2.0 Turbo AWD',
+      yearFab: 2022,
+      yearModel: 2022,
+      plate: 'BRA2E19',
+      renavam: '00639884962',
+      chassis: '9BRB33BE6P1000004',
+      color: 'Preto Obsidian',
+      fuel: 'Gasolina',
+      km: 34000,
+      keysCount: 2
+    },
+    declarations: {
+      debitsStatus: 'livre', debitsNote: '',
+      encumbranceStatus: 'sem_gravame', encumbranceNote: '',
+      historyStatus: 'sem_sinistro', historyNote: '',
+      recallStatus: 'sem_recall', recallNote: ''
+    },
+    inspection: { attachToSale: false, items: [], generalNotes: '' },
+    commercial: {
+      totalCents: 14500000,
+      depositCents: 1500000,
+      balanceCents: 13000000,
+      depositDate: '2026-11-10',
+      balanceDueDate: '2026-11-15',
+      paymentMethod: 'financiamento',
+      financeInstitution: 'Banco Exemplo S/A',
+      tradeInDescription: '',
+      paymentNotes: 'Financiamento aprovado + entrada via PIX.',
+      transferCostResponsibility: 'comprador',
+      transferDeadlineDays: DEFAULT_TRANSFER_DEADLINE_DAYS,
+      warrantyMode: 'motor_cambio',
+      warrantyDays: DEFAULT_WARRANTY_DAYS,
+      warrantyKmLimit: 5000,
+      deliveryDate: '2026-11-15',
+      deliveryLocation: demoSellerSnapshot.address
+    },
+    closing: {
+      signatureDate: '2026-11-10',
+      signaturePlace: 'Brasília/DF',
+      jurisdictionForum: 'Brasília/DF',
+      witnesses: []
+    },
+    clauses: {}
+  };
+  const cvModel = buildStructuredContractModel(cvInput, { code: 'CTR-2026-0001', issuedAt: '2026-11-10T14:00:00Z' });
+  const cvSnapshotEnc = encryptSensitive(JSON.stringify({ ...cvInput, model: cvModel }));
+
   const insertContract = db.prepare(`
-    INSERT INTO contracts (code, type, vehicle_id, client_id, terms_data, status, created_by)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO contracts (
+      code, type, vehicle_id, client_id, terms_data, snapshot_encrypted,
+      total_cents, deposit_cents, buyer_name, vehicle_title, plate,
+      status, created_by, issued_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   insertContract.run(
     'CTR-2026-0001', 'compra_venda', c4.lastInsertRowid, client1.lastInsertRowid,
     JSON.stringify({
-      valorTotal: 145000,
-      sinal: 15000,
-      financiado: 130000,
-      testemunhas: ['Testemunha 1 Fictícia', 'Testemunha 2 Fictícia'],
+      documentType: 'compra_venda',
+      totalCents: 14500000,
+      depositCents: 1500000,
+      balanceCents: 13000000,
+      paymentMethod: 'financiamento',
+      transferDeadlineDays: DEFAULT_TRANSFER_DEADLINE_DAYS,
+      warrantyMode: 'motor_cambio',
+      warrantyDays: DEFAULT_WARRANTY_DAYS,
       observacoes: 'Modelo de referência para homologação interna.'
     }),
-    'assinado', 1
+    cvSnapshotEnc,
+    14500000,
+    1500000,
+    'Juliana Mendes (Fictícia)',
+    'Executivo Sport Line',
+    'BRA2E19',
+    'assinado',
+    1,
+    '2026-11-10T14:00:00Z'
   );
 
   // 8. Consignação de Teste (Nível 3)
@@ -136,7 +273,6 @@ export async function runSeed(tier = 1) {
   );
 
   // 9. Dados iniciais da aba "Loja" (perfil institucional + cobrança demonstrativa só quando SEED_DEMO=true)
-  const storeName = process.env.STORE_NAME || 'Loja Exemplo Multimarcas';
   db.prepare(`
     UPDATE store_profile SET
       store_name = CASE WHEN store_name = '' THEN ? ELSE store_name END,
@@ -156,6 +292,68 @@ export async function runSeed(tier = 1) {
   `).run(storeName, storeName);
 
   if (process.env.SEED_DEMO === 'true') {
+    db.prepare(`
+      UPDATE store_profile SET
+        legal_name = CASE WHEN legal_name = '' THEN ? ELSE legal_name END,
+        cnpj = CASE WHEN cnpj = '' THEN ? ELSE cnpj END,
+        responsible_name_encrypted = COALESCE(responsible_name_encrypted, ?)
+      WHERE id = 1
+    `).run(demoSellerSnapshot.legalName, demoStoreCnpj, encryptSensitive('Carlos Silva (Demonstração)'));
+
+    const vistoriaInput = {
+      documentType: 'vistoria_simples',
+      seller: demoSellerSnapshot,
+      buyer: demoBuyerSnapshot,
+      vehicle: {
+        source: 'stock',
+        vehicleId: Number(c1.lastInsertRowid),
+        title: 'Sedan Urbano Confort',
+        brand: 'Sedan',
+        model: 'Urbano Confort',
+        version: '1.0 Flex Manual',
+        yearFab: 2022,
+        yearModel: 2023,
+        plate: 'ABC1D23',
+        renavam: '00639884962',
+        chassis: '9BRB33BE6P1000001',
+        color: 'Prata Sirius',
+        fuel: 'Flex',
+        km: 28500,
+        keysCount: 2
+      },
+      declarations: { debitsStatus: 'livre', debitsNote: '', encumbranceStatus: 'sem_gravame', encumbranceNote: '', historyStatus: 'sem_sinistro', historyNote: '', recallStatus: 'sem_recall', recallNote: '' },
+      inspection: {
+        attachToSale: true,
+        items: [
+          { key: 'estrutura_lataria', label: 'Estrutura e Lataria', status: 'conforme', note: '' },
+          { key: 'pintura', label: 'Pintura', status: 'conforme', note: '' },
+          { key: 'pneus_rodas', label: 'Pneus e Rodas', status: 'conforme', note: '' },
+          { key: 'motor_cambio', label: 'Motor e Câmbio', status: 'conforme', note: '' },
+          { key: 'eletrica_ar', label: 'Parte Elétrica e Ar-Condicionado', status: 'conforme', note: '' },
+          { key: 'vidros_farois', label: 'Vidros e Faróis', status: 'conforme', note: '' },
+          { key: 'itens_obrigatorios', label: 'Estepe, Macaco, Chave de Roda e Triângulo', status: 'conforme', note: '' },
+          { key: 'documentacao_manual', label: 'Manual do Proprietário e CRLV', status: 'conforme', note: '' }
+        ],
+        generalNotes: 'Vistoria demonstrativa de entrega realizada sem ressalvas.'
+      },
+      commercial: {
+        totalCents: 0, depositCents: 0, balanceCents: 0, depositDate: '', balanceDueDate: '',
+        paymentMethod: 'pix', financeInstitution: '', tradeInDescription: '', paymentNotes: '',
+        transferCostResponsibility: 'comprador', transferDeadlineDays: DEFAULT_TRANSFER_DEADLINE_DAYS,
+        warrantyMode: 'motor_cambio', warrantyDays: DEFAULT_WARRANTY_DAYS, warrantyKmLimit: null,
+        deliveryDate: '2026-12-01', deliveryLocation: demoSellerSnapshot.address
+      },
+      closing: { signatureDate: '2026-12-01', signaturePlace: 'Brasília/DF', jurisdictionForum: 'Brasília/DF', witnesses: [] },
+      clauses: {}
+    };
+    const vistoriaModel = buildStructuredContractModel(vistoriaInput, { code: 'CTR-2026-0002', issuedAt: '2026-12-01T10:00:00Z' });
+    insertContract.run(
+      'CTR-2026-0002', 'vistoria_simples', c1.lastInsertRowid, client1.lastInsertRowid,
+      JSON.stringify({ documentType: 'vistoria_simples', demo: true }),
+      encryptSensitive(JSON.stringify({ ...vistoriaInput, model: vistoriaModel })),
+      0, 0, 'Juliana Mendes (Fictícia)', 'Sedan Urbano Confort', 'ABC1D23', 'emitido', 3, '2026-12-01T10:00:00Z'
+    );
+
     const demoNow = new Date().toISOString();
     db.prepare('UPDATE users SET last_login_at = COALESCE(last_login_at, ?)').run(demoNow);
 

@@ -133,7 +133,7 @@ Object.assign(process.env, {
   STORE_NAME: name, STORE_CNPJ: cnpj, DATA_DIR: path.join(dir, 'data'), MEDIA_DIR: path.join(dir, 'data', 'media')
 });
 const { getDb } = await import('../database/db.js');
-const { hashPassword } = await import('../security/crypto.js');
+const { hashPassword, encryptSensitive } = await import('../security/crypto.js');
 const { ALL_MODULES, writeSetting } = await import('../modules.js');
 const { generateTemporaryPassword } = await import('../services/accessControlService.js');
 const { audit } = await import('../routes/util.js');
@@ -146,10 +146,10 @@ if (addons.length) writeSetting('addons', addons);
 if (Object.keys(quotas).length) writeSetting('quotas', quotas);
 db.prepare(`
   UPDATE store_profile SET
-    store_name = ?, trade_name = ?, cnpj = ?, email = ?,
+    store_name = ?, legal_name = ?, trade_name = ?, cnpj = ?, responsible_name_encrypted = ?, email = ?,
     address_city = ?, address_state = ?, updated_at = CURRENT_TIMESTAMP
   WHERE id = 1
-`).run(name.trim(), name.trim(), cnpj, leadsEmail, city.trim(), uf);
+`).run(name.trim(), name.trim(), name.trim(), cnpj, encryptSensitive(ownerName.trim()), leadsEmail, city.trim(), uf);
 const password = generateTemporaryPassword(14);
 const ownerInsert = db.prepare('INSERT INTO users (name, email, password_hash, role, tier, active, must_change_password, version) VALUES (?, ?, ?, ?, ?, 1, 1, 1)')
   .run(ownerName.trim(), ownerEmail, await hashPassword(password), 'proprietario', tier);

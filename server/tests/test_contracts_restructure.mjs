@@ -4,7 +4,7 @@ import path from 'node:path';
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 
 const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'contracts-restructure-test-'));
@@ -374,4 +374,114 @@ test('Emissão atualiza estoque por tipo, cifra LGPD em repouso e aplica RBAC/au
   const exportedContracts = JSON.parse(fs.readFileSync(path.join(exportOut, 'contracts.json'), 'utf8'));
   const targetExported = exportedContracts.find(c => c.id === manualRes.data.id);
   assert.ok(targetExported.snapshot && String(targetExported.snapshot).includes('Honda Civic'));
+});
+
+test('Lote 3: provision.js, SEED_DEMO=true, backup.js e restore-test.js preservam snapshots cifrados de contratos', async () => {
+  const workDir = path.join(tempDir, 'lote3-cli');
+  const provOut = path.join(workDir, 'clientes');
+  const clientSlug = 'auto-lote3';
+  const cleanEnv = { ...process.env };
+  for (const key of ['DATABASE_PATH', 'DATA_DIR', 'MEDIA_DIR', 'BACKUP_DIR', 'MERCHANT_TIER', 'DATA_ENCRYPTION_KEY', 'NODE_ENV', 'ADMIN_API_KEY', 'STORE_NAME', 'STORE_CNPJ', 'CORS_ORIGINS', 'BACKUP_PASSPHRASE']) {
+    delete cleanEnv[key];
+  }
+
+  const provRun = spawnSync(process.execPath, [
+    '--no-warnings', path.join(ROOT, 'server/src/cli/provision.js'),
+    '--client', clientSlug,
+    '--tier', '2',
+    '--name', 'Revenda Lote 3',
+    '--cnpj', VALID_STORE_CNPJ,
+    '--city', 'Brasília',
+    '--uf', 'DF',
+    '--owner-name', 'Marcos Dono',
+    '--owner-email', 'marcos@lotetres.com.br',
+    '--origin', 'https://www.lotetres.com.br',
+    '--port', '3188',
+    '--out', provOut
+  ], { env: cleanEnv, encoding: 'utf8' });
+  assert.equal(provRun.status, 0, provRun.stderr);
+
+  const clientDir = path.join(provOut, clientSlug);
+  const envVars = Object.fromEntries(
+    fs.readFileSync(path.join(clientDir, '.env'), 'utf8')
+      .split('\n')
+      .filter(line => /^[A-Z_]+=/.test(line))
+      .map(line => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)])
+  );
+  const instEnv = {
+    ...cleanEnv,
+    ...envVars,
+    DATA_DIR: path.join(clientDir, 'data'),
+    MEDIA_DIR: path.join(clientDir, 'data', 'media'),
+    BACKUP_DIR: path.join(clientDir, 'backups')
+  };
+
+  const provDb = new DatabaseSync(path.join(clientDir, 'data', 'merchant.db'), { readOnly: true });
+  try {
+    const profile = provDb.prepare('SELECT store_name, legal_name, cnpj, responsible_name_encrypted FROM store_profile WHERE id = 1').get();
+    assert.equal(profile.legal_name, 'Revenda Lote 3');
+    assert.equal(profile.cnpj, VALID_STORE_CNPJ);
+    assert.ok(profile.responsible_name_encrypted);
+  } finally {
+    provDb.close();
+  }
+
+  // Valida SEED_DEMO=true em banco isolado + backup.js + restore-test.js
+  const demoDir = path.join(workDir, 'demo-inst');
+  fs.mkdirSync(path.join(demoDir, 'data', 'media'), { recursive: true });
+  fs.mkdirSync(path.join(demoDir, 'backups'), { recursive: true });
+  const demoEnv = {
+    ...cleanEnv,
+    NODE_ENV: 'development',
+    MERCHANT_TIER: '3',
+    SEED_DEMO: 'true',
+    STORE_NAME: 'Demo Contratos',
+    STORE_CNPJ: VALID_STORE_CNPJ,
+    DATA_ENCRYPTION_KEY: envVars.DATA_ENCRYPTION_KEY,
+    BACKUP_PASSPHRASE: envVars.BACKUP_PASSPHRASE,
+    DATA_DIR: path.join(demoDir, 'data'),
+    MEDIA_DIR: path.join(demoDir, 'data', 'media'),
+    BACKUP_DIR: path.join(demoDir, 'backups'),
+    DATABASE_PATH: path.join(demoDir, 'data', 'merchant.db')
+  };
+
+  const seedUrl = pathToFileURL(path.join(ROOT, 'server/src/database/seed.js')).href;
+  const dbUrl = pathToFileURL(path.join(ROOT, 'server/src/database/db.js')).href;
+  const seedRun = spawnSync(process.execPath, [
+    '--no-warnings', '--input-type=module', '-e',
+    `import { runSeed } from ${JSON.stringify(seedUrl)}; import { closeDb } from ${JSON.stringify(dbUrl)}; await runSeed(3); closeDb();`
+  ], { env: demoEnv, encoding: 'utf8' });
+  assert.equal(seedRun.status, 0, seedRun.stderr);
+
+  const demoDb = new DatabaseSync(path.join(demoDir, 'data', 'merchant.db'), { readOnly: true });
+  try {
+    const profile = demoDb.prepare('SELECT legal_name, cnpj FROM store_profile WHERE id = 1').get();
+    assert.ok(profile.legal_name.includes('Demo Contratos'));
+    assert.equal(profile.cnpj, VALID_STORE_CNPJ);
+    const seededContracts = demoDb.prepare('SELECT code, type, snapshot_encrypted FROM contracts ORDER BY id ASC').all();
+    assert.equal(seededContracts.length, 2);
+    assert.ok(seededContracts.every(c => c.snapshot_encrypted && !String(c.snapshot_encrypted).includes('Juliana')));
+  } finally {
+    demoDb.close();
+  }
+
+  const backupRun = spawnSync(process.execPath, ['--no-warnings', path.join(ROOT, 'server/src/cli/backup.js')], { env: demoEnv, encoding: 'utf8' });
+  assert.equal(backupRun.status, 0, backupRun.stdout + backupRun.stderr);
+  const restoreRun = spawnSync(process.execPath, ['--no-warnings', path.join(ROOT, 'server/src/cli/restore-test.js')], { env: demoEnv, encoding: 'utf8' });
+  assert.equal(restoreRun.status, 0, restoreRun.stdout + restoreRun.stderr);
+
+  const report = JSON.parse(fs.readFileSync(path.join(demoEnv.BACKUP_DIR, 'restore-test-status.json'), 'utf8'));
+  assert.equal(report.ok, true);
+  assert.equal(report.counts.contracts, 2);
+  assert.equal(report.contractSnapshotReadable, true);
+  assert.equal(report.sensitiveDataReadable, true);
+
+  // Confirma export.js decifra também o banco semeado com Lote 3
+  const exportSeedOut = path.join(workDir, 'export-seed');
+  const exportSeedRun = spawnSync(process.execPath, ['--no-warnings', path.join(ROOT, 'server/src/cli/export.js'), '--out', exportSeedOut], { env: demoEnv, encoding: 'utf8' });
+  assert.equal(exportSeedRun.status, 0, exportSeedRun.stderr);
+  const seedExportContracts = JSON.parse(fs.readFileSync(path.join(exportSeedOut, 'contracts.json'), 'utf8'));
+  assert.equal(seedExportContracts.length, 2);
+  assert.ok(seedExportContracts.every(c => String(c.snapshot).includes('Juliana Mendes')));
+  void instEnv;
 });
