@@ -4,6 +4,12 @@
  */
 
 import { createRecordId } from './recordId.js';
+import {
+  buildStructuredContractModel,
+  renderStructuredContractHtml
+} from './contractRules.js';
+
+export * from './contractRules.js';
 
 export function generateContractDocument({
   type, // 'compra_venda', 'recibo_sinal', 'vistoria_simples'
@@ -13,6 +19,29 @@ export function generateContractDocument({
   vehicle,
   terms
 }) {
+  if (terms?.structuredModel) {
+    return {
+      code: terms.structuredModel.code,
+      type: terms.structuredModel.documentType,
+      title: terms.structuredModel.documentTitle,
+      disclaimer: terms.structuredModel.legalDisclaimer,
+      model: terms.structuredModel,
+      html: renderStructuredContractHtml(terms.structuredModel)
+    };
+  }
+  if (terms?.structuredInput) {
+    const model = buildStructuredContractModel(terms.structuredInput, {
+      code: contractCode || `CTR-${createRecordId()}`
+    });
+    return {
+      code: model.code,
+      type: model.documentType,
+      title: model.documentTitle,
+      disclaimer: model.legalDisclaimer,
+      model,
+      html: renderStructuredContractHtml(model)
+    };
+  }
   const escape = value => String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
   const escapeFields = object => Object.fromEntries(Object.entries(object || {}).map(([key, value]) => [key, typeof value === 'string' ? escape(value) : value]));
   dealership = escapeFields(dealership);

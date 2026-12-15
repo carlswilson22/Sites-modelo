@@ -74,7 +74,13 @@ try {
   const integrity = db.prepare('PRAGMA integrity_check').get().integrity_check;
   if (integrity !== 'ok') fail(`Verificação de integridade do banco falhou: ${integrity}`);
   const count = table => { try { return db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n; } catch { return null; } };
-  report.counts = { users: count('users'), vehicles: count('vehicles'), leads: count('leads'), clients: count('clients') };
+  report.counts = {
+    users: count('users'),
+    vehicles: count('vehicles'),
+    leads: count('leads'),
+    clients: count('clients'),
+    contracts: count('contracts')
+  };
   report.migrations = db.prepare('SELECT MAX(id) AS last FROM schema_migrations').get().last;
 
   // A chave de criptografia precisa existir fora do servidor: sem ela, dados sensíveis cifrados não abrem.
@@ -94,6 +100,16 @@ try {
     } catch { opened = false; }
     if (!opened) fail('A DATA_ENCRYPTION_KEY atual não abre os dados sensíveis do backup.');
     report.sensitiveDataReadable = true;
+  }
+  const contractSample = db.prepare('SELECT snapshot_encrypted AS encrypted FROM contracts WHERE snapshot_encrypted IS NOT NULL LIMIT 1').get();
+  if (contractSample) {
+    let contractOpened = false;
+    try {
+      const plain = decryptSensitive(contractSample.encrypted);
+      contractOpened = Boolean(plain) && plain !== contractSample.encrypted && !String(plain).startsWith('[DADO_CORROMPIDO');
+    } catch { contractOpened = false; }
+    if (!contractOpened) fail('A DATA_ENCRYPTION_KEY atual não abre o snapshot cifrado dos contratos do backup.');
+    report.contractSnapshotReadable = true;
   }
   db.close();
 

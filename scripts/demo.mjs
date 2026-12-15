@@ -110,7 +110,7 @@ console.log('Subindo a API da loja…');
 run(['server/src/index.js'], {
   PORT: String(ports.api), MERCHANT_TIER: String(TIER), DATABASE_PATH: ':memory:', SEED_DEMO: 'true', NODE_ENV: 'development',
   MEDIA_DIR: mediaDir, DATA_DIR: dataDir,
-  STORE_NAME: STORE, STORE_CNPJ: '12.345.678/0001-90', STORE_CITY: 'Brasília', STORE_UF: 'DF', SITE_URL: URL_SITE, CORS_ORIGINS: URL_SITE, ADMIN_API_KEY: 'demo-admin-key-1234567890'
+  STORE_NAME: STORE, STORE_CNPJ: '12.345.678/0001-95', STORE_CITY: 'Brasília', STORE_UF: 'DF', SITE_URL: URL_SITE, CORS_ORIGINS: URL_SITE, ADMIN_API_KEY: 'demo-admin-key-1234567890'
 });
 for (let i = 0; i < 80; i += 1) { try { if ((await fetch(`${URL_API}/api/health`)).ok) break; } catch { /* subindo */ } await sleep(250); }
 

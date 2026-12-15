@@ -43,7 +43,7 @@ acesso à rota no frontend, desde que a edição inclua o módulo.
 | Central OLX: chat com compradores no painel | Não | Não | Sim | T/G/P | Conversa nova vira lead (origem OLX); primeira resposta conta no tempo de resposta; simulado |
 | `agenda` — Agenda e próximas ações | Sim | Sim | Sim | T/G/P | Lembretes, pedidos e acompanhamento de contatos |
 | `financing` — Financiamento | Sim | Sim | Sim | T/G/P | Estimativa com taxa manual |
-| `contracts` — Contratos e termos | Sim | Sim | Sim | T/G/P | Minutas básicas, histórico e impressão |
+| `contracts` — Contratos e termos | Sim | Sim | Sim | T (Sinal/Vistoria e próprios); G/P (Compra e Venda, todos e cancelar) | 3 tipos (Recibo de Sinal presencial com via impressa, Vistoria Simples 8 itens, Compra e Venda com 4 declarações); vendedor via aba Loja; padrões 7 dias transferência / 90 dias motor e câmbio; prévia JSX escapada; impressão `@media print`; WhatsApp sem PII (oculto no Sinal); atualização automática do estoque e cliente cifrado (`aes-256-gcm`) |
 | `fipe` — Precificador FIPE | Não | Sim | Sim | T/G/P | Seleção do estoque, referência manual, custos e margem |
 | `financial` — Financeiro e margens | Não | Sim | Sim | P | Gastos locais; resultado realizado exige valor de venda |
 | `analytics` — Métricas do site | Não | Sim | Sim | G/P | Eventos do navegador, 7/30/90 dias |
@@ -70,9 +70,8 @@ acesso à rota no frontend, desde que a edição inclua o módulo.
 *(Obs. 09/12/2026: com os módulos Core `store_profile` — aba **Loja** — e `access_control` — aba **Acessos** — cada perfil soma +2 rotas disponíveis em todos os pacotes, respeitando no servidor e na tela o escopo exclusivo do Proprietário para valores/faturas e histórico de segurança, e a hierarquia do Gerente sobre Gerentes e Atendentes.)*
 
 Visitante/cliente não têm painel. Excluir veículo exige gerente/proprietário.
-Contratos reutilizam clientes existentes ou os cadastram durante a emissão;
-os contatos permitem iniciar um contrato. Não há aba separada de Clientes (CRM).
-Contratos avançados seguem restritos a gerente/proprietário.
+Contratos reutilizam clientes existentes ou os cadastram/sincronizam durante a emissão (CPF/CNPJ, RG e endereço estruturado cifrados em `aes-256-gcm`); os contatos permitem iniciar um contrato. Não há aba separada de Clientes (CRM).
+Contratos de Compra e Venda, cancelamentos e contratos avançados são restritos a gerente/proprietário (atendente emite Recibo de Sinal e Vistoria Simples e consulta apenas os próprios documentos). Emissão formal exige Razão Social e CNPJ preenchidos na aba **Loja** e atualiza o status do veículo na mesma transação (`reservado` para Sinal, `vendido` para Compra e Venda e inalterado na Vistoria).
 
 ## Tela e autorização em servidor
 

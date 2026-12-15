@@ -25,10 +25,11 @@ export const storeMediaUrl = url => (typeof url === 'string' && url.startsWith('
 export const mediaPath = url => (typeof url === 'string' && API_ORIGIN && url.startsWith(`${API_ORIGIN}/media/`) ? url.slice(API_ORIGIN.length) : url);
 
 export class ApiError extends Error {
-  constructor(message, status, code = null) {
+  constructor(message, status, code = null, errors = null) {
     super(message);
     this.status = status;
     this.code = code;
+    this.errors = errors;
   }
 }
 
@@ -54,7 +55,7 @@ export async function apiFetch(path, { method = 'GET', body, headers = {} } = {}
     if (response.status === 401 && !PUBLIC_AUTH_PATHS.some(prefix => path.startsWith(prefix)) && typeof window !== 'undefined' && typeof CustomEvent === 'function') {
       window.dispatchEvent(new CustomEvent('merchant:session-expired', { detail: { message, code: data?.code || null } }));
     }
-    throw new ApiError(message, response.status, data?.code || null);
+    throw new ApiError(message, response.status, data?.code || null, data?.errors || null);
   }
   return data;
 }

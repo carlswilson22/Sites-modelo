@@ -83,7 +83,7 @@ test('Migração 011 atualiza banco v10 preservando usuários/sessões e mantend
     `).run(user.id, hashToken('tok-legado'));
 
     const firstPass = runMigrations(db, { backupDir: path.join(legacyDir, 'backups') });
-    assert.deepEqual(firstPass, [11]);
+    assert.deepEqual(firstPass, migrations.filter(m => m.id > 10).map(m => m.id));
 
     const migratedUser = db.prepare('SELECT name, version, last_login_at FROM users WHERE id = ?').get(user.id);
     assert.equal(migratedUser.name, 'Dono Legado');
@@ -442,7 +442,7 @@ test('Provisão, export.js e backup/restore preservam esquema da migração 011 
     assert.equal(restore.status, 0, restore.stdout + restore.stderr);
     const report = JSON.parse(fs.readFileSync(path.join(runEnv.BACKUP_DIR, 'restore-test-status.json'), 'utf8'));
     assert.equal(report.ok, true);
-    assert.equal(report.migrations, 11);
+    assert.equal(report.migrations, migrations.length);
     assert.equal(report.counts.users, 1);
   } finally {
     try { db?.close(); } catch {}

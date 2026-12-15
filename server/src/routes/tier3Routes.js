@@ -443,8 +443,12 @@ export async function handleTier3Routes(req, res, pathname, body) {
     audit(auth.user, 'LGPD_EXPORTACAO_TITULAR', 'clients', clientId, { clientName: client.name }, ip());
     return sendJson(res, 200, {
       titular: {
-        id: client.id, nome: client.name, cpf_completo: decryptSensitive(client.cpf_encrypted), telefone: client.phone,
-        email: client.email, endereco: decryptSensitive(client.address_encrypted), observacoes: client.notes, cadastrado_em: client.created_at
+        id: client.id, nome: client.name, cpf_completo: decryptSensitive(client.cpf_encrypted),
+        rg: client.rg_encrypted ? decryptSensitive(client.rg_encrypted) : '',
+        telefone: client.phone,
+        email: client.email, endereco: decryptSensitive(client.address_encrypted),
+        dados_complementares: client.details_encrypted ? (() => { try { return JSON.parse(decryptSensitive(client.details_encrypted)); } catch { return null; } })() : null,
+        observacoes: client.notes, cadastrado_em: client.created_at
       },
       contatos_comerciais: contacts,
       conta_no_site: account,
@@ -481,8 +485,8 @@ export async function handleTier3Routes(req, res, pathname, body) {
           scrubbed.conta_no_site = 1;
         }
       }
-      db.prepare(`UPDATE clients SET name = 'Titular anonimizado', cpf_encrypted = ?, phone = '00000000000', email = NULL,
-        address_encrypted = ?, notes = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`).run(encryptSensitive('00000000000'), encryptSensitive(''), clientId);
+      db.prepare(`UPDATE clients SET name = 'Titular anonimizado', document_type = 'cpf', cpf_encrypted = ?, phone = '00000000000', email = NULL,
+        rg_encrypted = NULL, address_encrypted = ?, details_encrypted = NULL, notes = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`).run(encryptSensitive('00000000000'), encryptSensitive(''), clientId);
       db.exec('COMMIT');
     } catch (error) {
       db.exec('ROLLBACK');

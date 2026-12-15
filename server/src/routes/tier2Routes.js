@@ -15,14 +15,19 @@ import { calculatePriceFinancing } from '../services/financeCalculator.js';
 import { generateVehicleDescription, estimateVehicleCosts } from '../services/aiDescriptionAdapter.js';
 import { lookupFipe, calculatePricing } from '../services/fipeAdapter.js';
 import { generateContractDocument } from '../services/contractGenerator.js';
+import { handleContractRoutes, isContractRoute } from './contractRoutes.js';
 
 export async function handleTier2Routes(req, res, pathname, body) {
   // Financiamento e documentos básicos fazem parte do atendimento em todas as edições.
-  const basicService = ['/api/financing/calculate', '/api/contracts', '/api/contracts/generate'].includes(pathname);
+  const basicService = pathname === '/api/financing/calculate' || isContractRoute(pathname);
   const tierCheck = assertTier(basicService ? 1 : 2);
   if (!tierCheck.allowed && !req.moduleApproved) {
     // Retorna false para cair no 404 geral ou envia 404 explícito
     return false;
+  }
+
+  if (isContractRoute(pathname)) {
+    return handleContractRoutes(req, res, pathname, body);
   }
 
   const db = getDb();
