@@ -67,15 +67,15 @@ export function generateAdvancedContractHtml({
         <ul>
           <li><strong>Remuneração da CONSIGNATÁRIA:</strong> ${terms.remunerationType === 'percentual' ? `${terms.remunerationValue}% sobre o valor efetivo da venda (mínimo de ${money(terms.minRemuneration)})` : `o que exceder ${money(terms.remunerationValue)}, valor líquido garantido ao CONSIGNANTE`}</li>
           <li><strong>Taxa de entrada / preparação:</strong> ${money(terms.serviceFee)}</li>
-          <li><strong>Diária de guarda:</strong> ${money(terms.dailyStorageFee)} por dia, contada do início da vigência até a venda ou a retirada do veículo</li>
+          <li><strong>Diária de guarda:</strong> ${money(terms.dailyStorageFee)} por dia, isenta durante a vigência ativa e carência de ${Number(terms.storageGraceDays ?? 5)} dias após o vencimento ou aviso de retirada</li>
           <li><strong>Despesas adiantadas pela CONSIGNATÁRIA, mediante comprovação:</strong> ${money(terms.advancedExpenses)}</li>
-          <li><strong>Prestação de contas e repasse:</strong> em até ${terms.payoutDeadlineDays || 5} dias úteis após a compensação integral do pagamento do comprador</li>
+          <li><strong>Prestação de contas e repasse:</strong> em até ${terms.payoutDeadlineDays || 5} dias úteis após a compensação integral do pagamento e entrega da documentação assinada, vedado parcelamento unilateral pela loja</li>
         </ul>
       </div>
 
       <div class="section">
-        <h3>CLÁUSULA 3ª - DA ENTREGA, DA PROPRIEDADE E DAS RESPONSABILIDADES</h3>
-        <p>As condições do veículo, os acessórios, as chaves e os documentos entregues serão registrados em termo de vistoria de entrada, assinado pelas partes. O CONSIGNANTE declara ser o legítimo proprietário, que o veículo está livre de ônus, gravames, restrições judiciais e débitos não informados por escrito, e responde por multas, impostos e taxas anteriores à entrega e por vícios que tenha omitido. A CONSIGNATÁRIA zela pelo veículo durante a guarda e responde pelos danos a que der causa, salvo caso fortuito ou força maior.</p>
+        <h3>CLÁUSULA 3ª - DA ENTREGA, DA PROPRIEDADE E DAS RESPONSABILIDADES (ARTS. 535 A 537 DO CC)</h3>
+        <p>As condições do veículo, os acessórios, as chaves e os documentos entregues serão registrados em termo de vistoria de entrada, assinado pelas partes. O CONSIGNANTE declara ser o legítimo proprietário, que o veículo está livre de ônus, gravames, restrições judiciais e débitos não informados por escrito, e responde pela evicção e débitos anteriores à entrega. Nos termos dos arts. 535 a 537 do Código Civil, a CONSIGNATÁRIA responde pela guarda e integridade do veículo em seu estabelecimento, o bem não responde por dívidas da loja nem sofre penhora por seus credores, e fica vedada a venda paralela pelo CONSIGNANTE sem devolução prévia.</p>
       </div>
 
       <div class="section">

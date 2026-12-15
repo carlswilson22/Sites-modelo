@@ -10,8 +10,16 @@ import { assertTier } from '../middlewares/tierGate.js';
 import { config } from '../config.js';
 import { readSetting } from '../modules.js';
 import { clientIp } from '../security/http.js';
-import { encryptSensitive, decryptSensitive, maskCPF, maskBankData } from '../security/crypto.js';
-import { calculateConsignmentSettlement, checkConsignmentStatus } from '../services/consignmentsCalculator.js';
+import { encryptSensitive, decryptSensitive, maskCPF } from '../security/crypto.js';
+import { calculateConsignmentSettlement } from '../services/consignmentsCalculator.js';
+import {
+  createOrUpdateConsignment,
+  getConsignmentAlerts,
+  getConsignmentDetail,
+  getConsignmentPrefill,
+  listConsignments,
+  updateConsignmentStatus
+} from '../services/consignmentService.js';
 import { calculateSellerCommission } from '../services/commissionCalculator.js';
 import { generateAdvancedContractHtml, generateContractCode } from '../services/advancedContractGenerator.js';
 import { calculateMarketPricing } from '../services/marketPricingService.js';
@@ -21,24 +29,9 @@ import { audit, daysInStockSql, sendJson } from './util.js';
 
 const DAY = 86400000;
 const CONTRACT_TYPES = ['consignacao', 'compra_venda_troca', 'termo_aditivo'];
-const CONSIGNMENT_STATUSES = ['ativo', 'liquidado', 'cancelado'];
 
 const toId = value => (typeof value === 'string' && /^\d{1,9}$/.test(value) ? Number(value) : value);
 const isId = value => Number.isInteger(value) && value > 0;
-const isMoney = (value, max = 100000000) => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= max;
-const isoDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
-const today = () => new Date().toISOString().slice(0, 10);
-
-function validCpf(raw) {
-  const digits = String(raw || '').replace(/\D/g, '');
-  if (digits.length !== 11 || /^(\d)\1{10}$/.test(digits)) return null;
-  for (const length of [9, 10]) {
-    let sum = 0;
-    for (let i = 0; i < length; i += 1) sum += Number(digits[i]) * (length + 1 - i);
-    if (((sum * 10) % 11) % 10 !== Number(digits[length])) return null;
-  }
-  return digits;
-}
 
 /** Dados da loja para documentos: configuração do servidor, sobrescrita pelo cadastro feito no painel. */
 function storeIdentity() {
@@ -61,120 +54,50 @@ export async function handleTier3Routes(req, res, pathname, body) {
   const ip = () => clientIp(req, req.trustProxy);
 
   // ---------- Consignação ----------
+  if (pathname === '/api/tier3/consignments/prefill' && req.method === 'GET') {
+    const auth = authenticate(req);
+    if (!auth.authenticated) return sendJson(res, auth.status, { error: auth.error });
+    if (auth.user.mustChangePassword) return sendJson(res, 403, { error: 'Troque a senha provisória para continuar.' });
+    return sendJson(res, 200, getConsignmentPrefill(db));
+  }
+
   if (pathname === '/api/tier3/consignments' && req.method === 'GET') {
     const auth = authenticate(req);
     if (!auth.authenticated) return sendJson(res, auth.status, { error: auth.error });
+    if (auth.user.mustChangePassword) return sendJson(res, 403, { error: 'Troque a senha provisória para continuar.' });
+    return sendJson(res, 200, listConsignments(db));
+  }
 
-    const rows = db.prepare(`
-      SELECT c.id, c.vehicle_id, c.owner_name, c.owner_cpf_encrypted, c.owner_bank_data_encrypted, c.remuneration_type,
-             c.remuneration_value, c.min_remuneration, c.service_fee, c.daily_storage_fee, c.contract_start, c.contract_end,
-             c.payout_deadline_days, c.advanced_expenses, c.status, c.created_at,
-             v.title AS vehicle_title, v.price AS vehicle_price, v.sale_price, v.status AS vehicle_status, v.sold_at
-      FROM consignments c JOIN vehicles v ON v.id = c.vehicle_id
-      ORDER BY c.created_at DESC
-    `).all();
-
-    return sendJson(res, 200, rows.map(({ owner_cpf_encrypted, owner_bank_data_encrypted, ...row }) => {
-      // Diárias contam desde o início do contrato e até a venda (ou até hoje, se ainda em estoque).
-      const end = row.sold_at ? new Date(row.sold_at) : new Date();
-      const storedDays = elapsedDays(`${row.contract_start}T00:00:00Z`, end);
-      const settlement = calculateConsignmentSettlement({
-        vehiclePrice: row.sale_price ?? row.vehicle_price,
-        remunerationType: row.remuneration_type,
-        remunerationValue: row.remuneration_value,
-        minRemuneration: row.min_remuneration,
-        serviceFee: row.service_fee,
-        dailyStorageFee: row.daily_storage_fee,
-        daysInStock: storedDays,
-        advancedExpenses: row.advanced_expenses
-      });
-      return {
-        ...row,
-        owner_cpf_masked: maskCPF(decryptSensitive(owner_cpf_encrypted)),
-        owner_bank_masked: maskBankData(decryptSensitive(owner_bank_data_encrypted)),
-        settlement,
-        settlementBasis: row.sale_price ? 'valor_da_venda' : 'preco_anunciado_projecao',
-        expiry: checkConsignmentStatus(row.contract_end)
-      };
-    }));
+  const consignmentDetailMatch = pathname.match(/^\/api\/tier3\/consignments\/(\d+)$/);
+  if (consignmentDetailMatch && req.method === 'GET') {
+    const auth = authenticate(req);
+    if (!auth.authenticated) return sendJson(res, auth.status, { error: auth.error });
+    if (auth.user.mustChangePassword) return sendJson(res, 403, { error: 'Troque a senha provisória para continuar.' });
+    const result = getConsignmentDetail(db, parseInt(consignmentDetailMatch[1], 10));
+    return sendJson(res, result.status, result.data);
   }
 
   if (pathname === '/api/tier3/consignments' && req.method === 'POST') {
     const auth = authenticate(req);
     if (!auth.authenticated) return sendJson(res, auth.status, { error: auth.error });
-    const b = { ...(body || {}) };
-    b.vehicle_id = toId(b.vehicle_id);
-
-    const cpf = validCpf(b.owner_cpf);
-    const type = b.remuneration_type;
-    const start = b.contract_start || today();
-    const end = b.contract_end || new Date(Date.now() + 30 * DAY).toISOString().slice(0, 10);
-    const numbers = {
-      remuneration_value: Number(b.remuneration_value), min_remuneration: Number(b.min_remuneration ?? 0), service_fee: Number(b.service_fee ?? 0),
-      daily_storage_fee: Number(b.daily_storage_fee ?? 0), advanced_expenses: Number(b.advanced_expenses ?? 0)
-    };
-    const payoutDays = b.payout_deadline_days === undefined ? 5 : Number(b.payout_deadline_days);
-
-    if (!isId(b.vehicle_id)) return sendJson(res, 400, { error: 'Informe o veículo da consignação.' });
-    if (typeof b.owner_name !== 'string' || b.owner_name.trim().length < 3 || b.owner_name.length > 120) return sendJson(res, 400, { error: 'Informe o nome completo do proprietário (3 a 120 caracteres).' });
-    if (!cpf) return sendJson(res, 400, { error: 'CPF do proprietário inválido.' });
-    if (!['percentual', 'valor_liquido'].includes(type)) return sendJson(res, 400, { error: 'Tipo de remuneração inválido (percentual ou valor_liquido).' });
-    if (!(numbers.remuneration_value > 0) || (type === 'percentual' && numbers.remuneration_value > 100)) return sendJson(res, 400, { error: 'Remuneração inválida: percentual de 0 a 100, ou valor líquido maior que zero.' });
-    if (!Object.values(numbers).every(value => isMoney(value))) return sendJson(res, 400, { error: 'Valores monetários devem ser números maiores ou iguais a zero.' });
-    if (!isoDate(start) || !isoDate(end) || end < start) return sendJson(res, 400, { error: 'Datas inválidas: use AAAA-MM-DD e o fim não pode ser anterior ao início.' });
-    if (!Number.isInteger(payoutDays) || payoutDays < 0 || payoutDays > 90) return sendJson(res, 400, { error: 'Prazo de repasse deve ser de 0 a 90 dias.' });
-    if (b.owner_bank_data !== undefined && (typeof b.owner_bank_data !== 'string' || b.owner_bank_data.length > 300)) return sendJson(res, 400, { error: 'Dados bancários inválidos (até 300 caracteres).' });
-
-    const vehicle = db.prepare('SELECT id FROM vehicles WHERE id = ?').get(b.vehicle_id);
-    if (!vehicle) return sendJson(res, 404, { error: 'Veículo não encontrado.' });
-
-    db.prepare(`
-      INSERT INTO consignments (vehicle_id, owner_name, owner_cpf_encrypted, owner_bank_data_encrypted, remuneration_type, remuneration_value,
-        min_remuneration, service_fee, daily_storage_fee, contract_start, contract_end, payout_deadline_days, advanced_expenses, status)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ativo')
-      ON CONFLICT(vehicle_id) DO UPDATE SET owner_name = excluded.owner_name, owner_cpf_encrypted = excluded.owner_cpf_encrypted,
-        owner_bank_data_encrypted = excluded.owner_bank_data_encrypted, remuneration_type = excluded.remuneration_type,
-        remuneration_value = excluded.remuneration_value, min_remuneration = excluded.min_remuneration, service_fee = excluded.service_fee,
-        daily_storage_fee = excluded.daily_storage_fee, contract_start = excluded.contract_start, contract_end = excluded.contract_end,
-        payout_deadline_days = excluded.payout_deadline_days, advanced_expenses = excluded.advanced_expenses, status = 'ativo'
-    `).run(b.vehicle_id, b.owner_name.trim(), encryptSensitive(cpf), encryptSensitive(b.owner_bank_data || ''), type, numbers.remuneration_value,
-      numbers.min_remuneration, numbers.service_fee, numbers.daily_storage_fee, start, end, payoutDays, numbers.advanced_expenses);
-
-    db.prepare("UPDATE vehicles SET ownership_type = 'consignado', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(b.vehicle_id);
-    audit(auth.user, 'CRIAR_CONSIGNACAO', 'consignments', b.vehicle_id, { owner_name: b.owner_name.trim() }, ip());
-    return sendJson(res, 201, { message: 'Contrato de consignação registrado com sucesso.' });
+    if (auth.user.mustChangePassword) return sendJson(res, 403, { error: 'Troque a senha provisória para continuar.' });
+    const result = createOrUpdateConsignment(db, auth.user, body, ip());
+    return sendJson(res, result.status, result.data);
   }
 
-  // Encerramento: liquidado (repasse feito) ou cancelado (veículo devolvido)
   if (pathname === '/api/tier3/consignments/status' && req.method === 'POST') {
     const auth = authenticate(req);
     if (!auth.authenticated) return sendJson(res, auth.status, { error: auth.error });
-    const { status } = body || {};
-    const vehicleId = toId(body?.vehicle_id);
-    if (!isId(vehicleId) || !CONSIGNMENT_STATUSES.includes(status)) return sendJson(res, 400, { error: 'Informe o veículo e o status (ativo, liquidado ou cancelado).' });
-    const result = db.prepare('UPDATE consignments SET status = ? WHERE vehicle_id = ?').run(status, vehicleId);
-    if (!result.changes) return sendJson(res, 404, { error: 'Consignação não encontrada.' });
-    audit(auth.user, 'STATUS_CONSIGNACAO', 'consignments', vehicleId, { status }, ip());
-    return sendJson(res, 200, { message: 'Status da consignação atualizado.' });
+    if (auth.user.mustChangePassword) return sendJson(res, 403, { error: 'Troque a senha provisória para continuar.' });
+    const result = updateConsignmentStatus(db, auth.user, body, ip());
+    return sendJson(res, result.status, result.data);
   }
 
   if (pathname === '/api/tier3/consignments/alerts' && req.method === 'GET') {
     const auth = authenticate(req);
     if (!auth.authenticated) return sendJson(res, auth.status, { error: auth.error });
-
-    const uncontracted = db.prepare(`
-      SELECT v.id, v.title, v.price FROM vehicles v LEFT JOIN consignments c ON c.vehicle_id = v.id
-      WHERE v.ownership_type = 'consignado' AND c.id IS NULL AND v.status = 'disponivel'
-    `).all();
-    const expiring = db.prepare(`
-      SELECT c.id, c.vehicle_id, c.owner_name, c.contract_end, v.title AS vehicle_title, v.price AS vehicle_price
-      FROM consignments c JOIN vehicles v ON v.id = c.vehicle_id
-      WHERE c.status = 'ativo' AND v.status = 'disponivel'
-    `).all().filter(row => {
-      const expiry = checkConsignmentStatus(row.contract_end);
-      return expiry.isExpired || expiry.daysRemaining <= 7;
-    });
-    return sendJson(res, 200, { uncontractedVehicles: uncontracted, expiringConsignments: expiring });
+    if (auth.user.mustChangePassword) return sendJson(res, 403, { error: 'Troque a senha provisória para continuar.' });
+    return sendJson(res, 200, getConsignmentAlerts(db));
   }
 
   // ---------- Contratos avançados ----------
@@ -256,10 +179,14 @@ export async function handleTier3Routes(req, res, pathname, body) {
       if (sale.ownership_type === 'consignado') {
         const contract = db.prepare('SELECT * FROM consignments WHERE vehicle_id = ?').get(sale.id);
         if (!contract) { consignedWithoutContract += 1; continue; }
+        const saleDate = new Date(sale.sold_at || Date.now());
         const settlement = calculateConsignmentSettlement({
           vehiclePrice: sale.sale_price, remunerationType: contract.remuneration_type, remunerationValue: contract.remuneration_value,
           minRemuneration: contract.min_remuneration, serviceFee: contract.service_fee, dailyStorageFee: contract.daily_storage_fee,
-          daysInStock: elapsedDays(`${contract.contract_start}T00:00:00Z`, new Date(sale.sold_at || Date.now())), advancedExpenses: contract.advanced_expenses
+          daysInStock: elapsedDays(`${contract.contract_start}T00:00:00Z`, saleDate), advancedExpenses: contract.advanced_expenses,
+          contractEnd: contract.contract_end, storageGraceDays: contract.storage_grace_days ?? 5, referenceDate: saleDate,
+          withdrawalRequestedAt: contract.withdrawal_requested_at || null, chargeStorageOnlyAfterGrace: true,
+          preparationChargeRule: contract.preparation_charge_rule || 'on_sale_only', settlementEvent: 'sale'
         });
         // Para a loja, a receita da consignação é a sua remuneração e as taxas, não o valor do carro
         storeRevenue += settlement.storeTotalRevenue;

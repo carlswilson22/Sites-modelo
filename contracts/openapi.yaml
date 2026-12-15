@@ -1160,11 +1160,61 @@ paths:
           description: "Perfil sem permissão."
         "404":
           description: "Não encontrado ou módulo não contratado."
+  "/api/tier3/consignments/prefill":
+    get:
+      tags:
+        - "Consignação"
+      summary: "Pré-carregar dados cadastrais da loja para consignação"
+      description: "Equipe autenticada: proprietário, gerente. Exige o módulo `consignments`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+      x-module: "consignments"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/tier3/consignments/{id}":
+    get:
+      tags:
+        - "Consignação"
+      summary: "Consultar detalhes e minuta completa da consignação"
+      description: "Equipe autenticada: proprietário, gerente. Exige o módulo `consignments`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+      x-module: "consignments"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
   "/api/tier3/consignments/alerts":
     get:
       tags:
         - "Consignação"
-      summary: "Alertas de vencimento"
+      summary: "Alertas de vencimento e carência"
       description: "Equipe autenticada: proprietário, gerente. Exige o módulo `consignments`."
       x-access: "staff"
       x-roles:

@@ -262,14 +262,14 @@ export async function runSeed(tier = 1) {
 
   // 8. Consignação de Teste (Nível 3)
   const insertConsignment = db.prepare(`
-    INSERT INTO consignments (vehicle_id, owner_name, owner_cpf_encrypted, owner_bank_data_encrypted, remuneration_type, remuneration_value, service_fee, daily_storage_fee, contract_start, contract_end, payout_deadline_days, status)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO consignments (vehicle_id, contract_code, person_type, owner_name, owner_cpf_encrypted, owner_bank_data_encrypted, advertised_price, min_sale_price, remuneration_type, remuneration_value, service_fee, daily_storage_fee, storage_grace_days, contract_start, contract_end, payout_deadline_days, status)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   insertConsignment.run(
-    c3.lastInsertRowid, 'Fernando Prado (Fictício)',
-    encryptSensitive('987.654.321-99'),
-    encryptSensitive('Banco 001 - Ag 1234 - CC 56789-0'),
-    'percentual', 6.0, 350.00, 15.00, '2026-11-01', '2026-12-01', 5, 'ativo'
+    c3.lastInsertRowid, 'CSG-2026-0001', 'pf', 'Fernando Prado (Exemplo)',
+    encryptSensitive('529.982.247-25'),
+    encryptSensitive('Banco do Brasil (001) - Ag 1234 - CC 56789-0'),
+    77500, 73000, 'percentual', 6.0, 350.00, 15.00, 5, '2026-11-01', '2026-12-01', 5, 'ativo'
   );
 
   // 9. Dados iniciais da aba "Loja" (perfil institucional + cobrança demonstrativa só quando SEED_DEMO=true)

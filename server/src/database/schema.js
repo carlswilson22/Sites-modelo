@@ -153,20 +153,36 @@ CREATE TABLE IF NOT EXISTS contracts (
 CREATE TABLE IF NOT EXISTS consignments (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   vehicle_id INTEGER UNIQUE NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE,
+  contract_code TEXT UNIQUE,
+  person_type TEXT NOT NULL DEFAULT 'pf' CHECK(person_type IN ('pf', 'pj')),
   owner_name TEXT NOT NULL,
   owner_cpf_encrypted TEXT NOT NULL,
   owner_bank_data_encrypted TEXT,
+  consignor_details_encrypted TEXT,
+  bank_details_encrypted TEXT,
+  contract_payload_encrypted TEXT,
+  advertised_price REAL NOT NULL DEFAULT 0,
+  min_sale_price REAL NOT NULL DEFAULT 0,
   remuneration_type TEXT NOT NULL CHECK(remuneration_type IN ('percentual', 'valor_liquido')),
   remuneration_value REAL NOT NULL,
   min_remuneration REAL DEFAULT 0,
   service_fee REAL DEFAULT 0,
+  preparation_charge_rule TEXT NOT NULL DEFAULT 'on_sale_only' CHECK(preparation_charge_rule IN ('on_sale_only', 'early_unmotivated_withdrawal')),
   daily_storage_fee REAL DEFAULT 0,
+  storage_grace_days INTEGER NOT NULL DEFAULT 5,
   contract_start DATE NOT NULL,
   contract_end DATE NOT NULL,
+  renewal_mode TEXT NOT NULL DEFAULT 'termo_aditivo' CHECK(renewal_mode IN ('termo_aditivo', 'automatica_30d', 'sem_renovacao')),
   payout_deadline_days INTEGER DEFAULT 5,
+  payout_late_penalty_pct REAL NOT NULL DEFAULT 2,
+  payout_late_interest_pct REAL NOT NULL DEFAULT 1,
   advanced_expenses REAL DEFAULT 0,
-  status TEXT NOT NULL DEFAULT 'ativo' CHECK(status IN ('ativo', 'liquidado', 'cancelado', 'expirado')),
-  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  withdrawal_requested_at DATE,
+  settled_at DATETIME,
+  created_by INTEGER REFERENCES users(id),
+  status TEXT NOT NULL DEFAULT 'ativo' CHECK(status IN ('ativo', 'liquidado', 'cancelado', 'expirado', 'devolvido')),
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 12. Publicações em Mídia Social (Instagram Story - Nível 3)

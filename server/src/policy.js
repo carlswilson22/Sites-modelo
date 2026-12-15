@@ -99,7 +99,7 @@ export const POLICY = [
 
   // Gestão completa (pacote 3)
   ['GET', /^\/api\/dashboard\/funnel$/, { access: 'staff', roles: GP, module: 'funnel' }],
-  ['GET', /^\/api\/tier3\/consignments(\/alerts)?$/, { access: 'staff', roles: GP, module: 'consignments' }],
+  ['GET', /^\/api\/tier3\/consignments(\/prefill|\/alerts|\/\d+)?$/, { access: 'staff', roles: GP, module: 'consignments' }],
   ['POST', /^\/api\/tier3\/consignments(\/status)?$/, { access: 'staff', roles: GP, module: 'consignments' }],
   ['POST', /^\/api\/tier3\/contracts\/advanced$/, { access: 'staff', roles: GP, module: 'contracts_adv' }],
   ['GET', /^\/api\/tier3\/financial\/full$/, { access: 'staff', roles: OWNER, module: 'financial_full' }],

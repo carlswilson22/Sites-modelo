@@ -42,27 +42,95 @@ const newVehicle = async (extra = {}) => {
 
 const CPF = '529.982.247-25';
 const consignment = (vehicle_id, extra = {}) => ({
-  vehicle_id, owner_name: 'Maria Proprietária', owner_cpf: CPF, remuneration_type: 'percentual', remuneration_value: 6, ...extra
+  vehicle_id,
+  person_type: 'pf',
+  owner_name: 'Maria Proprietária',
+  owner_document: CPF,
+  owner_rg: '42.876.519-0',
+  owner_rg_issuer: 'SSP/SP',
+  owner_phone: '(11) 98765-4321',
+  owner_email: 'maria@exemplo.com.br',
+  address_zip: '01310-100',
+  address_street: 'Avenida Paulista',
+  address_number: '100',
+  address_neighborhood: 'Bela Vista',
+  address_city: 'São Paulo',
+  address_state: 'SP',
+  vehicle_brand_model: 'Carro Teste',
+  vehicle_year: '2021',
+  vehicle_plate: 'FGH2J34',
+  vehicle_renavam: '00639884962',
+  vehicle_chassis: '9BRB33BE6P1000001',
+  vehicle_color: 'Preto',
+  vehicle_km: '25000',
+  has_spare_key: true,
+  has_manual: true,
+  has_spare_tire_jack: true,
+  has_inspection_report: false,
+  contract_start: '2026-05-01',
+  contract_end: '2026-05-31',
+  renewal_mode: 'termo_aditivo',
+  advertised_price: 50000,
+  min_sale_price: 47000,
+  discount_auth_rule: 'pre_approved_floor',
+  accepted_payment_methods: ['avista', 'financiamento'],
+  remuneration_type: 'percentual',
+  remuneration_value: 6,
+  min_remuneration: 3500,
+  daily_storage_fee: 15,
+  storage_grace_days: 5,
+  preparation_fee: 350,
+  preparation_scope: 'Lavagem, fotos e vistoria',
+  preparation_charge_rule: 'on_sale_only',
+  payout_deadline_days: 5,
+  payout_trigger_milestone: 'a contar da compensação integral e entrega dos documentos',
+  payout_late_penalty_pct: 2,
+  payout_late_interest_pct: 1,
+  bank_name: 'Banco do Brasil',
+  bank_branch: '1234',
+  bank_account: '56789-0',
+  bank_account_type: 'corrente',
+  bank_holder_document: CPF,
+  ownership_eviction_declared: true,
+  encumbrance_status: 'livre',
+  custody_insurance_coverage: 'Seguro de pátio da loja',
+  test_drive_rule: 'Acompanhado com CNH válida',
+  detran_notice_days: 30,
+  early_withdrawal_notice_hours: 72,
+  end_of_term_option: 'devolucao_vistoria',
+  ...extra
 });
 
 test('Consignação: validação, dados protegidos e encerramento', async () => {
+  const db = getDb();
   const id = await newVehicle();
-  assert.strictEqual((await call('POST', '/api/tier3/consignments', consignment(id, { owner_cpf: '111.111.111-11' }), manager)).status, 400, 'CPF inválido');
-  assert.strictEqual((await call('POST', '/api/tier3/consignments', consignment(id, { remuneration_value: 150 }), manager)).status, 400, 'percentual acima de 100');
-  assert.strictEqual((await call('POST', '/api/tier3/consignments', consignment(id, { daily_storage_fee: -5 }), manager)).status, 400, 'valor negativo');
-  assert.strictEqual((await call('POST', '/api/tier3/consignments', consignment(id, { contract_start: '2026-05-10', contract_end: '2026-05-01' }), manager)).status, 400, 'fim antes do início');
-  assert.strictEqual((await call('POST', '/api/tier3/consignments', consignment(999999), manager)).status, 404, 'veículo inexistente');
-  assert.strictEqual((await call('POST', '/api/tier3/consignments', consignment(id), attendant)).status, 403, 'atendente não cadastra');
+  assert.strictEqual((await call('POST', '/api/tier3/consignments', consignment(id), manager)).status, 409, 'sem Razão Social/CNPJ na loja bloqueia emissão');
+  const prevProfile = db.prepare('SELECT legal_name, cnpj, responsible_name_encrypted FROM store_profile WHERE id = 1').get();
+  db.prepare("UPDATE store_profile SET legal_name = 'Loja Premium Ltda', cnpj = '11.222.333/0001-81', responsible_name_encrypted = ? WHERE id = 1").run(encryptSensitive('Carlos Responsável'));
+  try {
+    assert.strictEqual((await call('POST', '/api/tier3/consignments', consignment(id, { owner_document: '111.111.111-11', bank_holder_document: '111.111.111-11' }), manager)).status, 400, 'CPF inválido');
+    assert.strictEqual((await call('POST', '/api/tier3/consignments', consignment(id, { remuneration_value: 150 }), manager)).status, 400, 'percentual acima de 100');
+    assert.strictEqual((await call('POST', '/api/tier3/consignments', consignment(id, { daily_storage_fee: -5 }), manager)).status, 400, 'valor negativo');
+    assert.strictEqual((await call('POST', '/api/tier3/consignments', consignment(id, { contract_start: '2026-05-10', contract_end: '2026-05-01' }), manager)).status, 400, 'fim antes do início');
+    assert.strictEqual((await call('POST', '/api/tier3/consignments', consignment(999999), manager)).status, 404, 'veículo inexistente');
+    assert.strictEqual((await call('POST', '/api/tier3/consignments', consignment(id), attendant)).status, 403, 'atendente não cadastra');
 
-  assert.strictEqual((await call('POST', '/api/tier3/consignments', consignment(String(id), { remuneration_value: '6', min_remuneration: '' }), manager)).status, 201, 'aceita o que o formulário envia (texto)');
-  const list = await (await call('GET', '/api/tier3/consignments', undefined, manager)).json();
-  const row = list.find(item => item.vehicle_id === id);
-  assert.ok(row && row.owner_cpf_masked.includes('*'));
-  assert.ok(!('owner_cpf_encrypted' in row) && !('owner_bank_data_encrypted' in row), 'dado criptografado não sai pela API');
-  assert.strictEqual(row.settlementBasis, 'preco_anunciado_projecao');
+    const okRes = await call('POST', '/api/tier3/consignments', consignment(String(id), { remuneration_value: '6', min_remuneration: '' }), manager);
+    assert.strictEqual(okRes.status, 201, 'aceita o que o formulário envia (texto)');
+    const created = await okRes.json();
+    assert.ok(created.contract_code && created.html.includes('Contrato de Consignação Mercantil de Veículo'));
+    const list = await (await call('GET', '/api/tier3/consignments', undefined, manager)).json();
+    const row = list.find(item => item.vehicle_id === id);
+    assert.ok(row && row.owner_cpf_masked.includes('*'));
+    assert.ok(!('owner_cpf_encrypted' in row) && !('owner_bank_data_encrypted' in row) && !('bank_details_encrypted' in row), 'dado criptografado não sai pela API');
+    assert.strictEqual(row.settlementBasis, 'preco_anunciado_projecao');
 
-  assert.strictEqual((await call('POST', '/api/tier3/consignments/status', { vehicle_id: id, status: 'liquidado' }, manager)).status, 200);
-  assert.strictEqual((await call('POST', '/api/tier3/consignments/status', { vehicle_id: id, status: 'xyz' }, manager)).status, 400);
+    assert.strictEqual((await call('POST', '/api/tier3/consignments/status', { vehicle_id: id, status: 'liquidado' }, manager)).status, 200);
+    assert.strictEqual((await call('POST', '/api/tier3/consignments/status', { vehicle_id: id, status: 'xyz' }, manager)).status, 400);
+  } finally {
+    db.prepare('UPDATE store_profile SET legal_name = ?, cnpj = ?, responsible_name_encrypted = ? WHERE id = 1')
+      .run(prevProfile?.legal_name || '', prevProfile?.cnpj || '', prevProfile?.responsible_name_encrypted || null);
+  }
 });
 
 test('Venda grava preço e data; financeiro usa o valor vendido, sem inventar margem', async () => {
