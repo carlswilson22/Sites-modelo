@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { buildSync } from 'esbuild';
+import { JSDOM } from 'jsdom';
 import {
   emptyOlxHub, readOlxHub, saveOlxHub, olxHubStorageKey, connectOlx, disconnectOlx, listingStatus, listingProblems,
   publishListing, pauseListing, activeListings, simulateIncomingMessage, replyToConversation, markConversationRead,
@@ -86,4 +89,92 @@ test('mensagem simulada só chega em anúncio ativo, vira lead e a primeira resp
   assert.equal(replyToConversation(answer.hub, first.conversation.id, 'Mais uma', later).firstReply, false);
   assert.throws(() => replyToConversation(answer.hub, first.conversation.id, ' ', later), /mensagem/);
   assert.throws(() => replyToConversation(answer.hub, 'inexistente', 'oi', later), /conversa/);
+});
+
+test('OlxHubView: resolve fotos com BASE_URL do modelo e usa botões alinhados ao tema do painel', async () => {
+  const require = createRequire(import.meta.url);
+  const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', { url: 'http://localhost/' });
+  const prev = {
+    window: globalThis.window,
+    document: globalThis.document,
+    localStorage: globalThis.localStorage,
+    HTMLElement: globalThis.HTMLElement,
+    Node: globalThis.Node,
+    IS_REACT_ACT_ENVIRONMENT: globalThis.IS_REACT_ACT_ENVIRONMENT,
+  };
+  globalThis.window = dom.window;
+  globalThis.document = dom.window.document;
+  globalThis.localStorage = dom.window.localStorage;
+  globalThis.HTMLElement = dom.window.HTMLElement;
+  globalThis.Node = dom.window.Node;
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+  const React = require('react');
+  const { act } = require('react');
+  const { createRoot } = require('react-dom/client');
+  const compiled = buildSync({
+    stdin: {
+      contents: "export { OlxHubView } from './packages/merchant-core/src/pages/OlxHubView.jsx';",
+      resolveDir: process.cwd(),
+      loader: 'jsx',
+    },
+    bundle: true,
+    platform: 'node',
+    format: 'cjs',
+    write: false,
+    logLevel: 'silent',
+    external: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
+    define: {
+      'import.meta.env.BASE_URL': JSON.stringify('/Sites-modelo/luxury-dealership/'),
+      'import.meta.env.VITE_MERCHANT_DEMO': JSON.stringify('true'),
+    },
+  });
+  const mod = { exports: {} };
+  new Function('require', 'module', 'exports', compiled.outputFiles[0].text)(require, mod, mod.exports);
+
+  const hubConnected = connectOlx(emptyOlxHub(), 'Apex Motors', t0);
+  saveOlxHub('luxury', hubConnected, dom.window.localStorage);
+
+  const container = dom.window.document.getElementById('root');
+  const root = createRoot(container);
+  try {
+    const vehicles = [
+      { id: 1, nome: 'Porsche 911 GT3 RS', preco: 2850000, cover_photo: '/images/catalog/porsche-911-gt3-rs-front.jpg', photos: ['/images/catalog/porsche-911-gt3-rs-front.jpg'] },
+      { id: 2, nome: 'Ferrari F8 Tributo', preco: 3950000, photos: [{ url: '/images/catalog/ferrari-f8-tributo-front.jpg' }] },
+      { id: 3, nome: 'Veículo Sem Foto', preco: 100000, photos: [] },
+    ];
+    await act(async () => {
+      root.render(React.createElement(mod.exports.OlxHubView, {
+        storeKey: 'luxury',
+        vehicles,
+        tier: 3,
+        dealership: { nome: 'Apex Motors' },
+      }));
+    });
+
+    const imgs = [...container.querySelectorAll('img')];
+    assert.equal(imgs[0]?.getAttribute('src'), '/Sites-modelo/luxury-dealership/images/catalog/porsche-911-gt3-rs-front.jpg');
+    assert.equal(imgs[1]?.getAttribute('src'), '/Sites-modelo/luxury-dealership/images/catalog/ferrari-f8-tributo-front.jpg');
+    assert.equal(imgs[2]?.getAttribute('src'), '/Sites-modelo/luxury-dealership/images/placeholder-carro.jpg');
+
+    const html = container.innerHTML;
+    assert.doesNotMatch(html, /violet-/);
+
+    const buttons = [...container.querySelectorAll('button')];
+    const simulateBtn = buttons.find(b => b.textContent.includes('Simular nova mensagem'));
+    const anunciosTab = buttons.find(b => b.textContent.includes('Anúncios'));
+    const publishBtn = buttons.find(b => b.textContent.includes('Publicar na OLX'));
+    assert.ok(simulateBtn?.className.includes('bg-blue-600'));
+    assert.ok(anunciosTab?.className.includes('bg-blue-600'));
+    assert.ok(publishBtn?.className.includes('bg-blue-600'));
+  } finally {
+    await act(async () => { root.unmount(); });
+    dom.window.close();
+    globalThis.window = prev.window;
+    globalThis.document = prev.document;
+    globalThis.localStorage = prev.localStorage;
+    globalThis.HTMLElement = prev.HTMLElement;
+    globalThis.Node = prev.Node;
+    globalThis.IS_REACT_ACT_ENVIRONMENT = prev.IS_REACT_ACT_ENVIRONMENT;
+  }
 });
