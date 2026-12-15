@@ -157,6 +157,36 @@ export function ContractsView({
     return () => onDirtyChange?.(false);
   }, [isDirty, onDirtyChange]);
 
+  useEffect(() => {
+    if (!seller || !isWizardOpen) return;
+    const place = [seller.address_city, seller.address_state].filter(Boolean).join('/');
+    if (!place && !seller.address_state) return;
+    setFormState(prev => {
+      const nextSignature = prev.closing.signaturePlace || place;
+      const nextForum = prev.closing.jurisdictionForum || place;
+      const nextDelivery = prev.commercial.deliveryLocation || place;
+      const nextState = prev.buyer.address.state || seller.address_state || '';
+      if (
+        nextSignature === prev.closing.signaturePlace &&
+        nextForum === prev.closing.jurisdictionForum &&
+        nextDelivery === prev.commercial.deliveryLocation &&
+        nextState === prev.buyer.address.state
+      ) {
+        return prev;
+      }
+      const next = {
+        ...prev,
+        buyer: { ...prev.buyer, address: { ...prev.buyer.address, state: nextState } },
+        commercial: { ...prev.commercial, deliveryLocation: nextDelivery },
+        closing: { ...prev.closing, signaturePlace: nextSignature, jurisdictionForum: nextForum }
+      };
+      if (!isDirty) {
+        baselineSnapshotRef.current = serializeSnapshot(next);
+      }
+      return next;
+    });
+  }, [seller, isWizardOpen, isDirty]);
+
   const openNewWizard = useCallback((docType, buyerOverride = null) => {
     const safeType = isAttendant && docType === 'compra_venda' ? 'recibo_sinal' : docType;
     const baseForm = emptyContractFormState({ documentType: safeType, seller: seller || {} });
@@ -279,7 +309,7 @@ export function ContractsView({
   const visibleContracts = useMemo(() => contracts, [contracts]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-contracts-ready={String(!loading && Boolean(seller))}>
       {/* Cabeçalho */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div>

@@ -122,11 +122,19 @@ export function maskBankData(accountNumber) {
  */
 export function sanitizeLogData(obj) {
   if (!obj || typeof obj !== 'object') return obj;
-  const sensitiveKeys = ['password', 'senha', 'cpf', 'token', 'authtag', 'creditcard', 'banco', 'bank', 'conta'];
+  const sensitiveKeys = [
+    'password', 'senha', 'cpf', 'cnpj', 'renavam', 'chassi', 'chassis',
+    'token', 'authtag', 'creditcard', 'banco', 'bank', 'conta',
+    'snapshot', 'endereco', 'address', 'comprador', 'testemunha', 'witness'
+  ];
+  const isSensitiveKey = key => {
+    const lower = key.toLowerCase();
+    return lower === 'rg' || /^rg[_-]|[_-]rg$/.test(lower) || sensitiveKeys.some(sk => lower.includes(sk));
+  };
   const sanitized = Array.isArray(obj) ? [] : {};
 
   for (const [key, value] of Object.entries(obj)) {
-    if (sensitiveKeys.some(sk => key.toLowerCase().includes(sk))) {
+    if (isSensitiveKey(key)) {
       sanitized[key] = '[CONFIDENCIAL_REMOVIDO]';
     } else if (typeof value === 'object' && value !== null) {
       sanitized[key] = sanitizeLogData(value);

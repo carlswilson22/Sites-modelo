@@ -127,3 +127,17 @@ Sem alterar o registro histórico acima, os mecanismos abaixo passaram a integra
 - **Força bruta, política de senhas e auditoria:** senhas exigem 10 a 128 caracteres com maiúsculas, minúsculas e números, sem espaços ou caracteres de controle, gravadas apenas com hash `scrypt` e comparadas via `timingSafeEqual`. Tentativas falhas alimentam `login_failures` (bloqueio temporário progressivo + resposta uniforme anti-enumeração). Eventos de login, falhas, bloqueios, logout, expiração, troca/redefinição de senha, revogação de sessão e alterações de usuário gravam em `audit_logs` sem armazenar senhas, hashes ou tokens; IPs e `User-Agent` são mascarados/sanitizados na exibição.
 - **Backups e exportações:** `login_failures`, `sessions`, `password_resets` e `access_logs` ficam excluídos de `server/src/cli/export.js`, enquanto `backup.js` e `restore-test.js` operam integralmente com bancos na migração `011`.
 
+---
+
+## Atualização técnica (15/12/2026): Cifragem de contratos e dados do comprador (`contracts` — Migração 012)
+
+- **Cifragem em repouso (`aes-256-gcm`):** CPF/CNPJ, RG, endereço completo estruturado, profissão/estado civil em `clients` (`cpf_encrypted`, `rg_encrypted`, `address_encrypted`, `details_encrypted`) e todo o retrato imutável de contratos emitidos (`contracts.snapshot_encrypted`, contendo vendedor, comprador e eventuais testemunhas) são cifrados antes da gravação em SQLite. Consultas SQL usam exclusivamente *prepared statements* parametrizados.
+- **Minimização em logs, URLs e listagens:**
+  - `GET /api/contracts` e `audit_logs` registram apenas metadados operacionais não sensíveis (código do contrato, tipo, IDs e mudança automática de status do veículo) — **nunca** gravam CPF/CNPJ, RG, e-mail, telefone ou endereço do comprador. `sanitizeLogData` em `server/src/security/crypto.js` também mascara chaves relacionadas (`cnpj`, `renavam`, `chassi`, `rg`, `endereco`, `snapshot`, `testemunha`).
+  - O compartilhamento por **WhatsApp** (`https://wa.me/`) envia somente resumo não sensível (loja, número/tipo do contrato, veículo e valor/data), nunca expondo CPF, RG ou endereço na URL.
+- **Segurança contra XSS, segregação por perfil e retenção LGPD:**
+  - Todos os campos de entrada e cláusulas ajustadas rejeitam tags HTML (`<...>`), `javascript:` e caracteres de controle no front-end e no servidor; a pré-visualização usa apenas JSX escapado (zero `dangerouslySetInnerHTML`), e a impressão utiliza documento escapado isolado em `iframe sandbox` com `@media print`.
+  - O acesso ao histórico completo e ao cancelamento auditado é restrito a `gerente` e `proprietario` (`atendente` vê apenas seus próprios documentos e é bloqueado em `compra_venda`). Rotas `/api/tier3/lgpd/export/:id` e `/api/tier3/lgpd/anonymize/:id` contemplam também `rg_encrypted` e `details_encrypted`, preservando contratos emitidos sob guarda legal (art. 16 da LGPD).
+  - `server/src/cli/restore-test.js` passou a validar também a contagem de `contracts` e a abertura de `snapshot_encrypted` pela `DATA_ENCRYPTION_KEY`.
+- **Orientação jurídica:** modelos e prazos exibidos no contrato (como `7` dias para transferência de propriedade e comunicação ao Detran) mantêm campo editável e exibem aviso explícito recomendando revisão jurídica prévia por advogado ou despachante.
+

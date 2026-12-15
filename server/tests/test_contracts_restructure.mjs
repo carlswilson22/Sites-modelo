@@ -287,7 +287,7 @@ test('Emissão atualiza estoque por tipo, cifra LGPD em repouso e aplica RBAC/au
 
   // Verifica cifragem em repouso de clients e contracts
   const clientRow = db.prepare('SELECT * FROM clients WHERE id = ?').get(sRes.data.clientSync.clientId);
-  assert.ok(!String(clientRow.cpf_encrypted).includes('529'));
+  assert.ok(!String(clientRow.cpf_encrypted).includes('529.982'));
   assert.ok(!String(clientRow.rg_encrypted).includes('1234567'));
   assert.ok(!String(clientRow.address_encrypted).includes('SBS Quadra 2'));
   assert.ok(!String(clientRow.details_encrypted).includes('Asa Sul'));

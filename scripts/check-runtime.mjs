@@ -1009,8 +1009,8 @@ for (const [model, scenario] of scenarios) {
         && document.querySelector('main').textContent.includes('(61) 99999-1234'));
       assert(!button('Cadastrar cliente'), 'Contato mantém cadastro duplicado');
       button('Criar contrato').click();
-      await wait(() => button('Gerar Documento'));
-      assert(button('Gerar Documento').form.querySelector('input[type="text"]').value, 'Contrato não recebeu os dados do contato');
+      await wait(() => button('Pré-visualizar Documento'));
+      assert(button('Pré-visualizar Documento').form.querySelector('input[type="text"]').value, 'Contrato não recebeu os dados do contato');
       document.querySelector('button[aria-label="Fechar emissão de documento"]').click();
       button('Contatos e propostas').click();
       await wait(() => document.querySelector('main h1')?.textContent.includes('Contatos'));
@@ -1209,42 +1209,96 @@ for (const [model, scenario] of scenarios) {
       await wait(() => financialSection.open && financialSection.dataset.expanded === 'true');
       assert.equal(financialSection.querySelector('summary').getAttribute('aria-expanded'), 'true');
       window.matchMedia = sidebarMotionPreference;
+      // Garante dados cadastrais mínimos da Loja para emissão formal nos testes de contrato
+      const storedStoreProfile = JSON.parse(window.localStorage.getItem(`store_profile_${storeKey}`) || '{}');
+      window.localStorage.setItem(`store_profile_${storeKey}`, JSON.stringify({
+        ...storedStoreProfile,
+        store_name: storedStoreProfile.store_name || 'Loja Demo',
+        legal_name: 'Loja Demo Multimarcas LTDA',
+        trade_name: storedStoreProfile.trade_name || 'Loja Demo',
+        cnpj: '12.345.678/0001-95',
+        address_city: 'Brasília',
+        address_state: 'DF',
+        version: storedStoreProfile.version || 1
+      }));
+
       button('Contratos & Termos').click();
-      await wait(() => button('Emitir Novo Documento'));
-      assert(!button('Gerar Documento'), 'Contato antigo reabriu o formulário de contrato');
+      await wait(() => document.querySelector('[data-contracts-ready="true"]') && button('Emitir Novo Documento'));
+      assert(!button('Pré-visualizar Documento'), 'Contato antigo reabriu o formulário de contrato');
       assert(!button('Contratos avançados e aditivos'), 'Atendente recebeu acesso a minutas avançadas');
       assert(document.querySelector('h1').textContent.includes('Contratos e Termos'), 'Rota de documentos indisponível ao atendente');
-      for (const type of ['compra_venda', 'recibo_sinal', 'vistoria_simples']) {
+      assert(button('Restrito a Gerente / Proprietário')?.disabled, 'Atendente não deveria iniciar Compra e Venda');
+
+      const setContractField = (container, labelMatch, value) => {
+        const lbl = [...container.querySelectorAll('label')].find(item => item.textContent.includes(labelMatch));
+        assert(lbl, `Campo não encontrado: ${labelMatch}`);
+        const el = lbl.htmlFor ? container.querySelector(`#${lbl.htmlFor}`) : lbl.querySelector('input, select, textarea');
+        const proto = el.tagName === 'SELECT'
+          ? window.HTMLSelectElement.prototype
+          : el.tagName === 'TEXTAREA'
+            ? window.HTMLTextAreaElement.prototype
+            : window.HTMLInputElement.prototype;
+        Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, value);
+        el.dispatchEvent(new window.Event('input', { bubbles: true }));
+        el.dispatchEvent(new window.Event('change', { bubbles: true }));
+      };
+
+      for (const type of ['vistoria_simples', 'recibo_sinal']) {
         button('Emitir Novo Documento').click();
-        await wait(() => button('Gerar Documento'));
-        const form = button('Gerar Documento').form;
-        const vehicle = [...form.querySelectorAll('select')].find(item => [...item.options].some(option => option.textContent.includes('Selecione um veículo')));
-        assert(vehicle.options.length > 1, 'Emissão sem acesso ao estoque da loja');
-        vehicle.value = vehicle.options[1].value;
-        vehicle.dispatchEvent(new window.Event('change', { bubbles: true }));
+        await wait(() => button('Pré-visualizar Documento'));
+        const form = button('Pré-visualizar Documento').form;
+        const docSelect = [...form.querySelectorAll('select')].find(item => [...item.options].some(option => option.value === 'recibo_sinal'));
+        assert(![...docSelect.options].some(option => option.value === 'compra_venda'), 'Atendente não pode selecionar compra_venda');
+        setContractField(form, 'Tipo de Documento *', type);
         await new Promise(resolve => setTimeout(resolve, 20));
-        const documentType = [...form.querySelectorAll('select')].find(item => [...item.options].some(option => option.value === 'compra_venda'));
-        documentType.value = type;
-        documentType.dispatchEvent(new window.Event('change', { bubbles: true }));
+        [...form.querySelectorAll('button')].find(b => b.textContent.includes('Cadastrar novo cliente')).click();
         await new Promise(resolve => setTimeout(resolve, 20));
-        const client = form.querySelector('input[type="text"]');
-        Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(client, 'Cliente de Teste');
-        client.dispatchEvent(new window.Event('input', { bubbles: true }));
-        const phone = form.querySelector('input[type="tel"]');
-        Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(phone, '(61) 99888-1234');
-        phone.dispatchEvent(new window.Event('input', { bubbles: true }));
+        const vehicleSel = [...form.querySelectorAll('select')].find(item => [...item.options].some(option => option.textContent.includes('Selecione um veículo')));
+        const availableOpt = [...vehicleSel.options].find(opt => opt.value && !opt.disabled);
+        assert(availableOpt, 'Emissão sem veículo disponível no estoque da loja');
+        setContractField(form, 'Veículo do estoque *', availableOpt.value);
+        setContractField(form, 'Nome do cliente *', 'Cliente de Teste');
+        setContractField(form, 'CPF ou CNPJ *', '529.982.247-25');
+        setContractField(form, 'Telefone / WhatsApp *', '(61) 99888-1234');
+        setContractField(form, 'CEP *', '71200-030');
+        setContractField(form, 'Logradouro *', 'SIA Trecho 3');
+        setContractField(form, 'Número *', '10');
+        setContractField(form, 'Bairro *', 'Guará');
+        setContractField(form, 'Cidade *', 'Brasília');
+        setContractField(form, 'UF *', 'DF');
+        setContractField(form, 'Ano fabricação *', '2022');
+        setContractField(form, 'Ano modelo *', '2023');
+        setContractField(form, 'Cor *', 'Prata');
+        setContractField(form, 'Combustível *', 'Flex');
+        setContractField(form, 'Quilometragem atual (km) *', '25000');
+        setContractField(form, 'Placa *', 'BRA2E19');
+        setContractField(form, 'RENAVAM (11 dígitos) *', '00639884962');
+        setContractField(form, 'Chassi / VIN', '9BRB33BE6P1000001');
+        setContractField(form, 'Local da assinatura *', 'Brasília/DF');
+        if (type === 'recibo_sinal') {
+          setContractField(form, 'Valor total da operação (R$)', '7500000');
+          setContractField(form, 'Valor do sinal / entrada', '500000');
+          setContractField(form, 'Condições para quitação', 'Saldo quitado na entrega.');
+          setContractField(form, 'Foro de eleição *', 'Brasília/DF');
+        }
         await new Promise(resolve => setTimeout(resolve, 20));
         form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
-        await wait(() => button('Imprimir / PDF'));
+        await wait(() => button('Gerar Documento'));
+        button('Gerar Documento').click();
+        await wait(() => button('Imprimir / Salvar PDF'));
         const records = JSON.parse(window.localStorage.getItem(`store_contracts_${storeKey}`));
-        const record = records.find(item => item.type === type && item.clientName === 'Cliente de Teste');
-        assert(record?.vehicleTitle && record.doc.html.includes('Cliente de Teste'), 'Documento perdeu cliente ou veículo');
+        const record = records.find(item => item.type === type && item.buyer_name === 'Cliente de Teste');
+        assert(record?.vehicle_title && record.doc?.html.includes('Cliente de Teste'), 'Documento perdeu cliente ou veículo');
         const clients = JSON.parse(window.localStorage.getItem(`store_clients_${storeKey}`));
         assert.equal(clients.filter(item => item.name === 'Cliente de Teste').length, 1, 'Documentos duplicaram o cadastro do cliente');
-        assert.equal(record.clientId, clients.find(item => item.name === 'Cliente de Teste').id, 'Documento não foi vinculado ao cliente');
+        assert.equal(record.client_id, clients.find(item => item.name === 'Cliente de Teste').id, 'Documento não foi vinculado ao cliente');
+        if (type === 'recibo_sinal') {
+          const vehiclesNow = JSON.parse(window.localStorage.getItem(`store_vehicles_${storeKey}`));
+          assert.equal(String(vehiclesNow.find(v => String(v.id) === String(availableOpt.value))?.status), 'reservado', 'Recibo de Sinal deveria marcar veículo como reservado');
+        }
         for (const otherStore of ['autoelite', 'drivenow', 'apexluxury'].filter(key => key !== storeKey)) assert.equal(window.localStorage.getItem(`store_contracts_${otherStore}`), null, 'Documento gravado em outra loja');
         document.querySelector('button[aria-label="Fechar documento"]').click();
-        await wait(() => !button('Imprimir / PDF'));
+        await wait(() => !button('Imprimir / Salvar PDF'));
       }
       let checkedRoutes = 0;
       for (const role of ['atendente', 'gerente', 'proprietario']) {

@@ -4,7 +4,7 @@
  * com formulário dinâmico por tipo, validações inline, máscaras brasileiras
  * e prévia editável em JSX escapado antes da emissão definitiva.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -101,6 +101,15 @@ export function ContractFormWizard({
   const [localErrors, setLocalErrors] = useState({});
   const [validationBanner, setValidationBanner] = useState('');
   const [normalizedForPreview, setNormalizedForPreview] = useState(null);
+
+  useEffect(() => {
+    if (open) {
+      setStep('form');
+      setLocalErrors({});
+      setValidationBanner('');
+      setNormalizedForPreview(null);
+    }
+  }, [open]);
 
   const isAttendant = userRole === 'atendente';
   const docType = form.documentType;
