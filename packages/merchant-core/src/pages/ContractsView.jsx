@@ -40,7 +40,7 @@ const DOC_CARDS = [
   {
     type: 'recibo_sinal',
     title: 'Recibo de Sinal (Arras)',
-    desc: 'Formaliza entrada/reserva de veículo e atualiza o status no estoque para Reservado.',
+    desc: 'Formaliza entrada/reserva realizada presencialmente entre vendedor e cliente (com via impressa) e atualiza o estoque para Reservado.',
     restrictedToManagerOwner: false
   },
   {

@@ -526,6 +526,8 @@ test('ContractsView em modo real trata carregamento, erro/retentar, conflito 409
       [...document.querySelectorAll('button')].find(b => b.textContent.includes('Gerar Documento')).click();
     });
     await wait(() => document.body.textContent.includes('Status do veículo no estoque atualizado automaticamente para Reservado'));
+    assert.equal(document.querySelector('a[href^="https://wa.me/"]'), null, 'Recibo de Sinal não deve ter envio remoto por WhatsApp');
+    assert.ok(document.body.textContent.includes('devem ser realizados pessoalmente entre vendedor e cliente'));
     } finally {
       await act(async () => { root.unmount(); });
     }
@@ -617,6 +619,8 @@ test('ContractsView restringe Compra e Venda para perfil atendente e permite Rec
         [...document.querySelectorAll('button')].find(b => b.textContent.includes('Gerar Documento')).click();
       });
       await wait(() => document.body.textContent.includes('Status do veículo no estoque atualizado automaticamente para Reservado'));
+      assert.equal(document.querySelector('a[href^="https://wa.me/"]'), null, 'Recibo de Sinal presencial não exibe botão WhatsApp');
+      assert.ok(document.body.textContent.includes('devem ser realizados pessoalmente entre vendedor e cliente'));
       const updated = JSON.parse(localStorage.getItem('store_vehicles_autoelite'));
       assert.equal(updated.find(v => v.id === 10).status, 'reservado');
     } finally {

@@ -43,7 +43,7 @@ acesso à rota no frontend, desde que a edição inclua o módulo.
 | Central OLX: chat com compradores no painel | Não | Não | Sim | T/G/P | Conversa nova vira lead (origem OLX); primeira resposta conta no tempo de resposta; simulado |
 | `agenda` — Agenda e próximas ações | Sim | Sim | Sim | T/G/P | Lembretes, pedidos e acompanhamento de contatos |
 | `financing` — Financiamento | Sim | Sim | Sim | T/G/P | Estimativa com taxa manual |
-| `contracts` — Contratos e termos | Sim | Sim | Sim | T (Sinal/Vistoria e próprios); G/P (Compra e Venda, todos e cancelar) | 3 tipos (Recibo de Sinal, Vistoria Simples 8 itens, Compra e Venda com 4 declarações); vendedor via aba Loja; padrões 7 dias transferência / 90 dias motor e câmbio; prévia JSX escapada; impressão `@media print`; WhatsApp sem PII; atualização automática do estoque e cliente cifrado (`aes-256-gcm`) |
+| `contracts` — Contratos e termos | Sim | Sim | Sim | T (Sinal/Vistoria e próprios); G/P (Compra e Venda, todos e cancelar) | 3 tipos (Recibo de Sinal presencial com via impressa, Vistoria Simples 8 itens, Compra e Venda com 4 declarações); vendedor via aba Loja; padrões 7 dias transferência / 90 dias motor e câmbio; prévia JSX escapada; impressão `@media print`; WhatsApp sem PII (oculto no Sinal); atualização automática do estoque e cliente cifrado (`aes-256-gcm`) |
 | `fipe` — Precificador FIPE | Não | Sim | Sim | T/G/P | Seleção do estoque, referência manual, custos e margem |
 | `financial` — Financeiro e margens | Não | Sim | Sim | P | Gastos locais; resultado realizado exige valor de venda |
 | `analytics` — Métricas do site | Não | Sim | Sim | G/P | Eventos do navegador, 7/30/90 dias |

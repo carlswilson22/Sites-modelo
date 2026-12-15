@@ -1198,8 +1198,13 @@ export function ContractFormWizard({
                       </div>
                     )}
 
-                    <div className="rounded-lg border border-blue-700/60 bg-blue-950/40 px-3 py-2 text-xs text-blue-200">
-                      {statusUpdateHint}
+                    <div className="rounded-lg border border-blue-700/60 bg-blue-950/40 px-3 py-2 text-xs text-blue-200 space-y-1">
+                      <p>{statusUpdateHint}</p>
+                      {docType === 'recibo_sinal' && (
+                        <p className="text-amber-200 font-medium">
+                          Atendimento presencial: qualquer parte do processo do Sinal (negociação, recebimento, conferência e assinatura) deve ser feita pessoalmente entre o vendedor e o cliente.
+                        </p>
+                      )}
                     </div>
                   </section>
 

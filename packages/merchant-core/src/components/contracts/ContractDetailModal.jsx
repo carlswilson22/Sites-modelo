@@ -40,11 +40,11 @@ export function ContractDetailModal({
   };
 
   const whatsappUrl = (() => {
-    if (!model) return null;
+    if (!model || model.documentType === 'recibo_sinal' || !model.whatsappMessage) return null;
     const rawDigits = String(model.buyer?.phone || '').replace(/\D/g, '');
     if (rawDigits.length < 10) return null;
     const intlDigits = rawDigits.startsWith('55') ? rawDigits : `55${rawDigits}`;
-    return `https://wa.me/${intlDigits}?text=${encodeURIComponent(model.whatsappMessage || '')}`;
+    return `https://wa.me/${intlDigits}?text=${encodeURIComponent(model.whatsappMessage)}`;
   })();
 
   const handleConfirmCancel = async (e) => {
@@ -145,6 +145,15 @@ export function ContractDetailModal({
                 <div role="status" className="rounded-xl border border-emerald-700/60 bg-emerald-950/40 p-3 text-xs sm:text-sm text-emerald-300 flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>{statusUpdateBanner}</span>
+                </div>
+              )}
+
+              {model?.documentType === 'recibo_sinal' && (
+                <div role="status" className="rounded-xl border border-amber-700/60 bg-amber-950/40 p-3 text-xs sm:text-sm text-amber-200 flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
+                  <span>
+                    Processo presencial obrigatório: pagamento, conferência e assinatura da via impressa do Recibo de Sinal devem ser realizados pessoalmente entre vendedor e cliente (sem envio remoto por WhatsApp).
+                  </span>
                 </div>
               )}
 

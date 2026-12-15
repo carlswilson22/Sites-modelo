@@ -910,21 +910,21 @@ export function buildStructuredContractModel(input, { code = 'PRÉVIA', issuedAt
   } else if (documentType === 'recibo_sinal') {
     defaultClauses.push({
       key: 'recebimento',
-      title: '1. DO RECEBIMENTO DO SINAL (ARRAS) E RESERVA',
+      title: '1. DO RECEBIMENTO PRESENCIAL DO SINAL (ARRAS) E RESERVA',
       editable: true,
-      body: clauses.recebimento || `O(A) VENDEDOR(A) declara ter recebido de ${buyer.name} a quantia de ${formatCentsBRL(commercial.depositCents)} em ${formatDateBR(commercial.depositDate)}, mediante ${paymentSummary}, a título de sinal e reserva do veículo ${vehicle.brand} ${vehicle.model}${vehicle.version ? ` ${vehicle.version}` : ''}, ano ${vehicle.yearFab}/${vehicle.yearModel}, placa ${vehicle.plate}, RENAVAM ${vehicle.renavam}, chassi ${vehicle.chassis}, com ${vehicle.km.toLocaleString('pt-BR')} km.`
+      body: clauses.recebimento || `O(A) VENDEDOR(A) e o(a) COMPRADOR(A) declaram que todo o processo de conferência, pagamento e recebimento do sinal ocorreu presencialmente entre as partes. O(A) VENDEDOR(A) recebeu de ${buyer.name} a quantia de ${formatCentsBRL(commercial.depositCents)} em ${formatDateBR(commercial.depositDate)}, mediante ${paymentSummary}, a título de sinal e reserva presencial do veículo ${vehicle.brand} ${vehicle.model}${vehicle.version ? ` ${vehicle.version}` : ''}, ano ${vehicle.yearFab}/${vehicle.yearModel}, placa ${vehicle.plate}, RENAVAM ${vehicle.renavam}, chassi ${vehicle.chassis}, com ${vehicle.km.toLocaleString('pt-BR')} km.`
     });
     defaultClauses.push({
       key: 'saldo',
       title: '2. DO VALOR TOTAL E QUITAÇÃO DO SALDO',
       editable: true,
-      body: clauses.saldo || `Valor total ajustado para o veículo: ${formatCentsBRL(commercial.totalCents)}. Saldo restante de ${formatCentsBRL(commercial.balanceCents)} a ser quitado até ${formatDateBR(commercial.balanceDueDate)}.${commercial.paymentNotes ? ` Condições acordadas para quitação ou devolução: ${commercial.paymentNotes}.` : ''}`
+      body: clauses.saldo || `Valor total ajustado para o veículo: ${formatCentsBRL(commercial.totalCents)}. Saldo restante de ${formatCentsBRL(commercial.balanceCents)} a ser quitado presencialmente até ${formatDateBR(commercial.balanceDueDate)}.${commercial.paymentNotes ? ` Condições acordadas para quitação ou devolução: ${commercial.paymentNotes}.` : ''}`
     });
     defaultClauses.push({
       key: 'foro',
-      title: '3. DAS DISPOSIÇÕES FINAIS E FORO',
+      title: '3. DAS DISPOSIÇÕES FINAIS, ATENDIMENTO PRESENCIAL E FORO',
       editable: true,
-      body: clauses.foro || `A reserva vincula as partes até a data limite informada para conclusão da operação. Fica eleito o foro de ${closing.jurisdictionForum}, observada a legislação aplicável.`
+      body: clauses.foro || `A reserva vincula as partes até a data limite informada para conclusão presencial da operação, assinatura definitiva e entrega da via impressa. O sistema não intermedia cobrança nem recebimento à distância. Fica eleito o foro de ${closing.jurisdictionForum}, observada a legislação aplicável.`
     });
   } else {
     defaultClauses.push({
@@ -941,17 +941,21 @@ export function buildStructuredContractModel(input, { code = 'PRÉVIA', issuedAt
     });
   }
 
-  const whatsappLines = [
-    `*${seller.tradeName || seller.legalName}*`,
-    `Documento emitido: *${documentTitle}* (${code})`,
-    `Veículo: ${vehicle.brand} ${vehicle.model} (${vehicle.yearFab}/${vehicle.yearModel}) - Placa ${vehicle.plate}`
-  ];
-  if (documentType !== 'vistoria_simples') {
-    whatsappLines.push(`Valor total: ${formatCentsBRL(commercial.totalCents)}`);
-    if (commercial.depositCents > 0) whatsappLines.push(`Sinal: ${formatCentsBRL(commercial.depositCents)}`);
+  let whatsappMessage = '';
+  if (documentType !== 'recibo_sinal') {
+    const whatsappLines = [
+      `*${seller.tradeName || seller.legalName}*`,
+      `Documento emitido: *${documentTitle}* (${code})`,
+      `Veículo: ${vehicle.brand} ${vehicle.model} (${vehicle.yearFab}/${vehicle.yearModel}) - Placa ${vehicle.plate}`
+    ];
+    if (documentType !== 'vistoria_simples') {
+      whatsappLines.push(`Valor total: ${formatCentsBRL(commercial.totalCents)}`);
+      if (commercial.depositCents > 0) whatsappLines.push(`Sinal informado: ${formatCentsBRL(commercial.depositCents)}`);
+    }
+    if (commercial.deliveryDate) whatsappLines.push(`Data de referência: ${formatDateBR(commercial.deliveryDate)}`);
+    whatsappLines.push('Para proteger seus dados pessoais, documentos e endereço constam apenas na via impressa/entregue em loja.');
+    whatsappMessage = whatsappLines.join('\n');
   }
-  if (commercial.deliveryDate) whatsappLines.push(`Data de referência: ${formatDateBR(commercial.deliveryDate)}`);
-  whatsappLines.push('Para proteger seus dados pessoais, documentos e endereço constam apenas na via impressa/entregue em loja.');
 
   return {
     code,
@@ -969,7 +973,7 @@ export function buildStructuredContractModel(input, { code = 'PRÉVIA', issuedAt
     inspectionSummary,
     inspectionGeneralNotes: inspection.generalNotes,
     clauses: defaultClauses,
-    whatsappMessage: whatsappLines.join('\n')
+    whatsappMessage
   };
 }
 
