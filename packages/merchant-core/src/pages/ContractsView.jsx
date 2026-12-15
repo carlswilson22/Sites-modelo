@@ -1,405 +1,557 @@
 /**
  * packages/merchant-core/src/pages/ContractsView.jsx
- * Emissão de contratos básicos, recibos e termos de vistoria.
+ * Criação, pré-visualização, impressão, compartilhamento WhatsApp e histórico
+ * de Recibo de Sinal, Termo de Vistoria Simples e Contrato de Compra e Venda.
  */
-import React, { useState, useEffect } from 'react';
-import { FileText, Plus, Printer, Share2, CheckCircle2, AlertTriangle, Eye, X, ShieldAlert } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  Car,
+  CheckCircle2,
+  ClipboardCheck,
+  Eye,
+  FileCheck2,
+  FileText,
+  Loader2,
+  Plus,
+  RefreshCw,
+  Search,
+  ShieldAlert,
+  XCircle
+} from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { useTier } from '../context/TierContext';
+import { apiClient } from '../services/apiClient';
 import { storeSync } from '../services/storeSync';
-import { generateContractDocument } from '../utils/contracts';
-import { findContractClient } from '../utils/contractClient';
-import { createRecordId } from '../utils/recordId';
-import { printDocument } from '../utils/printDocument';
-import { MerchantModalTransition } from '../components/common/MerchantModalTransition';
+import { canAccessMerchantRoute } from '../utils/merchantAccess';
+import {
+  CONTRACT_DOC_LABELS,
+  CONTRACT_STATUS_LABELS,
+  emptyContractFormState,
+  formatCentsBRL,
+  formatDateBR,
+  maskBrPhoneInput,
+  maskCpfOrCnpjInput
+} from '../utils/contractRules';
+import { ContractFormWizard } from '../components/contracts/ContractFormWizard';
+import { ContractDetailModal } from '../components/contracts/ContractDetailModal';
 
-export function ContractsView({ storeKey = 'autoelite', selectedClient = null, onClientPrefilled, vehicles = [], dealership = { nome: 'Concessionária' } }) {
-  const [error, setError] = useState('');
-  const [printError, setPrintError] = useState('');
-  const [contracts, setContracts] = useState([]);
-  const [clients, setClients] = useState([]);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [previewDoc, setPreviewDoc] = useState(null);
-
-  const [formData, setFormData] = useState({
+const DOC_CARDS = [
+  {
+    type: 'recibo_sinal',
+    title: 'Recibo de Sinal (Arras)',
+    desc: 'Formaliza entrada/reserva de veículo e atualiza o status no estoque para Reservado.',
+    restrictedToManagerOwner: false
+  },
+  {
+    type: 'vistoria_simples',
+    title: 'Termo de Vistoria Simples',
+    desc: 'Checklist detalhado de 8 itens no ato da entrega. Mantém inalterado o status do veículo.',
+    restrictedToManagerOwner: false
+  },
+  {
     type: 'compra_venda',
-    clientId: null,
-    clientName: '',
-    clientCpf: '',
-    clientPhone: '',
-    clientAddress: '',
-    vehicleTitle: '',
-    vehiclePrice: 0,
-    vehicleYear: '',
-    signalValue: 10000
-  });
+    title: 'Contrato de Compra e Venda',
+    desc: 'Instrumento completo com declarações, prazo de transferência (7 dias) e garantia (90 dias). Atualiza o veículo para Vendido.',
+    restrictedToManagerOwner: true
+  }
+];
+
+function serializeSnapshot(form) {
+  return JSON.stringify(form);
+}
+
+export function ContractsView({
+  storeKey = 'autoelite',
+  selectedClient = null,
+  onClientPrefilled,
+  onDirtyChange,
+  onNavigateTo,
+  vehicles = [],
+  defaultVehicles = [],
+  dealership = { nome: 'Concessionária' }
+}) {
+  const { user, role, isDemoMode } = useAuth();
+  const { tier } = useTier();
+  const effectiveRole = role || 'proprietario';
+  const isAttendant = effectiveRole === 'atendente';
+  const canManageAll = effectiveRole === 'proprietario' || effectiveRole === 'gerente';
+  const canAccessStoreTab = canAccessMerchantRoute('store', tier, effectiveRole);
+
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [seller, setSeller] = useState(null);
+  const [clients, setClients] = useState([]);
+  const [contracts, setContracts] = useState([]);
+
+  const [searchTerm, setSearchTerm] = useState('');
+  const [typeFilter, setTypeFilter] = useState('todos');
+  const [statusFilter, setStatusFilter] = useState('todos');
+
+  const [isWizardOpen, setIsWizardOpen] = useState(false);
+  const [formState, setFormState] = useState(() => emptyContractFormState({ documentType: isAttendant ? 'recibo_sinal' : 'compra_venda' }));
+  const baselineSnapshotRef = useRef('');
+  const dealershipRef = useRef(dealership);
+  dealershipRef.current = dealership;
+  const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
+
+  const effectiveVehicles = useMemo(() => {
+    if (Array.isArray(vehicles) && vehicles.length) return vehicles;
+    try {
+      return storeSync.getVehicles(storeKey, defaultVehicles);
+    } catch {
+      return [];
+    }
+  }, [vehicles, storeKey, defaultVehicles, contracts.length]);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const [submitFieldErrors, setSubmitFieldErrors] = useState({});
+
+  const [detailModalOpen, setDetailModalOpen] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [activeDetail, setActiveDetail] = useState(null);
+  const [lastVehicleStatusUpdate, setLastVehicleStatusUpdate] = useState(null);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setLoadError('');
+    try {
+      const [prefill, list] = await Promise.all([
+        apiClient.getContractPrefill(storeKey, dealershipRef.current),
+        apiClient.getContracts(storeKey, effectiveRole, { q: searchTerm, type: typeFilter, status: statusFilter })
+      ]);
+      setSeller(prefill?.seller || null);
+      setClients(Array.isArray(prefill?.clients) ? prefill.clients : []);
+      setContracts(Array.isArray(list) ? list : []);
+    } catch (err) {
+      setLoadError(err?.message || 'Não foi possível carregar os contratos da loja.');
+      if (!isDemoMode) {
+        setContracts([]);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [storeKey, effectiveRole, isDemoMode, searchTerm, typeFilter, statusFilter]);
 
   useEffect(() => {
-    setError('');
-    try { setContracts(storeSync.getRecords(storeKey, 'contracts')); setClients(storeSync.getRecords(storeKey, 'clients')); }
-    catch { setContracts([]); setError('Não foi possível carregar os documentos deste navegador.'); }
+    loadData();
+  }, [loadData]);
+
+  useEffect(() => {
+    if (!isDemoMode) return undefined;
     return storeSync.subscribe(storeKey, detail => {
-      if (detail.type === 'CONTRACTS_UPDATED') setContracts(detail.contracts);
-      if (detail.type === 'CLIENTS_UPDATED') setClients(detail.clients);
+      if (detail.type === 'CONTRACTS_UPDATED' || detail.type === 'CLIENTS_UPDATED') {
+        loadData();
+      }
     });
-  }, [storeKey]);
+  }, [storeKey, isDemoMode, loadData]);
+
+  const isDirty = useMemo(() => {
+    if (!isWizardOpen) return false;
+    return serializeSnapshot(formState) !== baselineSnapshotRef.current;
+  }, [isWizardOpen, formState]);
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+    return () => onDirtyChange?.(false);
+  }, [isDirty, onDirtyChange]);
+
+  const openNewWizard = useCallback((docType, buyerOverride = null) => {
+    const safeType = isAttendant && docType === 'compra_venda' ? 'recibo_sinal' : docType;
+    const baseForm = emptyContractFormState({ documentType: safeType, seller: seller || {} });
+    if (buyerOverride) {
+      baseForm.buyer = { ...baseForm.buyer, ...buyerOverride };
+    }
+    setFormState(baseForm);
+    baselineSnapshotRef.current = serializeSnapshot(baseForm);
+    setConfirmDiscardOpen(false);
+    setSubmitError('');
+    setSubmitFieldErrors({});
+    setIsWizardOpen(true);
+  }, [isAttendant, seller]);
 
   useEffect(() => {
     if (!selectedClient) return;
-    setFormData(previous => ({ ...previous, clientId: selectedClient.id ?? null, clientName: selectedClient.name, clientCpf: selectedClient.cpfMasked || '', clientPhone: selectedClient.phone || '', clientAddress: selectedClient.address || '' }));
-    setIsModalOpen(true);
+    const matched = clients.find(c =>
+      (selectedClient.id != null && String(c.id) === String(selectedClient.id)) ||
+      (selectedClient.phone && String(c.phone).replace(/\D/g, '') === String(selectedClient.phone).replace(/\D/g, ''))
+    );
+    const buyerPatch = matched
+      ? {
+          mode: 'existing',
+          clientId: matched.id,
+          name: matched.name || '',
+          cpfCnpj: matched.cpfCnpj || matched.cpfMasked || '',
+          phone: matched.phone || '',
+          email: matched.email || '',
+          rg: matched.rg || '',
+          rgIssuer: matched.rgIssuer || '',
+          maritalStatus: matched.maritalStatus || '',
+          profession: matched.profession || '',
+          address: matched.address || emptyContractFormState().buyer.address
+        }
+      : {
+          mode: 'new',
+          clientId: '',
+          name: selectedClient.name || '',
+          cpfCnpj: selectedClient.cpfCnpj || selectedClient.cpfMasked ? maskCpfOrCnpjInput(selectedClient.cpfCnpj || selectedClient.cpfMasked) : '',
+          phone: selectedClient.phone ? maskBrPhoneInput(selectedClient.phone) : '',
+          email: selectedClient.email || ''
+        };
+
+    openNewWizard(isAttendant ? 'recibo_sinal' : 'compra_venda', buyerPatch);
     onClientPrefilled?.();
-  }, [selectedClient]);
+  }, [selectedClient, clients, isAttendant, openNewWizard, onClientPrefilled]);
 
-  const handleClientChange = (field, value) => {
-    setFormData(previous => ({
-      ...previous,
-      [field]: value,
-      clientId: field === 'clientName' && value !== previous.clientName ? null : previous.clientId,
-      ...(field === 'clientName' && previous.clientId != null && value !== previous.clientName ? { clientCpf: '', clientAddress: '' } : {})
-    }));
-  };
-
-  const handleGenerate = (e) => {
-    e.preventDefault();
-
-    if (storeSync.isRemote) {
-      setError('A emissão de documentos ainda não está conectada ao servidor da loja.');
+  const handleRequestCloseWizard = (dirtyNow) => {
+    if (dirtyNow) {
+      setConfirmDiscardOpen(true);
       return;
     }
+    setIsWizardOpen(false);
+    setConfirmDiscardOpen(false);
+  };
 
-    let doc;
+  const handleConfirmEmit = async (payload) => {
+    setSubmitting(true);
+    setSubmitError('');
+    setSubmitFieldErrors({});
     try {
-      doc = generateContractDocument({
-        type: formData.type, dealership,
-        client: { name: formData.clientName, cpfMasked: formData.clientCpf, address: formData.clientAddress || '' },
-        vehicle: { title: formData.vehicleTitle, version: '', year: formData.vehicleYear,
-          color: formData.vehicleColor || '', km: formData.vehicleKm || 0, price: formData.vehiclePrice,
-          transmission: formData.vehicleTransmission || '', fuel: formData.vehicleFuel || '' },
-        terms: { signalValue: formData.signalValue }
+      const response = await apiClient.generateContract({
+        storeKey,
+        actorRole: effectiveRole,
+        actorName: user?.name || 'Equipe',
+        dealership,
+        payload,
+        defaultVehicles
       });
-    } catch {
-      setError('Não foi possível preparar o documento. Confira os dados informados.');
-      return;
-    }
 
-    let client;
-    let createdClientId = null;
-    let previousClient = null;
+      if (!isDemoMode && response?.vehicleStatusUpdate) {
+        try { await storeSync.hydrate?.(storeKey); } catch { /* atualização best-effort do cache */ }
+      }
+
+      setIsWizardOpen(false);
+      setConfirmDiscardOpen(false);
+      baselineSnapshotRef.current = '';
+      await loadData();
+
+      setLastVehicleStatusUpdate(response?.vehicleStatusUpdate || null);
+      setActiveDetail({
+        contract: response.contract,
+        model: response.model,
+        html: response.document?.html || ''
+      });
+      setDetailModalOpen(true);
+    } catch (err) {
+      setSubmitError(err?.message || 'Não foi possível gerar o documento.');
+      setSubmitFieldErrors(err?.errors || {});
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleOpenDetail = async (contractRow) => {
+    setLastVehicleStatusUpdate(null);
+    setDetailModalOpen(true);
+    setDetailLoading(true);
     try {
-      const digits = formData.clientPhone.replace(/\D/g, '');
-      if (digits.length < 10 || digits.length > 15) throw new Error('Informe um telefone com DDD para identificar o cliente.');
-      const existingClients = storeSync.getRecords(storeKey, 'clients');
-      client = findContractClient(existingClients, formData);
-      if (!client) {
-        createdClientId = createRecordId();
-        const records = storeSync.saveRecord(storeKey, 'clients', {
-          id: createdClientId, name: formData.clientName.trim(), phone: formData.clientPhone.trim(),
-          cpfMasked: formData.clientCpf || '', address: formData.clientAddress || '', email: '', notes: ''
-        });
-        client = records.find(record => record.id === createdClientId);
-      } else if (formData.clientId != null && client.phone !== formData.clientPhone.trim()) {
-        const duplicate = findContractClient(existingClients.filter(record => record.id !== client.id), { clientName: formData.clientName, clientPhone: formData.clientPhone });
-        if (duplicate) throw new Error('Este telefone já está associado a outro cadastro.');
-        previousClient = client;
-        const records = storeSync.saveRecord(storeKey, 'clients', { ...client, phone: formData.clientPhone.trim() });
-        client = records.find(record => record.id === client.id);
-      }
-    } catch (failure) {
-      setError(failure.message || 'Não foi possível registrar o cliente.');
-      return;
+      const detail = await apiClient.getContractDetail(storeKey, effectiveRole, contractRow.id);
+      setActiveDetail(detail);
+    } catch (err) {
+      setActiveDetail(null);
+      setLoadError(err?.message || 'Não foi possível carregar este documento.');
+      setDetailModalOpen(false);
+    } finally {
+      setDetailLoading(false);
     }
-
-    const newContract = {
-      code: doc.code,
-      type: formData.type,
-      typeLabel: formData.type === 'compra_venda' ? 'Compra e Venda' : formData.type === 'recibo_sinal' ? 'Recibo de Sinal' : 'Termo de Vistoria',
-      clientName: formData.clientName,
-      clientPhone: formData.clientPhone,
-      clientId: client.id,
-      vehicleTitle: formData.vehicleTitle,
-      value: formData.type === 'recibo_sinal' ? formData.signalValue : formData.vehiclePrice,
-      status: 'emitido',
-      date: new Date().toLocaleDateString('pt-BR'),
-      doc
-    };
-
-    try {
-      setContracts(storeSync.saveRecord(storeKey, 'contracts', newContract));
-      setError('');
-    } catch {
-      if (createdClientId) {
-        try { storeSync.deleteRecord(storeKey, 'clients', createdClientId); }
-        catch { setError('O documento não foi salvo e o cadastro do cliente pode ter permanecido. Confira a carteira antes de tentar novamente.'); return; }
-      }
-      if (previousClient) {
-        try { storeSync.saveRecord(storeKey, 'clients', previousClient); }
-        catch { setError('O documento não foi salvo e o telefone do cliente pode ter sido atualizado. Confira a carteira antes de tentar novamente.'); return; }
-      }
-      setError('Não foi possível salvar o documento. Verifique o armazenamento do navegador.');
-      return;
-    }
-    setIsModalOpen(false);
-    setPreviewDoc(doc);
   };
 
-  const handlePrint = () => {
-    if (!previewDoc) return;
-    setPrintError('');
-    try { printDocument(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Documento</title></head><body>${previewDoc.html}</body></html>`, { onError: setPrintError }); }
-    catch (failure) { setPrintError(failure.message); }
+  const handleCancelContract = async (contractId, reason) => {
+    const res = await apiClient.cancelContract(storeKey, effectiveRole, contractId, reason);
+    setActiveDetail(prev => prev ? {
+      ...prev,
+      contract: { ...prev.contract, status: 'cancelado', cancel_reason: reason, cancelled_at: res?.contract?.cancelled_at || new Date().toISOString() }
+    } : prev);
+    await loadData();
   };
 
-  const handleShareWhatsApp = (contract) => {
-    const text = `Olá ${contract.clientName}! Seu documento (${contract.typeLabel} - Código: ${contract.code}) está disponível para conferência na loja. Podemos combinar o envio da via digital?`;
-    const phone = (contract.clientPhone || '').replace(/\D/g, '');
-    if (!phone) return;
-    const url = `https://wa.me/${phone.length <= 11 ? '55' + phone : phone}?text=${encodeURIComponent(text)}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
-  };
+  const visibleContracts = useMemo(() => contracts, [contracts]);
 
   return (
-    <div className="space-y-6 animate-fadeIn">
-      {error && <p role="alert" className="text-sm text-rose-400">{error}</p>}
-      {/* 1. Cabeçalho */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+    <div className="space-y-6">
+      {/* Cabeçalho */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight flex items-center gap-2.5">
-              <FileText className="w-6 h-6 text-amber-400" />
-              Contratos e Termos
-            </h1>
-          </div>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Emissão de Compra e Venda, Recibo de Sinal e Termo de Vistoria com conferência de itens.
+          <h1 className="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
+            <FileText className="w-6 h-6 text-blue-400" />
+            Contratos e Termos
+          </h1>
+          <p className="text-slate-400 text-xs sm:text-sm mt-1">
+            Emissão estruturada de Recibo de Sinal, Termo de Vistoria Simples e Contrato de Compra e Venda com sincronização LGPD e estoque.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setIsModalOpen(true)}
-          className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm flex items-center gap-2 shadow-lg shadow-amber-500/20 transition-all self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          Emitir Novo Documento
-        </button>
-      </div>
-
-      {/* Aviso Jurídico Obrigatório */}
-      <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-300 flex items-start gap-2.5">
-        <ShieldAlert className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
-        <span>
-          <strong>Aviso de Conformidade Jurídica:</strong> Os modelos gerados pelo sistema possuem redação referencial genérica. Devem ser expressamente revisados por seu advogado ou departamento jurídico antes de formalização comercial.
-        </span>
-      </div>
-
-      {/* 2. Tabela de Contratos Emitidos */}
-      <div className="rounded-2xl bg-slate-900/80 border border-slate-800 overflow-hidden">
-        <div className="divide-y divide-slate-800/80">
-          {contracts.length === 0 && <p className="p-5 text-sm text-slate-400">Nenhum documento emitido para esta loja.</p>}
-          {contracts.map(contract => (
-            <div key={contract.id} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-800/40 transition-colors">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-white">{contract.code}</span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-md font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                    {contract.typeLabel}
-                  </span>
-                  <span className="text-[11px] text-slate-500">• {contract.date}</span>
-                </div>
-                <div className="text-xs text-slate-300 mt-1">
-                  Cliente: <strong>{contract.clientName}</strong> • Veículo: {contract.vehicleTitle}
-                </div>
-                <div className="text-xs font-semibold text-emerald-400 mt-0.5">
-                  Valor: R$ {contract.value?.toLocaleString('pt-BR')}
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 self-end sm:self-center">
-                {contract.doc && (
-                  <button
-                    type="button"
-                    onClick={() => setPreviewDoc(contract.doc)}
-                    className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors"
-                    title="Visualizar e Imprimir"
-                  >
-                    <Eye className="w-4 h-4 text-amber-400" />
-                    <span>Visualizar</span>
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  disabled={!contract.clientPhone}
-                  onClick={() => handleShareWhatsApp(contract)}
-                  className="p-2 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-xs font-semibold flex items-center gap-1.5 transition-colors"
-                  title="Enviar via WhatsApp"
-                >
-                  <Share2 className="w-4 h-4" />
-                  <span>WhatsApp</span>
-                </button>
-              </div>
-            </div>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={loadData}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs sm:text-sm text-slate-200 hover:bg-slate-800 disabled:opacity-60"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            Atualizar
+          </button>
+          <button
+            type="button"
+            onClick={() => openNewWizard(isAttendant ? 'recibo_sinal' : 'compra_venda')}
+            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-blue-500 shadow-lg"
+          >
+            <Plus className="w-4 h-4" />
+            Emitir Novo Documento
+          </button>
         </div>
       </div>
 
-      {/* 3. Modal de Emissão de Contrato */}
-      <MerchantModalTransition open={isModalOpen}>{isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-[#0b1324] border border-slate-800 rounded-2xl w-full max-w-lg p-5 sm:p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <h3 className="font-bold text-white text-base sm:text-lg flex items-center gap-2">
-                <FileText className="w-5 h-5 text-amber-400" />
-                Emitir documento
-              </h3>
+      {/* Alerta se dados da loja (CNPJ / Razão Social) estiverem ausentes */}
+      {seller && !seller.formalReady && (
+        <div role="status" className="rounded-xl border border-amber-700/60 bg-amber-950/40 p-4 text-xs sm:text-sm text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+            <div>
+              <strong className="text-white block">Dados cadastrais da loja incompletos</strong>
+              <span>Cadastre Razão Social e CNPJ na aba &quot;Loja&quot; para habilitar a emissão formal de Recibo de Sinal e Compra e Venda.</span>
+            </div>
+          </div>
+          {canAccessStoreTab && onNavigateTo && (
+            <button
+              type="button"
+              onClick={() => onNavigateTo('store')}
+              className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500 shrink-0"
+            >
+              Completar na aba Loja
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Erro com Tentar novamente */}
+      {loadError && (
+        <div role="alert" className="rounded-xl border border-rose-700/60 bg-rose-950/40 p-4 text-sm text-rose-200 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <ShieldAlert className="w-5 h-5 text-rose-400 shrink-0" />
+            <span>{loadError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={loadData}
+            className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-500"
+          >
+            Tentar novamente
+          </button>
+        </div>
+      )}
+
+      {/* Confirmação de descarte ao fechar formulário com alterações não salvas */}
+      {confirmDiscardOpen && (
+        <div role="alertdialog" aria-label="Alterações não salvas" className="rounded-xl border border-amber-700/60 bg-amber-950/40 p-4 text-xs sm:text-sm text-amber-200 flex flex-wrap items-center justify-between gap-3">
+          <span>Há alterações não emitidas no formulário de contrato. Deseja descartar o rascunho atual?</span>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmDiscardOpen(false)}
+              className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white"
+            >
+              Continuar editando
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmDiscardOpen(false);
+                setIsWizardOpen(false);
+              }}
+              className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white"
+            >
+              Descartar rascunho
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Cards de atalho por tipo */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {DOC_CARDS.map(card => {
+          const blockedForRole = card.restrictedToManagerOwner && isAttendant;
+          return (
+            <div key={card.type} className="rounded-2xl border border-slate-800 bg-slate-900 p-4 flex flex-col justify-between gap-3">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-300">
+                    {card.type === 'vistoria_simples' ? <ClipboardCheck className="w-4 h-4" /> : card.type === 'recibo_sinal' ? <CheckCircle2 className="w-4 h-4" /> : <FileCheck2 className="w-4 h-4" />}
+                    {card.title}
+                  </span>
+                  {blockedForRole && (
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-950/60 border border-amber-700/60 text-amber-300">
+                      Gerente / Proprietário
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-400 leading-relaxed">{card.desc}</p>
+              </div>
               <button
                 type="button"
-                onClick={() => setIsModalOpen(false)}
-                aria-label="Fechar emissão de documento"
-                className="p-1 rounded-lg text-slate-400 hover:text-white"
+                disabled={blockedForRole}
+                onClick={() => openNewWizard(card.type)}
+                className={`w-full rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
+                  blockedForRole
+                    ? 'border border-slate-800 bg-slate-800/40 text-slate-400 cursor-not-allowed'
+                    : 'border border-blue-500/40 bg-blue-600/20 text-blue-200 hover:bg-blue-600 hover:text-white'
+                }`}
               >
-                <X className="w-5 h-5" />
+                {blockedForRole ? 'Restrito a Gerente / Proprietário' : `Iniciar ${card.title}`}
               </button>
             </div>
+          );
+        })}
+      </div>
 
-            <form onSubmit={handleGenerate} className="space-y-3.5">
-              {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
-              {clients.length > 0 && <label className="block text-xs text-slate-300">
-                Usar cliente cadastrado
-                <select value={formData.clientId ?? ''} onChange={event => {
-                  const selected = clients.find(client => String(client.id) === event.target.value);
-                  setFormData(previous => selected ? { ...previous, clientId: selected.id, clientName: selected.name, clientCpf: selected.cpfMasked || '', clientPhone: selected.phone || '', clientAddress: selected.address || '' } : { ...previous, clientId: null, clientName: '', clientCpf: '', clientPhone: '', clientAddress: '' });
-                }} className="mt-1 w-full p-2 rounded-xl bg-slate-900 border border-slate-700">
-                  <option value="">Novo cliente</option>
-                  {clients.map(client => <option key={client.id} value={client.id}>{client.name} {client.phone ? `· ${client.phone}` : ''}</option>)}
-                </select>
-              </label>}
-              {vehicles.length > 0 && <label className="block text-xs text-slate-300">
-                Selecionar veículo cadastrado
-                <select defaultValue="" onChange={event => {
-                  const vehicle = vehicles.find(item => String(item.id) === event.target.value);
-                  if (vehicle) setFormData(previous => ({ ...previous, vehicleTitle: vehicle.nome || vehicle.title, vehiclePrice: vehicle.preco ?? vehicle.price, vehicleYear: String(vehicle.ano ?? vehicle.year ?? ''), vehicleColor: vehicle.cor || vehicle.color, vehicleKm: vehicle.km, vehicleTransmission: vehicle.cambio || vehicle.transmission, vehicleFuel: vehicle.combustivel || vehicle.fuel }));
-                }} className="mt-1 w-full p-2 rounded-xl bg-slate-900 border border-slate-700">
-                  <option value="">Selecione um veículo</option>
-                  {vehicles.map(vehicle => <option key={vehicle.id} value={vehicle.id}>{vehicle.nome || vehicle.title}</option>)}
-                </select>
-              </label>}
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Tipo de Documento</label>
-                <select
-                  value={formData.type}
-                  onChange={(e) => setFormData({ ...formData, type: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs sm:text-sm focus:border-amber-500 focus:outline-none"
-                >
-                  <option value="compra_venda">Contrato de Compra e Venda de Veículo</option>
-                  <option value="recibo_sinal">Recibo de Sinal de Negócio / Reserva</option>
-                  <option value="vistoria_simples">Termo de Vistoria e Checklist de Entrega</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Cliente Vinculado</label>
-                <input
-                  type="text"
-                  required
-                  value={formData.clientName}
-                  onChange={(e) => handleClientChange('clientName', e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs sm:text-sm focus:border-amber-500 focus:outline-none"
-                />
-              </div>
-
-              <label className="block text-xs text-slate-300">
-                Telefone do cliente
-                <input type="tel" required value={formData.clientPhone} onChange={event => handleClientChange('clientPhone', event.target.value)} className="mt-1 w-full p-2 rounded-xl bg-slate-900 border border-slate-700" />
-              </label>
-              <p className="text-xs text-slate-400">Ao gerar o documento, o cliente será vinculado à carteira da loja sem criar outro cadastro para o mesmo contato.</p>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Veículo do Estoque</label>
-                <input
-                  type="text"
-                  required
-                  value={formData.vehicleTitle}
-                  onChange={(e) => setFormData({ ...formData, vehicleTitle: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs sm:text-sm focus:border-amber-500 focus:outline-none"
-                />
-              </div>
-
-              {formData.type === 'recibo_sinal' ? (
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Valor do Sinal (R$)</label>
-                  <input
-                    type="number"
-                    required min="0" step="0.01"
-                    value={formData.signalValue}
-                    onChange={(e) => setFormData({ ...formData, signalValue: parseFloat(e.target.value) || 0 })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs sm:text-sm focus:border-amber-500 focus:outline-none"
-                  />
-                </div>
-              ) : (
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Valor Total da Negociação (R$)</label>
-                  <input
-                    type="number"
-                    value={formData.vehiclePrice}
-                    onChange={(e) => setFormData({ ...formData, vehiclePrice: parseFloat(e.target.value) || 0 })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs sm:text-sm focus:border-amber-500 focus:outline-none"
-                  />
-                </div>
-              )}
-
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-slate-400 hover:text-white text-xs font-semibold"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm shadow-lg shadow-amber-500/20"
-                >
-                  Gerar Documento
-                </button>
-              </div>
-            </form>
+      {/* Histórico de Contratos Emitidos */}
+      <section className="rounded-2xl border border-slate-800 bg-slate-900 p-4 sm:p-5 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-bold text-white">Histórico de Contratos Emitidos</h2>
+            <p className="text-xs text-slate-400">
+              {isAttendant
+                ? 'Atendente: exibindo apenas os documentos emitidos pelo seu usuário.'
+                : 'Consulte, reimprima, compartilhe via WhatsApp ou registre cancelamento auditado.'}
+            </p>
           </div>
-        </div>
-      )}</MerchantModalTransition>
 
-      {/* 4. Modal de Visualização e Impressão / PDF */}
-      <MerchantModalTransition open={Boolean(previewDoc)}>{previewDoc && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-2xl w-full max-w-3xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-slate-900">
-            <div className="p-4 bg-slate-100 border-b border-slate-200 flex items-center justify-between">
-              <span className="font-bold text-sm text-slate-800">{previewDoc.title} ({previewDoc.code})</span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handlePrint}
-                  className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-1.5 shadow"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  Imprimir / PDF
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPreviewDoc(null)}
-                  aria-label="Fechar documento"
-                  className="p-1 rounded-lg text-slate-500 hover:text-slate-900"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+              <input
+                type="search"
+                aria-label="Buscar contrato"
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
+                placeholder="Número, cliente ou placa..."
+                className="rounded-xl border border-slate-700 bg-slate-950 pl-8 pr-3 py-1.5 text-xs sm:text-sm text-white"
+              />
             </div>
 
-            {printError && <p role="alert" className="px-4 py-2 text-sm text-rose-700">{printError}</p>}
-            <div className="flex-1 overflow-y-auto p-6" dangerouslySetInnerHTML={{ __html: previewDoc.html }} />
+            <select
+              aria-label="Filtrar por tipo de documento"
+              value={typeFilter}
+              onChange={e => setTypeFilter(e.target.value)}
+              className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs sm:text-sm text-white"
+            >
+              <option value="todos">Todos os tipos</option>
+              <option value="recibo_sinal">Recibo de Sinal</option>
+              <option value="vistoria_simples">Vistoria Simples</option>
+              <option value="compra_venda">Compra e Venda</option>
+            </select>
+
+            <select
+              aria-label="Filtrar por status do contrato"
+              value={statusFilter}
+              onChange={e => setStatusFilter(e.target.value)}
+              className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs sm:text-sm text-white"
+            >
+              <option value="todos">Todos os status</option>
+              <option value="emitido">Emitido</option>
+              <option value="cancelado">Cancelado</option>
+            </select>
           </div>
         </div>
-      )}</MerchantModalTransition>
+
+        {loading && visibleContracts.length === 0 ? (
+          <div className="py-10 flex items-center justify-center gap-2 text-sm text-slate-400">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            <span>Carregando histórico de documentos...</span>
+          </div>
+        ) : visibleContracts.length === 0 ? (
+          <div className="rounded-xl border border-slate-800 bg-slate-950 p-6 text-center space-y-2">
+            <Car className="w-8 h-8 text-slate-500 mx-auto" />
+            <p className="text-sm font-medium text-white">Nenhum documento encontrado com os filtros atuais</p>
+            <p className="text-xs text-slate-400">Clique em &quot;Emitir Novo Documento&quot; para gerar o primeiro documento da loja.</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-950 overflow-hidden">
+            {visibleContracts.map(item => {
+              const isCancelled = item.status === 'cancelado';
+              const statusLabel = CONTRACT_STATUS_LABELS[item.status] || item.status;
+              const typeLabel = CONTRACT_DOC_LABELS[item.type] || item.type;
+              return (
+                <div key={item.id} className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-bold text-blue-300">{item.code}</span>
+                      <span className="text-xs font-semibold text-white">{typeLabel}</span>
+                      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold border ${
+                        isCancelled
+                          ? 'border-rose-700/60 bg-rose-950/60 text-rose-300'
+                          : 'border-emerald-700/60 bg-emerald-950/60 text-emerald-300'
+                      }`}>
+                        {isCancelled && <XCircle className="w-3 h-3" />}
+                        {statusLabel}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-300 truncate">
+                      <strong>Comprador:</strong> {item.buyer_name || '—'} · <strong>Veículo:</strong> {item.vehicle_title || '—'}
+                      {item.plate ? ` (${item.plate})` : ''}
+                    </p>
+                    <p className="text-[11px] text-slate-400">
+                      Emitido em {formatDateBR(item.issued_at || item.created_at)}
+                      {item.type !== 'vistoria_simples' && Number(item.total_cents) > 0
+                        ? ` · Valor total: ${formatCentsBRL(item.total_cents)}`
+                        : ''}
+                      {Number(item.deposit_cents) > 0 ? ` · Sinal: ${formatCentsBRL(item.deposit_cents)}` : ''}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleOpenDetail(item)}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 shrink-0"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    Visualizar / Imprimir
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <ContractFormWizard
+        open={isWizardOpen}
+        form={formState}
+        setForm={setFormState}
+        isDirty={isDirty}
+        seller={seller}
+        clients={clients}
+        vehicles={effectiveVehicles}
+        userRole={effectiveRole}
+        canAccessStoreTab={canAccessStoreTab}
+        onNavigateToStore={canAccessStoreTab && onNavigateTo ? () => { setIsWizardOpen(false); onNavigateTo('store'); } : undefined}
+        onRequestClose={handleRequestCloseWizard}
+        onConfirmEmit={handleConfirmEmit}
+        submitting={submitting}
+        serverError={submitError}
+        serverFieldErrors={submitFieldErrors}
+      />
+
+      <ContractDetailModal
+        open={detailModalOpen}
+        detail={activeDetail}
+        loading={detailLoading}
+        canCancel={canManageAll}
+        vehicleStatusUpdate={lastVehicleStatusUpdate}
+        onClose={() => { setDetailModalOpen(false); setLastVehicleStatusUpdate(null); }}
+        onCancelContract={handleCancelContract}
+      />
     </div>
   );
 }
-

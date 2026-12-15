@@ -1018,7 +1018,14 @@ export function renderStructuredContractHtml(model) {
   ` : '';
 
   return `
-    <div style="font-family: Arial, sans-serif; max-width: 820px; margin: 0 auto; padding: 24px; color: #0f172a; line-height: 1.55; font-size: 13px;">
+    <style>
+      @media print {
+        @page { margin: 12mm; }
+        body { background: #ffffff !important; color: #0f172a !important; }
+        section, table { break-inside: avoid; }
+      }
+    </style>
+    <div style="font-family: Arial, sans-serif; max-width: 820px; margin: 0 auto; padding: 24px; color: #0f172a; line-height: 1.55; font-size: 13px; background: #ffffff;">
       <header style="text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 16px;">
         <h1 style="font-size: 18px; margin: 0; text-transform: uppercase;">${esc(model.seller.legalName || model.seller.tradeName)}</h1>
         <p style="margin: 4px 0 0; font-size: 12px; color: #475569;">

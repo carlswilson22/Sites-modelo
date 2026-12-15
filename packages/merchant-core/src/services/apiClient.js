@@ -21,6 +21,13 @@ import {
   revokeOtherDemoAccessSessions,
   updateDemoAccessUser
 } from '../utils/accessControl.js';
+import {
+  cancelDemoContract,
+  generateDemoContract,
+  getDemoContractDetail,
+  getDemoContractPrefill,
+  listDemoContracts
+} from '../utils/contractDemoStore.js';
 import { demoSalesFunnel } from '../utils/dashboardMetrics.js';
 /**
  * packages/merchant-core/src/services/apiClient.js
@@ -357,5 +364,38 @@ export const apiClient = {
     if (filters.to) params.set('to', filters.to);
     const qs = params.toString();
     return apiFetch(`/access/logs${qs ? `?${qs}` : ''}`);
+  },
+
+  // Módulo Core: Contratos reestruturados (Recibo de Sinal, Vistoria Simples e Compra e Venda)
+  async getContractPrefill(storeKey, dealership) {
+    if (isDemoMode) return getDemoContractPrefill(storeKey, dealership);
+    return apiFetch('/contracts/prefill');
+  },
+
+  async getContracts(storeKey, actorRole, filters = {}) {
+    if (isDemoMode) return listDemoContracts(storeKey, actorRole, filters);
+    const params = new URLSearchParams();
+    if (filters.q) params.set('q', filters.q);
+    if (filters.type && filters.type !== 'todos') params.set('type', filters.type);
+    if (filters.status && filters.status !== 'todos') params.set('status', filters.status);
+    const qs = params.toString();
+    return apiFetch(`/contracts${qs ? `?${qs}` : ''}`);
+  },
+
+  async getContractDetail(storeKey, actorRole, contractId) {
+    if (isDemoMode) return getDemoContractDetail(storeKey, actorRole, contractId);
+    return apiFetch(`/contracts/${encodeURIComponent(contractId)}`);
+  },
+
+  async generateContract({ storeKey, actorRole, actorName, dealership, payload, defaultVehicles }) {
+    if (isDemoMode) {
+      return generateDemoContract(storeKey, { actorRole, actorName, dealership, payload, defaultVehicles });
+    }
+    return apiFetch('/contracts/generate', { method: 'POST', body: payload });
+  },
+
+  async cancelContract(storeKey, actorRole, contractId, reason) {
+    if (isDemoMode) return cancelDemoContract(storeKey, actorRole, contractId, reason);
+    return apiFetch(`/contracts/${encodeURIComponent(contractId)}/cancel`, { method: 'POST', body: { reason } });
   }
 };
