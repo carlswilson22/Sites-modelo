@@ -58,18 +58,15 @@ export function generateAdvancedContractHtml({
           <tr><td><strong>Veículo:</strong> ${vehicle.title} ${vehicle.version || ''}</td><td><strong>Ano:</strong> ${vehicle.year || '-'}</td></tr>
           <tr><td><strong>Placa / Chassi:</strong> ${vehicle.plate || blank} / ${vehicle.chassi || blank}</td><td><strong>Km:</strong> ${vehicle.km ? Number(vehicle.km).toLocaleString('pt-BR') + ' km' : '-'}</td></tr>
           <tr><td><strong>Preço de anúncio:</strong> ${money(vehicle.price)}</td><td><strong>Preço mínimo autorizado:</strong> ${terms.minSalePrice ? money(terms.minSalePrice) : blank}</td></tr>
-          <tr><td colspan="2"><strong>Vigência até:</strong> ${terms.contractEnd || blank}</td></tr>
         </table>
       </div>
 
       <div class="section">
-        <h3>CLÁUSULA 2ª - DA REMUNERAÇÃO, TAXAS E DIÁRIAS</h3>
+        <h3>CLÁUSULA 2ª - DA REMUNERAÇÃO E DAS DESPESAS</h3>
         <ul>
           <li><strong>Remuneração da CONSIGNATÁRIA:</strong> ${terms.remunerationType === 'percentual' ? `${terms.remunerationValue}% sobre o valor efetivo da venda (mínimo de ${money(terms.minRemuneration)})` : `o que exceder ${money(terms.remunerationValue)}, valor líquido garantido ao CONSIGNANTE`}</li>
           <li><strong>Taxa de entrada / preparação:</strong> ${money(terms.serviceFee)}</li>
-          <li><strong>Diária de guarda:</strong> ${money(terms.dailyStorageFee)} por dia, isenta durante a vigência ativa e carência de ${Number(terms.storageGraceDays ?? 5)} dias após o vencimento ou aviso de retirada</li>
           <li><strong>Despesas adiantadas pela CONSIGNATÁRIA, mediante comprovação:</strong> ${money(terms.advancedExpenses)}</li>
-          <li><strong>Prestação de contas e repasse:</strong> em até ${terms.payoutDeadlineDays || 5} dias úteis após a compensação integral do pagamento e entrega da documentação assinada, vedado parcelamento unilateral pela loja</li>
         </ul>
       </div>
 
@@ -80,7 +77,7 @@ export function generateAdvancedContractHtml({
 
       <div class="section">
         <h3>CLÁUSULA 4ª - DA VIGÊNCIA E DA RETIRADA</h3>
-        <p>Qualquer das partes pode encerrar a consignação mediante aviso por escrito. Em caso de retirada do veículo antes da venda, ficam devidas as diárias e as despesas adiantadas comprovadas até a data da retirada, conforme a Cláusula 2ª.</p>
+        <p>Qualquer das partes pode encerrar a consignação mediante aviso por escrito. Em caso de retirada do veículo antes da venda, ficam devidas as despesas adiantadas comprovadas até a data da retirada, conforme a Cláusula 2ª.</p>
       </div>
     `;
   } else if (type === 'compra_venda_troca') {
@@ -127,6 +124,7 @@ export function generateAdvancedContractHtml({
     `;
   } else if (type === 'termo_aditivo') {
     title = 'TERMO ADITIVO DE CONTRATO';
+    const amendedContractEnd = String(terms.amendedContractEnd ?? '').trim();
     specificBody = `
       <div class="section">
         <h3>CLÁUSULA 1ª - DO CONTRATO ORIGINAL</h3>
@@ -139,6 +137,7 @@ export function generateAdvancedContractHtml({
         <div style="background: #f8fafc; border: 1px dashed #94a3b8; padding: 12px; margin: 10px 0; border-radius: 6px;">
           ${terms.amendmentReason || blank}
         </div>
+        ${amendedContractEnd ? `<p><strong>Nova data de término da vigência:</strong> ${amendedContractEnd}, registrada por este aditivo, sem alteração do contrato original.</p>` : ''}
         <p>Permanecem inalteradas as demais cláusulas e condições não modificadas por este aditivo.</p>
       </div>
     `;

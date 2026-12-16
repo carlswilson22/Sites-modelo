@@ -34,12 +34,11 @@ export function AdvancedContractsView({ storeKey = 'apexluxury', vehicles = [], 
   const [remunerationValue, setRemunerationValue] = useState(isDemoMode ? 6 : '');
   const [minRemuneration, setMinRemuneration] = useState('');
   const [serviceFee, setServiceFee] = useState('');
-  const [dailyStorageFee, setDailyStorageFee] = useState('');
-  const [contractEnd, setContractEnd] = useState('');
   const [minSalePrice, setMinSalePrice] = useState('');
   const [tradeHasDebt, setTradeHasDebt] = useState(false);
   const [tradeDebtAmount, setTradeDebtAmount] = useState(0);
-  const [amendmentReason, setAmendmentReason] = useState(isDemoMode ? 'Prorrogação de vigência da consignação por mais 30 dias corridos e repactuação de taxa de guarda.' : '');
+  const [amendmentReason, setAmendmentReason] = useState(isDemoMode ? 'Prorrogação da vigência da consignação por mais 30 dias corridos.' : '');
+  const [amendedContractEnd, setAmendedContractEnd] = useState('');
   const [witness1Name, setWitness1Name] = useState('');
   const [witness1Cpf, setWitness1Cpf] = useState('');
   const [witness2Name, setWitness2Name] = useState('');
@@ -86,14 +85,14 @@ export function AdvancedContractsView({ storeKey = 'apexluxury', vehicles = [], 
         terms: {
           ...(contractType === 'consignacao' ? {
             remunerationType, remunerationValue: Number(remunerationValue), minRemuneration: Number(minRemuneration || 0),
-            serviceFee: Number(serviceFee || 0), dailyStorageFee: Number(dailyStorageFee || 0),
-            contractEnd, ...(minSalePrice ? { minSalePrice: Number(minSalePrice) } : {})
+            serviceFee: Number(serviceFee || 0),
+            ...(minSalePrice ? { minSalePrice: Number(minSalePrice) } : {})
           } : {}),
           ...(contractType === 'compra_venda_troca' ? {
             tradeValue: Number(tradeValue || 0), tradeHasDebt, tradeDebtAmount: Number(tradeDebtAmount || 0),
             cashDownPayment: Number(cashDownPayment || 0), paymentMethod, ...(warrantyDays ? { warrantyDays: Number(warrantyDays) } : {})
           } : {}),
-          ...(contractType === 'termo_aditivo' ? { amendmentReason } : {}),
+          ...(contractType === 'termo_aditivo' ? { amendmentReason, ...(amendedContractEnd ? { amendedContractEnd } : {}) } : {}),
           witness1_name: witness1Name,
           witness1_cpf: witness1Cpf,
           witness2_name: witness2Name,
@@ -216,14 +215,8 @@ export function AdvancedContractsView({ storeKey = 'apexluxury', vehicles = [], 
                 <label className="block text-xs text-slate-300">Taxa de entrada (R$)
                   <input type="number" min="0" step="0.01" value={serviceFee} onChange={e => setServiceFee(e.target.value)} className="w-full mt-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100" />
                 </label>
-                <label className="block text-xs text-slate-300">Diária de guarda (R$)
-                  <input type="number" min="0" step="0.01" value={dailyStorageFee} onChange={e => setDailyStorageFee(e.target.value)} className="w-full mt-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100" />
-                </label>
                 <label className="block text-xs text-slate-300">Preço mínimo autorizado (R$)
                   <input type="number" min="0" step="0.01" value={minSalePrice} onChange={e => setMinSalePrice(e.target.value)} className="w-full mt-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100" />
-                </label>
-                <label className="block text-xs text-slate-300">Vigência até
-                  <input type="date" value={contractEnd} onChange={e => setContractEnd(e.target.value)} className="w-full mt-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100" />
                 </label>
               </div>
             </div>
@@ -306,6 +299,17 @@ export function AdvancedContractsView({ storeKey = 'apexluxury', vehicles = [], 
                     onChange={e => setAmendmentReason(e.target.value)}
                     className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100"
                   />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">Nova data de término da vigência (opcional)</label>
+                  <input
+                    type="date"
+                    aria-label="Nova data de término da vigência (opcional)"
+                    value={amendedContractEnd}
+                    onChange={e => setAmendedContractEnd(e.target.value)}
+                    className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100"
+                  />
+                  <p className="text-[11px] text-slate-400 mt-1">A data revisada fica registrada neste aditivo, sem alterar o contrato original.</p>
                 </div>
               </div>
             </div>

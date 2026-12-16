@@ -158,7 +158,7 @@ export const demoTools = {
     if (payload.type === 'termo_aditivo' && !parent) throw new Error('Escolha um contrato emitido para vincular o aditivo.');
     const car = normalizeVehicle(vehicle);
     const consignment = this.consignments(storeKey, vehicles, storage).find(item => String(item.vehicle_id) === String(car.id));
-    const terms = { remunerationType: consignment?.remuneration_type || 'percentual', remunerationValue: consignment?.remuneration_value ?? 6, minRemuneration: consignment?.min_remuneration ?? 0, serviceFee: consignment?.service_fee ?? 350, dailyStorageFee: consignment?.daily_storage_fee ?? 15, payoutDeadlineDays: consignment?.payout_deadline_days ?? 5, contractEnd: consignment?.contract_end || '', ...payload.terms };
+    const terms = { remunerationType: consignment?.remuneration_type || 'percentual', remunerationValue: consignment?.remuneration_value ?? 6, minRemuneration: consignment?.min_remuneration ?? 0, serviceFee: consignment?.service_fee ?? 350, ...payload.terms };
     terms.tradeValue = money(terms.tradeValue || 0);
     terms.tradeDebtAmount = terms.tradeHasDebt ? money(terms.tradeDebtAmount || 0) : 0;
     terms.cashDownPayment = money(terms.cashDownPayment || 0);

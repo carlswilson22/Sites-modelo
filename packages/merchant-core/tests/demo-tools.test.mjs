@@ -69,9 +69,13 @@ test('minutas completas têm numeração, veículo, vínculo do aditivo e escape
   assert(first.html.includes('Veículo de teste') && first.html.includes('CLÁUSULA 2ª'));
   assert(!first.html.includes('<script>'));
   assert(first.html.includes('&lt;script&gt;'));
+  for (const fragment of ['Diária de guarda', 'Prazo de repasse', 'Vigência até', 'carência']) assert(!first.html.includes(fragment), `Consignação ainda traz ${fragment}`);
+  const legacy = demoTools.createContract('loja-c', { ...payload, terms: { ...payload.terms, dailyStorageFee: 15, payoutDeadlineDays: 5, contractEnd: '2027-01-01', storageGraceDays: 5 } }, vehicles, { nome: 'Loja teste' }, db);
+  for (const fragment of ['Diária de guarda', 'Prazo de repasse', 'Vigência até', 'carência']) assert(!legacy.html.includes(fragment), `Termos legados reintroduziram ${fragment}`);
   assert.throws(() => demoTools.createContract('loja-a', { ...payload, type: 'termo_aditivo', parent_contract_id: 'inexistente' }, vehicles, {}, db));
-  const second = demoTools.createContract('loja-a', { ...payload, type: 'termo_aditivo', parent_contract_id: first.id, terms: { amendmentReason: 'Novo prazo de 30 dias' } }, vehicles, {}, db);
+  const second = demoTools.createContract('loja-a', { ...payload, type: 'termo_aditivo', parent_contract_id: first.id, terms: { amendmentReason: 'Novo prazo de 30 dias', amendedContractEnd: '2027-02-01' } }, vehicles, {}, db);
   assert(second.html.includes(first.code) && second.html.includes('Novo prazo de 30 dias'));
+  assert(second.html.includes('2027-02-01'));
   assert.notEqual(first.code, second.code);
   assert.equal(demoTools.contracts('loja-a', db).length, 2);
   assert.equal(demoTools.contracts('loja-b', db).length, 0);
