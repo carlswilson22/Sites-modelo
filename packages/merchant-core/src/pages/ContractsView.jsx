@@ -1,13 +1,12 @@
 /**
  * packages/merchant-core/src/pages/ContractsView.jsx
  * Criação, pré-visualização, impressão, compartilhamento WhatsApp e histórico
- * de Recibo de Sinal, Termo de Vistoria Simples e Contrato de Compra e Venda.
+ * de Termo de Vistoria Simples e Contrato de Compra e Venda.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Car,
-  CheckCircle2,
   ClipboardCheck,
   Eye,
   FileCheck2,
@@ -37,12 +36,6 @@ import { ContractFormWizard } from '../components/contracts/ContractFormWizard';
 import { ContractDetailModal } from '../components/contracts/ContractDetailModal';
 
 const DOC_CARDS = [
-  {
-    type: 'recibo_sinal',
-    title: 'Recibo de Sinal (Arras)',
-    desc: 'Formaliza entrada/reserva realizada presencialmente entre vendedor e cliente (com via impressa) e atualiza o estoque para Reservado.',
-    restrictedToManagerOwner: false
-  },
   {
     type: 'vistoria_simples',
     title: 'Termo de Vistoria Simples',
@@ -89,7 +82,7 @@ export function ContractsView({
   const [statusFilter, setStatusFilter] = useState('todos');
 
   const [isWizardOpen, setIsWizardOpen] = useState(false);
-  const [formState, setFormState] = useState(() => emptyContractFormState({ documentType: isAttendant ? 'recibo_sinal' : 'compra_venda' }));
+  const [formState, setFormState] = useState(() => emptyContractFormState({ documentType: isAttendant ? 'vistoria_simples' : 'compra_venda' }));
   const baselineSnapshotRef = useRef('');
   const dealershipRef = useRef(dealership);
   dealershipRef.current = dealership;
@@ -188,7 +181,7 @@ export function ContractsView({
   }, [seller, isWizardOpen, isDirty]);
 
   const openNewWizard = useCallback((docType, buyerOverride = null) => {
-    const safeType = isAttendant && docType === 'compra_venda' ? 'recibo_sinal' : docType;
+    const safeType = isAttendant && docType !== 'vistoria_simples' ? 'vistoria_simples' : docType;
     const baseForm = emptyContractFormState({ documentType: safeType, seller: seller || {} });
     if (buyerOverride) {
       baseForm.buyer = { ...baseForm.buyer, ...buyerOverride };
@@ -230,7 +223,7 @@ export function ContractsView({
           email: selectedClient.email || ''
         };
 
-    openNewWizard(isAttendant ? 'recibo_sinal' : 'compra_venda', buyerPatch);
+    openNewWizard(isAttendant ? 'vistoria_simples' : 'compra_venda', buyerPatch);
     onClientPrefilled?.();
   }, [selectedClient, clients, isAttendant, openNewWizard, onClientPrefilled]);
 
@@ -318,7 +311,7 @@ export function ContractsView({
             Contratos e Termos
           </h1>
           <p className="text-slate-400 text-xs sm:text-sm mt-1">
-            Emissão estruturada de Recibo de Sinal, Termo de Vistoria Simples e Contrato de Compra e Venda com sincronização LGPD e estoque.
+            Emissão estruturada de Termo de Vistoria Simples e Contrato de Compra e Venda com sincronização LGPD e estoque.
           </p>
         </div>
 
@@ -334,7 +327,7 @@ export function ContractsView({
           </button>
           <button
             type="button"
-            onClick={() => openNewWizard(isAttendant ? 'recibo_sinal' : 'compra_venda')}
+            onClick={() => openNewWizard(isAttendant ? 'vistoria_simples' : 'compra_venda')}
             className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-blue-500 shadow-lg"
           >
             <Plus className="w-4 h-4" />
@@ -350,7 +343,7 @@ export function ContractsView({
             <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
             <div>
               <strong className="text-white block">Dados cadastrais da loja incompletos</strong>
-              <span>Cadastre Razão Social e CNPJ na aba &quot;Loja&quot; para habilitar a emissão formal de Recibo de Sinal e Compra e Venda.</span>
+              <span>Cadastre Razão Social e CNPJ na aba &quot;Loja&quot; para habilitar a emissão formal de Compra e Venda.</span>
             </div>
           </div>
           {canAccessStoreTab && onNavigateTo && (
@@ -409,7 +402,7 @@ export function ContractsView({
       )}
 
       {/* Cards de atalho por tipo */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {DOC_CARDS.map(card => {
           const blockedForRole = card.restrictedToManagerOwner && isAttendant;
           return (
@@ -417,7 +410,7 @@ export function ContractsView({
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-300">
-                    {card.type === 'vistoria_simples' ? <ClipboardCheck className="w-4 h-4" /> : card.type === 'recibo_sinal' ? <CheckCircle2 className="w-4 h-4" /> : <FileCheck2 className="w-4 h-4" />}
+                    {card.type === 'vistoria_simples' ? <ClipboardCheck className="w-4 h-4" /> : <FileCheck2 className="w-4 h-4" />}
                     {card.title}
                   </span>
                   {blockedForRole && (

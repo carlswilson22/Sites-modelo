@@ -117,8 +117,8 @@ export function ContractFormWizard({
 
   const availableDocTypes = useMemo(() => (
     isAttendant
-      ? ['recibo_sinal', 'vistoria_simples']
-      : ['compra_venda', 'recibo_sinal', 'vistoria_simples']
+      ? ['vistoria_simples']
+      : ['compra_venda', 'vistoria_simples']
   ), [isAttendant]);
 
   const filteredClients = useMemo(() => {
@@ -400,7 +400,7 @@ export function ContractFormWizard({
                       </label>
                       {isAttendant && (
                         <span className="text-[11px] text-amber-300 bg-amber-950/40 border border-amber-700/60 px-2.5 py-0.5 rounded-full">
-                          Atendente: Recibo de Sinal e Termo de Vistoria
+                          Atendente: Termo de Vistoria Simples
                         </span>
                       )}
                     </div>
@@ -455,7 +455,7 @@ export function ContractFormWizard({
                     </div>
                     {!seller?.formalReady && docType !== 'vistoria_simples' && (
                       <p role="alert" className="text-xs text-amber-300">
-                        Para emitir Recibo de Sinal ou Compra e Venda, cadastre a Razão Social e um CNPJ válido na aba &quot;Loja&quot;.
+                        Para emitir Compra e Venda, cadastre a Razão Social e um CNPJ válido na aba &quot;Loja&quot;.
                       </p>
                     )}
                   </section>

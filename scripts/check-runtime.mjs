@@ -1243,13 +1243,15 @@ for (const [model, scenario] of scenarios) {
         el.dispatchEvent(new window.Event('change', { bubbles: true }));
       };
 
-      for (const type of ['vistoria_simples', 'recibo_sinal']) {
+      {
+        const type = 'vistoria_simples';
         button('Emitir Novo Documento').click();
         await wait(() => button('Pré-visualizar Documento'));
         const form = button('Pré-visualizar Documento').form;
-        const docSelect = [...form.querySelectorAll('select')].find(item => [...item.options].some(option => option.value === 'recibo_sinal'));
-        assert(![...docSelect.options].some(option => option.value === 'compra_venda'), 'Atendente não pode selecionar compra_venda');
-        setContractField(form, 'Tipo de Documento *', type);
+        const docSelect = [...form.querySelectorAll('select')].find(item => [...item.options].some(option => option.value === 'vistoria_simples'));
+        assert(docSelect, 'Tipo de documento permitido ausente para atendente');
+        assert.deepEqual([...docSelect.options].map(option => option.value), ['vistoria_simples']);
+        assert(![...docSelect.options].some(option => option.value === 'compra_venda' || option.value === 'recibo_sinal'), 'Atendente recebeu um tipo de documento removido/restrito');
         await new Promise(resolve => setTimeout(resolve, 20));
         [...form.querySelectorAll('button')].find(b => b.textContent.includes('Cadastrar novo cliente')).click();
         await new Promise(resolve => setTimeout(resolve, 20));
@@ -1479,39 +1481,9 @@ for (const [model, scenario] of scenarios) {
         await wait(() => !button('Registrar Consignação') && document.querySelector('main').textContent.includes('Consignante de exemplo'));
         document.createElement = createElement;
         button('Contratos & Termos').click();
-        await wait(() => button('Contratos avançados e aditivos'));
-        button('Contratos avançados e aditivos').click();
-        await wait(() => button('Gerar e Emitir Minuta Contratual'));
-        button('Gerar e Emitir Minuta Contratual').form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
-        await wait(() => document.querySelector('iframe[title="Prévia da minuta"]'));
-        const contract = JSON.parse(window.localStorage.getItem(samplesKey)).contracts[0];
-        assert(document.querySelector('iframe').srcdoc.includes(contract.vehicleTitle));
-        assert(document.querySelector('iframe').srcdoc.includes('CLÁUSULA 2ª'));
-        const contractType = button('Gerar e Emitir Minuta Contratual').form.querySelector('select');
-        await changeField(contractType, 'termo_aditivo');
-        const original = document.querySelector('select[aria-label="Contrato original"]');
-        await changeField(original, contract.id);
-        button('Gerar e Emitir Minuta Contratual').form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
-        await wait(() => JSON.parse(window.localStorage.getItem(samplesKey)).contracts.length === 2);
-        assert(document.querySelector('iframe').srcdoc.includes(contract.code), 'Aditivo sem vínculo à minuta');
-        await changeField(contractType, 'consignacao');
-        const existingClient = JSON.parse(window.localStorage.getItem(`store_clients_${storeKey}`)).find(item => item.name === 'Cliente de Teste');
-        const advancedClient = document.getElementById('advanced-contract-client');
-        await changeField(advancedClient, `registered:${existingClient.id}`);
-        button('Gerar e Emitir Minuta Contratual').form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
-        await wait(() => JSON.parse(window.localStorage.getItem(samplesKey)).contracts.length === 3);
-        assert(document.querySelector('iframe').srcdoc.includes('Cliente de Teste'), 'Minuta avançada não usou o cliente da carteira');
-        await changeField(advancedClient, 'new');
-        const advancedForm = button('Gerar e Emitir Minuta Contratual').form;
-        const nameInput = [...advancedForm.querySelectorAll('label')].find(label => label.textContent.includes('Nome do cliente')).querySelector('input');
-        await changeField(nameInput, 'Novo Cliente Avançado');
-        await changeField(advancedForm.querySelector('input[type="tel"]'), '(61) 98765-4321');
-        advancedForm.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
-        await wait(() => JSON.parse(window.localStorage.getItem(samplesKey)).contracts.length === 4);
-        const created = JSON.parse(window.localStorage.getItem(`store_clients_${storeKey}`)).filter(item => item.name === 'Novo Cliente Avançado');
-        assert.equal(created.length, 1, 'Minuta avançada não cadastrou o cliente exatamente uma vez');
-        assert.equal(JSON.parse(window.localStorage.getItem(samplesKey)).contracts[0].client_id, String(created[0].id));
-        await wait(() => document.querySelector('iframe')?.srcdoc.includes('Novo Cliente Avançado'));
+        await wait(() => button('Emitir Novo Documento'));
+        assert(!button('Contratos avançados e aditivos'), 'Aba de contratos avançados continua disponível');
+        assert(!button('Iniciar Recibo de Sinal (Arras)'), 'Atalho de Recibo de Sinal continua disponível');
         button('Auditoria & LGPD').click();
         await wait(() => button('Exportar Dados (Art. 18, II)'));
         button('Exportar Dados (Art. 18, II)').form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
@@ -1553,7 +1525,7 @@ for (const [model, scenario] of scenarios) {
         });
         assert(financialCsv.includes('Receita da loja nas vendas registradas') && financialCsv.includes('Demonstração'), 'Planilha não contém os dados financeiros de demonstração');
         assert(!openedWindows.some(([url]) => String(url).includes('/api/tier3/portals/export')), 'Exportação abriu uma rota inexistente');
-        console.log('OK: Enterprise (publicação de Story, histórico, consignação, minutas, aditivo e anonimização)');
+        console.log('OK: Enterprise (publicação de Story, histórico, consignação e anonimização)');
       }
       await signOut();
       assert(!document.querySelector('nav[aria-label="Navegação do painel"]'), 'Painel continuou montado após sair');

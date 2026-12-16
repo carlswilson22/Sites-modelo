@@ -396,7 +396,7 @@ test('ContractsView em modo demonstração funciona nos 3 modelos e 3 pacotes, c
   }
 });
 
-test('ContractsView em modo real trata carregamento, erro/retentar, conflito 409 e emite sem fallback silencioso', async () => {
+test('ContractsView em modo real trata carregamento, erro e conflito sem disponibilizar Recibo de Sinal', async () => {
   const ctx = setupDom();
   try {
     const { React, createRoot, act, AuthProvider, TierProvider, ContractsView } = loadContractsModule({ demoMode: false });
@@ -447,9 +447,9 @@ test('ContractsView em modo real trata carregamento, erro/retentar, conflito 409
           json: async () => ({
             id: 99,
             code: 'CTR-2026-0099',
-            contract: { id: 99, code: 'CTR-2026-0099', type: 'recibo_sinal', status: 'emitido', buyer_name: 'Fernanda Costa', vehicle_title: 'Toyota Corolla Cross', plate: 'BRA2E19', total_cents: 12000000, deposit_cents: 500000 },
+            contract: { id: 99, code: 'CTR-2026-0099', type: 'vistoria_simples', status: 'emitido', buyer_name: 'Fernanda Costa', vehicle_title: 'Toyota Corolla Cross', plate: 'BRA2E19', total_cents: 12000000, deposit_cents: 0 },
             model,
-            vehicleStatusUpdate: { vehicleId: 1, previousStatus: 'disponivel', newStatus: 'reservado' }
+            vehicleStatusUpdate: null
           })
         };
       }
@@ -479,12 +479,14 @@ test('ContractsView em modo real trata carregamento, erro/retentar, conflito 409
     });
     await wait(() => document.body.textContent.includes('Histórico de Contratos Emitidos'));
 
-    // Abre wizard, muda para Recibo de Sinal e submete -> vê 409; depois sucesso 201
     await act(async () => {
-      [...document.querySelectorAll('button')].find(b => b.textContent.includes('Iniciar Recibo de Sinal')).click();
+      [...document.querySelectorAll('button')].find(b => b.textContent.includes('Iniciar Termo de Vistoria Simples')).click();
     });
     await wait(() => document.querySelector('[role="dialog"]'));
     const dialog = document.querySelector('[role="dialog"]');
+    const docSelect = findFieldByLabel(dialog, 'Tipo de Documento *');
+    assert.equal(docSelect.value, 'vistoria_simples');
+    assert.equal([...docSelect.options].some(o => o.value === 'recibo_sinal'), false);
     await act(async () => {
       [...dialog.querySelectorAll('button')].find(b => b.textContent.includes('Cadastrar novo cliente')).click();
     });
@@ -502,8 +504,6 @@ test('ContractsView em modo real trata carregamento, erro/retentar, conflito 409
       setFieldValue(findFieldByLabel(dialog, 'Placa *'), 'BRA2E19');
       setFieldValue(findFieldByLabel(dialog, 'RENAVAM (11 dígitos) *'), VALID_RENAVAM);
       setFieldValue(findFieldByLabel(dialog, 'Chassi / VIN'), VALID_CHASSIS);
-      setFieldValue(findFieldByLabel(dialog, 'Valor do sinal / entrada'), '500000');
-      setFieldValue(findFieldByLabel(dialog, 'Condições para quitação'), 'Saldo quitado na entrega.');
     });
 
     await act(async () => {
@@ -520,14 +520,8 @@ test('ContractsView em modo real trata carregamento, erro/retentar, conflito 409
     });
     await wait(() => document.body.textContent.includes('Este veículo já consta como vendido no estoque.'));
 
-    // Tenta gerar com sucesso 201
-    phase = 'ok';
-    await act(async () => {
-      [...document.querySelectorAll('button')].find(b => b.textContent.includes('Gerar Documento')).click();
-    });
-    await wait(() => document.body.textContent.includes('Status do veículo no estoque atualizado automaticamente para Reservado'));
-    assert.equal(document.querySelector('a[href^="https://wa.me/"]'), null, 'Recibo de Sinal não deve ter envio remoto por WhatsApp');
-    assert.ok(document.body.textContent.includes('devem ser realizados pessoalmente entre vendedor e cliente'));
+    assert.equal([...docSelect.options].some(o => o.value === 'recibo_sinal'), false, 'Recibo de Sinal ainda pode ser emitido no modo real');
+    assert.equal(document.body.textContent.includes('devem ser realizados pessoalmente entre vendedor e cliente'), false);
     } finally {
       await act(async () => { root.unmount(); });
     }
@@ -536,7 +530,7 @@ test('ContractsView em modo real trata carregamento, erro/retentar, conflito 409
   }
 });
 
-test('ContractsView restringe Compra e Venda para perfil atendente e permite Recibo de Sinal atualizando estoque para reservado', async () => {
+test('ContractsView restringe Compra e Venda e Recibo de Sinal para perfil atendente', async () => {
   const ctx = setupDom();
   try {
     const { React, createRoot, act, AuthProvider, TierProvider, ContractsView } = loadContractsModule({ demoMode: true });
@@ -581,12 +575,15 @@ test('ContractsView restringe Compra e Venda para perfil atendente e permite Rec
       assert.ok(document.body.textContent.includes('exibindo apenas os documentos emitidos pelo seu usuário'));
 
       await act(async () => {
-        [...document.querySelectorAll('button')].find(b => b.textContent.includes('Iniciar Recibo de Sinal')).click();
+        [...document.querySelectorAll('button')].find(b => b.textContent.includes('Iniciar Termo de Vistoria Simples')).click();
       });
       await wait(() => document.querySelector('[role="dialog"]'));
       const dialog = document.querySelector('[role="dialog"]');
       const docSelect = findFieldByLabel(dialog, 'Tipo de Documento *');
+      assert.equal(docSelect.value, 'vistoria_simples');
       assert.equal([...docSelect.options].some(o => o.value === 'compra_venda'), false);
+      assert.equal([...docSelect.options].some(o => o.value === 'recibo_sinal'), false);
+      assert.equal([...document.querySelectorAll('button')].some(b => b.textContent.includes('Iniciar Recibo de Sinal')), false);
 
       await act(async () => {
         [...dialog.querySelectorAll('button')].find(b => b.textContent.includes('Cadastrar novo cliente')).click();
@@ -605,24 +602,10 @@ test('ContractsView restringe Compra e Venda para perfil atendente e permite Rec
         setFieldValue(findFieldByLabel(dialog, 'Placa *'), 'BRA2E19');
         setFieldValue(findFieldByLabel(dialog, 'RENAVAM (11 dígitos) *'), VALID_RENAVAM);
         setFieldValue(findFieldByLabel(dialog, 'Chassi / VIN'), VALID_CHASSIS);
-        setFieldValue(findFieldByLabel(dialog, 'Valor do sinal / entrada'), '300000');
-        setFieldValue(findFieldByLabel(dialog, 'Condições para quitação'), 'Saldo em 5 dias úteis.');
       });
 
-      await act(async () => {
-        const previewBtn = [...dialog.querySelectorAll('button')].find(b => b.textContent.includes('Pré-visualizar Documento'));
-        previewBtn.form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
-      });
-      await wait(() => document.body.textContent.includes('Gerar Documento'));
-
-      await act(async () => {
-        [...document.querySelectorAll('button')].find(b => b.textContent.includes('Gerar Documento')).click();
-      });
-      await wait(() => document.body.textContent.includes('Status do veículo no estoque atualizado automaticamente para Reservado'));
-      assert.equal(document.querySelector('a[href^="https://wa.me/"]'), null, 'Recibo de Sinal presencial não exibe botão WhatsApp');
-      assert.ok(document.body.textContent.includes('devem ser realizados pessoalmente entre vendedor e cliente'));
-      const updated = JSON.parse(localStorage.getItem('store_vehicles_autoelite'));
-      assert.equal(updated.find(v => v.id === 10).status, 'reservado');
+      assert.equal(document.body.textContent.includes('devem ser realizados pessoalmente entre vendedor e cliente'), false);
+      assert.equal([...document.querySelectorAll('button')].some(b => b.textContent.includes('Iniciar Recibo de Sinal')), false);
     } finally {
       await act(async () => { root.unmount(); });
     }
