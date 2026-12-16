@@ -1,6 +1,14 @@
 import { createRecordId } from '../utils/recordId.js';
 import { normalizeVehicle } from '../utils/vehicles.js';
-import { calculateConsignmentSettlement, checkConsignmentStatus } from '../utils/consignments.js';
+import {
+  buildConsignmentStoreSummary,
+  calculateConsignmentSettlement,
+  checkConsignmentStatus,
+  generateConsignmentContractHtml,
+  maskConsignorDocument,
+  validateAndNormalizeConsignmentInput
+} from '../utils/consignments.js';
+import { getDemoStoreProfile } from '../utils/storeProfile.js';
 import { generateAdvancedContractHtml, generateContractCode } from '../utils/advancedContracts.js';
 
 const empty = () => ({ stories: [], consignments: [], contracts: [], audit: [], anonymized: [] });
@@ -33,6 +41,15 @@ const money = value => {
   if (!Number.isFinite(number) || number < 0) throw new Error('Informe valores válidos, maiores ou iguais a zero.');
   return number;
 };
+function nextConsignmentCode(records, year) {
+  const prefix = `CSG-${year}-`;
+  let maxSeq = 0;
+  for (const record of records) {
+    const match = String(record.contract_code || '').match(/^CSG-\d{4}-(\d+)$/);
+    if (match) maxSeq = Math.max(maxSeq, Number(match[1]));
+  }
+  return `${prefix}${String(maxSeq + 1).padStart(4, '0')}`;
+}
 
 export const demoTools = {
   instagramStatus(storeKey) {
@@ -54,29 +71,82 @@ export const demoTools = {
   consignments(storeKey, vehicles = [], storage) {
     const data = read(storeKey, storage);
     const first = vehicles[0] && normalizeVehicle(vehicles[0]);
-    const records = data.consignments.length || !first ? data.consignments : [{ id: 'sample-consignment', vehicle_id: first.id, owner_name: 'Fernando Prado — exemplo', remuneration_type: 'percentual', remuneration_value: 6, min_remuneration: 3500, service_fee: 350, daily_storage_fee: 15, contract_start: new Date().toISOString().slice(0, 10), contract_end: new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10), payout_deadline_days: 5 }];
+    const records = data.consignments.length || !first ? data.consignments : [{ id: 'sample-consignment', contract_code: 'CSG-EXEMPLO', vehicle_id: first.id, owner_name: 'Fernando Prado de Almeida', remuneration_type: 'percentual', remuneration_value: 6, min_remuneration: 3500, service_fee: 350, preparation_charge_rule: 'on_sale_only', daily_storage_fee: 15, storage_grace_days: 5, contract_start: new Date().toISOString().slice(0, 10), contract_end: new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10), payout_deadline_days: 5 }];
+    const today = new Date().toISOString().slice(0, 10);
     return records.map(record => {
       const vehicle = vehicles.find(item => String(item.id) === String(record.vehicle_id));
       const car = vehicle ? normalizeVehicle(vehicle) : { title: record.vehicle_title, price: record.vehicle_price };
+      const price = record.advertised_price ?? car.price;
       const days = Math.max(0, Math.floor((Date.now() - new Date(`${record.contract_start}T00:00:00`).getTime()) / 86400000));
-      return { ...record, vehicle_title: car.title, vehicle_price: car.price, days_in_stock: days, owner_cpf_masked: '***.***.***-**', expiry: checkConsignmentStatus(record.contract_end), settlement: calculateConsignmentSettlement({ vehiclePrice: car.price, remunerationType: record.remuneration_type, remunerationValue: record.remuneration_value, minRemuneration: record.min_remuneration, serviceFee: record.service_fee, dailyStorageFee: record.daily_storage_fee, daysInStock: days, advancedExpenses: record.advanced_expenses }) };
+      const { html, ...safe } = record;
+      return { ...safe, vehicle_title: car.title, vehicle_price: price, days_in_stock: days, owner_cpf_masked: record.owner_cpf_masked || '***.***.***-**', expiry: checkConsignmentStatus(record.contract_end, record.storage_grace_days ?? 5), settlement: calculateConsignmentSettlement({ vehiclePrice: price, remunerationType: record.remuneration_type, remunerationValue: record.remuneration_value, minRemuneration: record.min_remuneration, serviceFee: record.service_fee, dailyStorageFee: record.daily_storage_fee, daysInStock: days, advancedExpenses: record.advanced_expenses, contractEnd: record.contract_end, storageGraceDays: record.storage_grace_days ?? 5, referenceDate: today, chargeStorageOnlyAfterGrace: true, preparationChargeRule: record.preparation_charge_rule }) };
     });
   },
-  saveConsignment(storeKey, form, vehicles, storage) {
+  saveConsignment(storeKey, form, vehicles, storage, dealership = {}) {
     const vehicle = vehicles.find(item => String(item.id) === String(form.vehicle_id));
-    if (!vehicle || !form.owner_name?.trim()) throw new Error('Selecione um veículo e informe o nome do consignante.');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(form.contract_start) || !/^\d{4}-\d{2}-\d{2}$/.test(form.contract_end) || !Number.isFinite(Date.parse(form.contract_start)) || !Number.isFinite(Date.parse(form.contract_end)) || form.contract_end < form.contract_start) throw new Error('Confira as datas de início e fim da vigência.');
-    if (!['percentual', 'valor_liquido'].includes(form.remuneration_type)) throw new Error('Escolha uma modalidade de remuneração.');
-    const values = Object.fromEntries(['remuneration_value', 'min_remuneration', 'service_fee', 'daily_storage_fee', 'payout_deadline_days', 'advanced_expenses'].map(key => [key, money(form[key] || 0)]));
-    if (form.remuneration_type === 'percentual' && values.remuneration_value > 100) throw new Error('A comissão deve estar entre 0 e 100%.');
+    if (!vehicle) throw new Error('Selecione um veículo do estoque.');
+    let store;
+    try { store = buildConsignmentStoreSummary(getDemoStoreProfile(storeKey, dealership)); }
+    catch { store = buildConsignmentStoreSummary({ trade_name: dealership.nome }); }
+    const validation = validateAndNormalizeConsignmentInput(form, { store, vehicle, requireCompleteStore: false });
+    if (!validation.valid) {
+      const error = new Error(validation.errorList[0]);
+      error.errors = validation.errorsByField;
+      throw error;
+    }
+    const normalized = validation.normalized;
     const car = normalizeVehicle(vehicle);
     const data = read(storeKey, storage);
-    data.consignments = this.consignments(storeKey, vehicles, storage).filter(item => String(item.vehicle_id) !== String(form.vehicle_id));
-    const record = { id: createRecordId(), vehicle_id: car.id, vehicle_title: car.title, vehicle_price: car.price, owner_name: form.owner_name.trim().slice(0, 100), remuneration_type: form.remuneration_type, ...values, contract_start: form.contract_start, contract_end: form.contract_end, status: 'ativo' };
-    data.consignments.unshift(record);
+    const existing = data.consignments.find(item => String(item.vehicle_id) === String(car.id));
+    const contractCode = existing?.contract_code || nextConsignmentCode(data.consignments, new Date().getFullYear());
+    const settlement = calculateConsignmentSettlement({
+      vehiclePrice: normalized.advertised_price,
+      remunerationType: normalized.remuneration_type,
+      remunerationValue: normalized.remuneration_value,
+      minRemuneration: normalized.min_remuneration,
+      serviceFee: normalized.preparation_fee,
+      dailyStorageFee: normalized.daily_storage_fee,
+      daysInStock: 0,
+      advancedExpenses: normalized.advanced_expenses,
+      contractEnd: normalized.contract_end,
+      storageGraceDays: normalized.storage_grace_days,
+      referenceDate: normalized.contract_start,
+      chargeStorageOnlyAfterGrace: true,
+      preparationChargeRule: normalized.preparation_charge_rule,
+      settlementEvent: 'projection'
+    });
+    const html = generateConsignmentContractHtml({ code: contractCode, issuedAt: new Date().toISOString().slice(0, 10), store, contract: normalized, settlement });
+    const record = {
+      id: existing?.id || createRecordId(),
+      contract_code: contractCode,
+      vehicle_id: car.id,
+      vehicle_title: car.title,
+      vehicle_price: normalized.advertised_price,
+      owner_name: normalized.owner_name,
+      person_type: normalized.person_type,
+      owner_cpf_masked: maskConsignorDocument(normalized.owner_document),
+      remuneration_type: normalized.remuneration_type,
+      remuneration_value: normalized.remuneration_value,
+      min_remuneration: normalized.min_remuneration,
+      service_fee: normalized.preparation_fee,
+      preparation_charge_rule: normalized.preparation_charge_rule,
+      daily_storage_fee: normalized.daily_storage_fee,
+      storage_grace_days: normalized.storage_grace_days,
+      advertised_price: normalized.advertised_price,
+      min_sale_price: normalized.min_sale_price,
+      contract_start: normalized.contract_start,
+      contract_end: normalized.contract_end,
+      renewal_mode: normalized.renewal_mode,
+      payout_deadline_days: normalized.payout_deadline_days,
+      advanced_expenses: normalized.advanced_expenses,
+      status: 'ativo',
+      created_at: new Date().toISOString(),
+      html
+    };
+    data.consignments = [record, ...data.consignments.filter(item => String(item.vehicle_id) !== String(car.id))];
     audit(data, 'CONSIGNACAO_CRIADA', 'consignments', record.id);
     write(storeKey, data, storage);
-    return { success: true, record, message: 'Consignação registrada.' };
+    return { success: true, id: record.id, contract_code: contractCode, record, html, settlement, message: `Consignação ${contractCode} registrada e contrato gerado.` };
   },
   contracts(storeKey, storage) { return read(storeKey, storage).contracts; },
   createContract(storeKey, payload, vehicles, dealership, storage) {

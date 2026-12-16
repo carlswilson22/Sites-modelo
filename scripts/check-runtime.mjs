@@ -1461,13 +1461,23 @@ for (const [model, scenario] of scenarios) {
         await wait(() => document.querySelector('select[aria-label="Veículo em consignação"]'));
         const consignmentForm = button('Registrar Consignação').form;
         button('Preencher dados de exemplo').click();
-        await wait(() => [...consignmentForm.querySelectorAll('input')].some(field => field.value === '000.000.000-00'));
+        await wait(() => [...consignmentForm.querySelectorAll('input')].some(field => field.value === '529.982.247-25'));
         const vehicleField = consignmentForm.querySelector('select[aria-label="Veículo em consignação"]');
         await changeField(vehicleField, vehicleField.options[1].value);
-        await changeField(consignmentForm.querySelector('input[type="text"]'), 'Consignante de exemplo');
-        assert(consignmentForm.checkValidity(), 'Formulário de exemplo não está pronto para envio');
+        assert.equal(consignmentForm.querySelector('input[name="vehicle_renavam"]').value, '00639884962', 'Selecionar o veículo apagou o RENAVAM informado');
+        assert.equal(consignmentForm.querySelector('input[name="owner_name"]').value, 'Fernando Prado de Almeida', 'Selecionar o veículo apagou os dados do consignante');
+        await changeField(consignmentForm.querySelector('input[name="owner_name"]'), 'Consignante de exemplo');
+        const createElement = document.createElement.bind(document);
+        document.createElement = (tag, ...rest) => {
+          const element = createElement(tag, ...rest);
+          if (String(tag).toLowerCase() === 'iframe') {
+            element.addEventListener('load', () => { try { element.contentWindow.print = () => element.remove(); element.contentWindow.focus = () => {}; } catch { /* jsdom não implementa impressão */ } });
+          }
+          return element;
+        };
         consignmentForm.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
         await wait(() => !button('Registrar Consignação') && document.querySelector('main').textContent.includes('Consignante de exemplo'));
+        document.createElement = createElement;
         button('Contratos & Termos').click();
         await wait(() => button('Contratos avançados e aditivos'));
         button('Contratos avançados e aditivos').click();

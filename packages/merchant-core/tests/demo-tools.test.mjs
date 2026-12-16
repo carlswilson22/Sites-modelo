@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { demoTools } from '../src/services/demoTools.js';
+import { buildDemoConsignmentForm } from '../src/utils/consignments.js';
 import { calculateMarketPricing } from '../src/utils/marketPricing.js';
 import { createStoryPng, storyPrice } from '../src/utils/storyArt.js';
 import { exportVehiclesToCsv } from '../src/utils/catalogExport.js';
@@ -31,18 +32,34 @@ test('publicação guarda arte e legenda imutáveis, histórico limitado e lojas
 
 test('consignação persiste o veículo e calcula comissão e repasse, sem duplicá-lo', () => {
   const db = storage();
-  const form = { vehicle_id: 7, owner_name: 'Consignante teste', remuneration_type: 'percentual', remuneration_value: 6, min_remuneration: 3500, service_fee: 350, daily_storage_fee: 0, contract_start: '2026-01-01', contract_end: '2027-01-01' };
-  demoTools.saveConsignment('loja-a', form, vehicles, db);
-  demoTools.saveConsignment('loja-a', { ...form, remuneration_value: 8 }, vehicles, db);
+  const form = buildDemoConsignmentForm(vehicles[0]);
+  const first = demoTools.saveConsignment('loja-a', form, vehicles, db);
+  const second = demoTools.saveConsignment('loja-a', form, vehicles, db);
   const rows = demoTools.consignments('loja-a', vehicles, db);
   assert.equal(rows.length, 1);
   assert.equal(rows[0].owner_name, form.owner_name);
   assert.equal(rows[0].vehicle_title, 'Veículo de teste');
-  assert.equal(rows[0].settlement.storeCommission, 8000);
-  assert.equal(rows[0].settlement.ownerNetPayout, 91650);
-  assert.throws(() => demoTools.saveConsignment('loja-a', { ...form, remuneration_value: -1 }, vehicles, db));
+  assert.match(first.contract_code, /^CSG-\d{4}-\d{4}$/);
+  assert.equal(second.contract_code, first.contract_code);
+  assert.equal(rows[0].contract_code, first.contract_code);
+  assert.equal(rows[0].settlement.storeCommission, 6000);
+  assert.equal(rows[0].settlement.ownerNetPayout, 93650);
+  assert.equal(rows[0].settlement.totalStorageFee, 0);
+  assert.equal(rows[0].owner_cpf_masked, '***.982.247-**');
+  for (const fragment of ['Art. 535', 'Art. 536', 'Art. 537', 'LGPD', first.contract_code]) assert(first.html.includes(fragment), `Contrato sem ${fragment}`);
+  assert.equal('html' in rows[0], false);
+  const persisted = JSON.parse(db.getItem('store_tool_samples_loja-a')).consignments[0];
+  assert.equal('owner_document' in persisted, false);
+  assert.equal('bank_account' in persisted, false);
+  assert(demoTools.audit('loja-a', db).some(item => item.action === 'CONSIGNACAO_CRIADA'));
+  assert.throws(() => demoTools.saveConsignment('loja-a', { ...form, remuneration_value: '-1' }, vehicles, db));
   assert.throws(() => demoTools.saveConsignment('loja-a', { ...form, contract_end: '2025-01-01' }, vehicles, db));
-  assert.throws(() => demoTools.saveConsignment('loja-a', { ...form, vehicle_id: 999 }, vehicles, db));
+  assert.throws(() => demoTools.saveConsignment('loja-a', { ...form, vehicle_id: 999 }, vehicles, db), /veículo do estoque/);
+  assert.throws(() => demoTools.saveConsignment('loja-a', { ...form, owner_document: '000.000.000-00' }, vehicles, db), /CPF válido/);
+  assert.throws(() => demoTools.saveConsignment('loja-a', { ...form, remuneration_type: 'valor_liquido', remuneration_value: '3000' }, vehicles, db), /5\.000/);
+  assert.throws(() => demoTools.saveConsignment('loja-a', { ...form, remuneration_type: 'valor_liquido', remuneration_value: '100000' }, vehicles, db), /menor que o Preço de Venda Anunciado/);
+  assert.throws(() => demoTools.saveConsignment('loja-a', { ...form, bank_holder_document: '111.444.777-35' }, vehicles, db), /antifraude/i);
+  assert.throws(() => demoTools.saveConsignment('loja-a', { ...form, accepted_payment_methods: [...form.accepted_payment_methods, 'troca'], trade_settlement_rule: '' }, vehicles, db), /troca/);
 });
 
 test('minutas completas têm numeração, veículo, vínculo do aditivo e escape de HTML', () => {

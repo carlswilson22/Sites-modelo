@@ -28,6 +28,7 @@ import {
   getDemoContractPrefill,
   listDemoContracts
 } from '../utils/contractDemoStore.js';
+import { buildConsignmentStoreSummary } from '../utils/consignments.js';
 import { demoSalesFunnel } from '../utils/dashboardMetrics.js';
 /**
  * packages/merchant-core/src/services/apiClient.js
@@ -208,8 +209,14 @@ export const apiClient = {
     return toolApi('/tier3/consignments', {}, async () => (await loadSamples()).consignments(storeKey, vehicles));
   },
 
-  async saveConsignment(data, storeKey, vehicles = []) {
-    return toolApi('/tier3/consignments', jsonPost(data), async () => (await loadSamples()).saveConsignment(storeKey, data, vehicles));
+  async getConsignmentPrefill(storeKey, dealership) {
+    if (isDemoMode) return { store: buildConsignmentStoreSummary(getDemoStoreProfile(storeKey, dealership)) };
+    return apiFetch('/tier3/consignments/prefill');
+  },
+
+  async saveConsignment(data, storeKey, vehicles = [], dealership = {}) {
+    if (isDemoMode) return (await loadSamples()).saveConsignment(storeKey, data, vehicles, undefined, dealership);
+    return apiFetch('/tier3/consignments', { method: 'POST', body: data });
   },
 
   async getConsignmentAlerts(storeKey, vehicles = []) {

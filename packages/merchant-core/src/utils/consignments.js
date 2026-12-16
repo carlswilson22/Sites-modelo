@@ -185,6 +185,31 @@ export function maskBankSummary(bank = {}) {
   return [name || 'Banco', branch ? `Ag. ${branch}` : '', `Conta ${tail}`].filter(Boolean).join(' · ');
 }
 
+export function buildConsignmentStoreSummary(profile = {}) {
+  const fullAddress = [
+    [profile.address_street, profile.address_number].filter(Boolean).join(', '),
+    profile.address_complement,
+    profile.address_neighborhood,
+    [profile.address_city, profile.address_state].filter(Boolean).join('/'),
+    profile.address_zip ? `CEP ${profile.address_zip}` : ''
+  ].filter(Boolean).join(' — ');
+
+  return {
+    store_name: profile.store_name || '',
+    legal_name: profile.legal_name || '',
+    trade_name: profile.trade_name || '',
+    cnpj: profile.cnpj || '',
+    responsible_name: profile.responsible_name || '',
+    whatsapp: profile.whatsapp || '',
+    phone: profile.phone || '',
+    email: profile.email || '',
+    address: fullAddress,
+    city: profile.address_city || '',
+    state: profile.address_state || '',
+    formalReady: Boolean(String(profile.legal_name || '').trim() && String(profile.cnpj || '').trim())
+  };
+}
+
 /**
  * Calcula repasse e retenções da consignação.
  * Preserva assinatura simples para testes unitários diretos e aplica carência
@@ -466,7 +491,7 @@ export function buildDemoConsignmentForm(vehicle = null, todayIso = new Date().t
     witness1_name: 'Marcos Oliveira',
     witness1_cpf: '111.444.777-35',
     witness2_name: 'Juliana Santos',
-    witness2_cpf: '714.287.960-07'
+    witness2_cpf: '390.533.447-05'
   };
 }
 
