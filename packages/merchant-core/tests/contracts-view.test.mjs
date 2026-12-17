@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { buildSync } from 'esbuild';
+import { build, buildSync } from 'esbuild';
 import { JSDOM } from 'jsdom';
 import {
   CONTRACT_INSPECTION_ITEMS,
@@ -100,6 +100,47 @@ function loadContractsModule({ demoMode }) {
       'import.meta.env.VITE_MERCHANT_DEMO': JSON.stringify(demoMode ? 'true' : 'false'),
       'import.meta.env.VITE_API_URL': JSON.stringify('http://127.0.0.1:3001')
     }
+  });
+  const mod = { exports: {} };
+  const fn = new Function('require', 'module', 'exports', compiled.outputFiles[0].text);
+  fn(require, mod, mod.exports);
+  return { React, createRoot, act, ...mod.exports };
+}
+
+async function loadContractsModuleWithDetailProbe() {
+  const React = require('react');
+  const { act } = require('react');
+  const { createRoot } = require('react-dom/client');
+  const source = `
+    import React from 'react';
+    import { AuthProvider } from './packages/merchant-core/src/context/AuthContext.jsx';
+    import { TierProvider } from './packages/merchant-core/src/context/TierContext.jsx';
+    import { ContractsView } from './packages/merchant-core/src/pages/ContractsView.jsx';
+    export { AuthProvider, TierProvider, ContractsView };
+  `;
+  const compiled = await build({
+    stdin: { contents: source, resolveDir: process.cwd(), loader: 'jsx' },
+    bundle: true,
+    platform: 'node',
+    format: 'cjs',
+    write: false,
+    logLevel: 'silent',
+    external: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
+    loader: { '.css': 'empty', '.jpg': 'dataurl' },
+    define: {
+      'import.meta.env.VITE_MERCHANT_DEMO': JSON.stringify('true'),
+      'import.meta.env.VITE_API_URL': JSON.stringify('http://127.0.0.1:3001')
+    },
+    plugins: [{
+      name: 'contract-detail-probe',
+      setup(buildApi) {
+        buildApi.onResolve({ filter: /ContractDetailModal$/ }, () => ({ path: 'contract-detail-probe', namespace: 'probe' }));
+        buildApi.onLoad({ filter: /.*/, namespace: 'probe' }, () => ({
+          contents: "import React from 'react';\nexport function ContractDetailModal() {\n  globalThis.__contractDetailRenders = (globalThis.__contractDetailRenders || 0) + 1;\n  return null;\n}\n",
+          loader: 'jsx'
+        }));
+      }
+    }]
   });
   const mod = { exports: {} };
   const fn = new Function('require', 'module', 'exports', compiled.outputFiles[0].text);
@@ -443,6 +484,46 @@ test('ContractsView permite confirmar ou cancelar a saída do formulário com cl
       await act(async () => { root.unmount(); });
     }
   } finally {
+    ctx.restore();
+  }
+});
+
+test('ContractsView isola o estado do formulário e não re-renderiza o histórico a cada tecla', async () => {
+  const ctx = setupDom();
+  try {
+    const { React, createRoot, act, AuthProvider, TierProvider, ContractsView } = await loadContractsModuleWithDetailProbe();
+    globalThis.__contractDetailRenders = 0;
+    sessionStorage.setItem('store_access_apexluxury', JSON.stringify({
+      storeKey: 'apexluxury',
+      expiresAt: Date.now() + 3600000,
+      user: { id: 1, name: 'Proprietário Demo', email: 'proprietario@demo.invalid', role: 'proprietario', demo: true }
+    }));
+    const root = createRoot(document.getElementById('root'));
+    try {
+      await act(async () => {
+        root.render(React.createElement(AuthProvider, { storeKey: 'apexluxury' },
+          React.createElement(TierProvider, { tier: 3 },
+            React.createElement(ContractsView, { storeKey: 'apexluxury', dealership: { nome: 'Loja Demo' } })
+          )
+        ));
+      });
+      await wait(() => [...document.querySelectorAll('button')].some(button => button.textContent.includes('Emitir Novo Documento')), 'botão de emissão');
+      await act(async () => { [...document.querySelectorAll('button')].find(button => button.textContent.includes('Emitir Novo Documento')).click(); });
+      await wait(() => document.querySelector('[role="dialog"][aria-label="Emitir Novo Documento"]'), 'modal de emissão');
+      const wizard = document.querySelector('[role="dialog"][aria-label="Emitir Novo Documento"]');
+      await act(async () => { [...wizard.querySelectorAll('button')].find(button => button.textContent.includes('Cadastrar novo cliente')).click(); });
+      const baseline = globalThis.__contractDetailRenders;
+      const nameField = findFieldByLabel(wizard, 'Nome do cliente *');
+      for (const value of ['A', 'An', 'Ana', 'Ana S', 'Ana Si']) {
+        await act(async () => { setFieldValue(nameField, value); });
+      }
+      assert.equal(globalThis.__contractDetailRenders, baseline);
+      assert.equal(findFieldByLabel(wizard, 'Nome do cliente *').value, 'Ana Si');
+    } finally {
+      await act(async () => { root.unmount(); });
+    }
+  } finally {
+    delete globalThis.__contractDetailRenders;
     ctx.restore();
   }
 });

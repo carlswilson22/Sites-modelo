@@ -3,7 +3,7 @@
  * Criação, pré-visualização, impressão, compartilhamento WhatsApp e histórico
  * de Termo de Vistoria Simples e Contrato de Compra e Venda.
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Car,
@@ -54,6 +54,155 @@ function serializeSnapshot(form) {
   return JSON.stringify(form);
 }
 
+const ContractWizardHost = memo(forwardRef(function ContractWizardHost({
+  seller,
+  clients,
+  vehicles,
+  role,
+  canAccessStoreTab,
+  onNavigateToStore,
+  onConfirmEmit,
+  onDirtyChange,
+  onResetSubmit,
+  submitting,
+  serverError,
+  serverFieldErrors
+}, ref) {
+  const isAttendant = role === 'atendente';
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [formState, setFormState] = useState(() => emptyContractFormState({ documentType: isAttendant ? 'vistoria_simples' : 'compra_venda' }));
+  const baselineSnapshotRef = useRef('');
+  const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
+
+  const isDirty = useMemo(() => {
+    if (!wizardOpen) return false;
+    return serializeSnapshot(formState) !== baselineSnapshotRef.current;
+  }, [wizardOpen, formState]);
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+    return () => onDirtyChange?.(false);
+  }, [isDirty, onDirtyChange]);
+
+  useEffect(() => {
+    if (!seller || !wizardOpen) return;
+    const place = [seller.address_city, seller.address_state].filter(Boolean).join('/');
+    if (!place && !seller.address_state) return;
+    setFormState(prev => {
+      const nextSignature = prev.closing.signaturePlace || place;
+      const nextForum = prev.closing.jurisdictionForum || place;
+      const nextDelivery = prev.commercial.deliveryLocation || place;
+      const nextState = prev.buyer.address.state || seller.address_state || '';
+      if (
+        nextSignature === prev.closing.signaturePlace &&
+        nextForum === prev.closing.jurisdictionForum &&
+        nextDelivery === prev.commercial.deliveryLocation &&
+        nextState === prev.buyer.address.state
+      ) {
+        return prev;
+      }
+      const next = {
+        ...prev,
+        buyer: { ...prev.buyer, address: { ...prev.buyer.address, state: nextState } },
+        commercial: { ...prev.commercial, deliveryLocation: nextDelivery },
+        closing: { ...prev.closing, signaturePlace: nextSignature, jurisdictionForum: nextForum }
+      };
+      if (!isDirty) {
+        baselineSnapshotRef.current = serializeSnapshot(next);
+      }
+      return next;
+    });
+  }, [seller, wizardOpen, isDirty]);
+
+  const open = useCallback((docType, buyerOverride = null) => {
+    const safeType = isAttendant && docType !== 'vistoria_simples' ? 'vistoria_simples' : docType;
+    const baseForm = emptyContractFormState({ documentType: safeType, seller: seller || {} });
+    if (buyerOverride) {
+      baseForm.buyer = { ...baseForm.buyer, ...buyerOverride };
+    }
+    setFormState(baseForm);
+    baselineSnapshotRef.current = serializeSnapshot(baseForm);
+    setConfirmDiscardOpen(false);
+    onResetSubmit?.();
+    setWizardOpen(true);
+  }, [isAttendant, seller, onResetSubmit]);
+
+  useImperativeHandle(ref, () => ({ open }), [open]);
+
+  const handleRequestClose = useCallback((dirtyNow) => {
+    if (dirtyNow) {
+      setConfirmDiscardOpen(true);
+      return;
+    }
+    setWizardOpen(false);
+    setConfirmDiscardOpen(false);
+  }, []);
+
+  const handleEmit = useCallback(async (payload) => {
+    const ok = await onConfirmEmit(payload);
+    if (ok) {
+      setWizardOpen(false);
+      setConfirmDiscardOpen(false);
+      baselineSnapshotRef.current = '';
+    }
+    return ok;
+  }, [onConfirmEmit]);
+
+  const handleNavigateToStore = useCallback(() => {
+    setWizardOpen(false);
+    onNavigateToStore?.('store');
+  }, [onNavigateToStore]);
+
+  return (
+    <>
+      {confirmDiscardOpen && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4">
+          <div role="alertdialog" aria-modal="true" aria-label="Alterações não salvas" className="w-full max-w-lg rounded-xl border border-amber-700/60 bg-slate-950 p-4 text-xs sm:text-sm text-amber-200 shadow-2xl">
+            <p>Há alterações não emitidas no formulário de contrato. Deseja descartar o rascunho atual?</p>
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDiscardOpen(false)}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white"
+              >
+                Continuar editando
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmDiscardOpen(false);
+                  setWizardOpen(false);
+                }}
+                className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white"
+              >
+                Descartar rascunho
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <ContractFormWizard
+        open={wizardOpen}
+        form={formState}
+        setForm={setFormState}
+        isDirty={isDirty}
+        seller={seller}
+        clients={clients}
+        vehicles={vehicles}
+        userRole={role}
+        canAccessStoreTab={canAccessStoreTab}
+        onNavigateToStore={canAccessStoreTab && onNavigateToStore ? handleNavigateToStore : undefined}
+        onRequestClose={handleRequestClose}
+        onConfirmEmit={handleEmit}
+        submitting={submitting}
+        serverError={serverError}
+        serverFieldErrors={serverFieldErrors}
+      />
+    </>
+  );
+}));
+
 export function ContractsView({
   storeKey = 'autoelite',
   selectedClient = null,
@@ -81,12 +230,9 @@ export function ContractsView({
   const [typeFilter, setTypeFilter] = useState('todos');
   const [statusFilter, setStatusFilter] = useState('todos');
 
-  const [isWizardOpen, setIsWizardOpen] = useState(false);
-  const [formState, setFormState] = useState(() => emptyContractFormState({ documentType: isAttendant ? 'vistoria_simples' : 'compra_venda' }));
-  const baselineSnapshotRef = useRef('');
+  const wizardRef = useRef(null);
   const dealershipRef = useRef(dealership);
   dealershipRef.current = dealership;
-  const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
 
   const effectiveVehicles = useMemo(() => {
     if (Array.isArray(vehicles) && vehicles.length) return vehicles;
@@ -140,59 +286,14 @@ export function ContractsView({
     });
   }, [storeKey, isDemoMode, loadData]);
 
-  const isDirty = useMemo(() => {
-    if (!isWizardOpen) return false;
-    return serializeSnapshot(formState) !== baselineSnapshotRef.current;
-  }, [isWizardOpen, formState]);
-
-  useEffect(() => {
-    onDirtyChange?.(isDirty);
-    return () => onDirtyChange?.(false);
-  }, [isDirty, onDirtyChange]);
-
-  useEffect(() => {
-    if (!seller || !isWizardOpen) return;
-    const place = [seller.address_city, seller.address_state].filter(Boolean).join('/');
-    if (!place && !seller.address_state) return;
-    setFormState(prev => {
-      const nextSignature = prev.closing.signaturePlace || place;
-      const nextForum = prev.closing.jurisdictionForum || place;
-      const nextDelivery = prev.commercial.deliveryLocation || place;
-      const nextState = prev.buyer.address.state || seller.address_state || '';
-      if (
-        nextSignature === prev.closing.signaturePlace &&
-        nextForum === prev.closing.jurisdictionForum &&
-        nextDelivery === prev.commercial.deliveryLocation &&
-        nextState === prev.buyer.address.state
-      ) {
-        return prev;
-      }
-      const next = {
-        ...prev,
-        buyer: { ...prev.buyer, address: { ...prev.buyer.address, state: nextState } },
-        commercial: { ...prev.commercial, deliveryLocation: nextDelivery },
-        closing: { ...prev.closing, signaturePlace: nextSignature, jurisdictionForum: nextForum }
-      };
-      if (!isDirty) {
-        baselineSnapshotRef.current = serializeSnapshot(next);
-      }
-      return next;
-    });
-  }, [seller, isWizardOpen, isDirty]);
-
   const openNewWizard = useCallback((docType, buyerOverride = null) => {
-    const safeType = isAttendant && docType !== 'vistoria_simples' ? 'vistoria_simples' : docType;
-    const baseForm = emptyContractFormState({ documentType: safeType, seller: seller || {} });
-    if (buyerOverride) {
-      baseForm.buyer = { ...baseForm.buyer, ...buyerOverride };
-    }
-    setFormState(baseForm);
-    baselineSnapshotRef.current = serializeSnapshot(baseForm);
-    setConfirmDiscardOpen(false);
+    wizardRef.current?.open(docType, buyerOverride);
+  }, []);
+
+  const handleResetSubmitState = useCallback(() => {
     setSubmitError('');
     setSubmitFieldErrors({});
-    setIsWizardOpen(true);
-  }, [isAttendant, seller]);
+  }, []);
 
   useEffect(() => {
     if (!selectedClient) return;
@@ -227,15 +328,6 @@ export function ContractsView({
     onClientPrefilled?.();
   }, [selectedClient, clients, isAttendant, openNewWizard, onClientPrefilled]);
 
-  const handleRequestCloseWizard = (dirtyNow) => {
-    if (dirtyNow) {
-      setConfirmDiscardOpen(true);
-      return;
-    }
-    setIsWizardOpen(false);
-    setConfirmDiscardOpen(false);
-  };
-
   const handleConfirmEmit = async (payload) => {
     setSubmitting(true);
     setSubmitError('');
@@ -254,9 +346,6 @@ export function ContractsView({
         try { await storeSync.hydrate?.(storeKey); } catch { /* atualização best-effort do cache */ }
       }
 
-      setIsWizardOpen(false);
-      setConfirmDiscardOpen(false);
-      baselineSnapshotRef.current = '';
       await loadData();
 
       setLastVehicleStatusUpdate(response?.vehicleStatusUpdate || null);
@@ -266,9 +355,11 @@ export function ContractsView({
         html: response.document?.html || ''
       });
       setDetailModalOpen(true);
+      return true;
     } catch (err) {
       setSubmitError(err?.message || 'Não foi possível gerar o documento.');
       setSubmitFieldErrors(err?.errors || {});
+      return false;
     } finally {
       setSubmitting(false);
     }
@@ -372,34 +463,6 @@ export function ContractsView({
           >
             Tentar novamente
           </button>
-        </div>
-      )}
-
-      {/* Confirmação de descarte ao fechar formulário com alterações não salvas */}
-      {confirmDiscardOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4">
-          <div role="alertdialog" aria-modal="true" aria-label="Alterações não salvas" className="w-full max-w-lg rounded-xl border border-amber-700/60 bg-slate-950 p-4 text-xs sm:text-sm text-amber-200 shadow-2xl">
-            <p>Há alterações não emitidas no formulário de contrato. Deseja descartar o rascunho atual?</p>
-            <div className="mt-4 flex flex-wrap justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirmDiscardOpen(false)}
-                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white"
-              >
-                Continuar editando
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setConfirmDiscardOpen(false);
-                  setIsWizardOpen(false);
-                }}
-                className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white"
-              >
-                Descartar rascunho
-              </button>
-            </div>
-          </div>
         </div>
       )}
 
@@ -549,19 +612,17 @@ export function ContractsView({
         )}
       </section>
 
-      <ContractFormWizard
-        open={isWizardOpen}
-        form={formState}
-        setForm={setFormState}
-        isDirty={isDirty}
+      <ContractWizardHost
+        ref={wizardRef}
         seller={seller}
         clients={clients}
         vehicles={effectiveVehicles}
-        userRole={effectiveRole}
+        role={effectiveRole}
         canAccessStoreTab={canAccessStoreTab}
-        onNavigateToStore={canAccessStoreTab && onNavigateTo ? () => { setIsWizardOpen(false); onNavigateTo('store'); } : undefined}
-        onRequestClose={handleRequestCloseWizard}
+        onNavigateToStore={onNavigateTo}
         onConfirmEmit={handleConfirmEmit}
+        onDirtyChange={onDirtyChange}
+        onResetSubmit={handleResetSubmitState}
         submitting={submitting}
         serverError={submitError}
         serverFieldErrors={submitFieldErrors}
