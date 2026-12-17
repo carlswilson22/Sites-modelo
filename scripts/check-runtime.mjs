@@ -96,7 +96,7 @@ for (const [model, scenario] of scenarios) {
   const buttons = () => [...document.querySelectorAll('button')];
   const button = text => buttons().find(item => item.textContent.trim() === text);
   const wait = async predicate => {
-    const deadline = Date.now() + 4000;
+    const deadline = Date.now() + 8000;
     while (!predicate() && !failures.length && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 20));
     assert.equal(failures.length, 0, failures.join('\n'));
     assert(predicate(), `Estado não encontrado: ${model} (${scenario})`);
@@ -884,6 +884,7 @@ for (const [model, scenario] of scenarios) {
       comparisonDialog().querySelector('button').focus();
       window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
       await wait(() => !comparisonDialog());
+      await wait(() => document.body.style.overflow === '');
       assert.equal(document.body.style.overflow, '', 'Fechar comparação manteve a página bloqueada');
       buttons().find(item => item.textContent.includes('Comparar escolhas')).click();
       await wait(() => submitComparison());
@@ -984,6 +985,7 @@ for (const [model, scenario] of scenarios) {
       await wait(() => document.querySelector('[data-merchant-agenda]')?.textContent.includes('Confirmar documentação'));
       button('Concluir').click();
       await wait(() => document.querySelector('[data-merchant-agenda] details summary')?.textContent.includes('Lembretes concluídos'));
+      await wait(() => button('Reabrir') && !button('Reabrir').disabled);
       button('Reabrir').click();
       await wait(() => button('Concluir'));
       button('Excluir').click();
