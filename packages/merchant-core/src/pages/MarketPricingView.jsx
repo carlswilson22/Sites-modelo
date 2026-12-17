@@ -16,7 +16,7 @@ const percentValue = value => (value === '' ? 0 : Number(String(value).replace('
 
 const emptyReference = () => ({ source: '', price: '', version: '', year: '', km: '', region: '', collectedAt: '', daysListed: '', link: '', includeManually: null });
 const emptyVehicle = () => ({ brand: '', model: '', version: '', year: '', km: '', transmission: '', condition: '', region: '' });
-const emptyParams = () => ({ desiredMarginPercent: '', averageClosingDiscountPercent: '', monthlyCapitalRatePercent: '', auctionDiscountPercent: '', auctioneerCommissionPercent: '', icmsPercent: '', fipeAlertLimitPercent: '' });
+const emptyParams = () => ({ desiredMarginPercent: '', averageClosingDiscountPercent: '', monthlyCapitalRatePercent: '', auctioneerCommissionPercent: '', icmsPercent: '', fipeAlertLimitPercent: '' });
 const emptyCosts = () => ({ preparation: '', documentation: '', sellerCommissionMode: 'brl', sellerCommissionValue: '', warranty: '', marketing: '' });
 const emptyPassage = () => ({ enabled: false, type: 'financeira', damageLevel: '', discountPercent: '' });
 const emptyPurchase = () => ({ enabled: false, commissionPercent: '', icmsPercent: '', yardFee: '', freight: '', taxes: '', repairReserve: '', repairReserveMode: 'sum', extraDocumentation: '', contingencyMode: 'brl', contingencyValue: '', gainTaxPercent: '', fipeAlertLimitPercent: '' });
@@ -106,66 +106,74 @@ export function MarketPricingView({ storeKey = 'loja', vehicles = [] }) {
     } catch { setError('Não foi possível salvar os parâmetros nesta loja.'); }
   };
 
-  const calculate = async event => {
-    event.preventDefault();
+  const buildPayload = (referenceList = references) => ({
+    vehicle: { ...vehicle, km: vehicle.km === '' ? '' : Number(vehicle.km) },
+    fipePrice: centsToNumber(fipePrice),
+    fipeMonth,
+    askingPrice: centsToNumber(askingPrice),
+    expectedDaysInStock: expectedDaysInStock === '' ? 0 : Number(expectedDaysInStock),
+    saleBase,
+    params: {
+      desiredMarginPercent: params.desiredMarginPercent,
+      averageClosingDiscountPercent: params.averageClosingDiscountPercent,
+      monthlyCapitalRatePercent: params.monthlyCapitalRatePercent,
+      auctioneerCommissionPercent: params.auctioneerCommissionPercent,
+      icmsPercent: params.icmsPercent,
+      fipeAlertLimitPercent: params.fipeAlertLimitPercent
+    },
+    costs: {
+      preparation: numberFromCents(costs.preparation),
+      documentation: numberFromCents(costs.documentation),
+      sellerCommissionMode: costs.sellerCommissionMode,
+      sellerCommissionValue: costs.sellerCommissionMode === 'percent' ? percentValue(costs.sellerCommissionValue) : numberFromCents(costs.sellerCommissionValue),
+      warranty: numberFromCents(costs.warranty),
+      marketing: numberFromCents(costs.marketing),
+      capitalBase: costs.capitalBase ? numberFromCents(costs.capitalBase) : 0
+    },
+    auctionPassage: { ...passage, discountPercent: passage.enabled ? passage.discountPercent : '' },
+    auctionPurchase: {
+      ...purchase,
+      commissionPercent: purchase.commissionPercent === '' ? '' : percentValue(purchase.commissionPercent),
+      icmsPercent: purchase.icmsPercent === '' ? '' : percentValue(purchase.icmsPercent),
+      yardFee: numberFromCents(purchase.yardFee),
+      freight: numberFromCents(purchase.freight),
+      taxes: numberFromCents(purchase.taxes),
+      repairReserve: numberFromCents(purchase.repairReserve),
+      extraDocumentation: numberFromCents(purchase.extraDocumentation),
+      contingencyValue: purchase.contingencyMode === 'percent' ? percentValue(purchase.contingencyValue) : numberFromCents(purchase.contingencyValue),
+      gainTaxPercent: percentValue(purchase.gainTaxPercent),
+      fipeAlertLimitPercent: purchase.fipeAlertLimitPercent === '' ? '' : percentValue(purchase.fipeAlertLimitPercent)
+    },
+    references: referenceList.map(item => ({
+      source: item.source,
+      price: centsToNumber(item.price),
+      version: item.version,
+      year: item.year,
+      km: item.km === '' ? '' : Number(item.km),
+      region: item.region,
+      collectedAt: item.collectedAt,
+      daysListed: item.daysListed === '' ? '' : Number(item.daysListed),
+      link: item.link,
+      includeManually: item.includeManually
+    }))
+  });
+
+  const runCalculate = async payload => {
     setLoading(true); setError(''); setNotice('');
     try {
-      const payload = {
-        vehicle: { ...vehicle, km: vehicle.km === '' ? '' : Number(vehicle.km) },
-        fipePrice: centsToNumber(fipePrice),
-        fipeMonth,
-        askingPrice: centsToNumber(askingPrice),
-        expectedDaysInStock: expectedDaysInStock === '' ? 0 : Number(expectedDaysInStock),
-        saleBase,
-        params: {
-          desiredMarginPercent: params.desiredMarginPercent,
-          averageClosingDiscountPercent: params.averageClosingDiscountPercent,
-          monthlyCapitalRatePercent: params.monthlyCapitalRatePercent,
-          auctionDiscountPercent: params.auctionDiscountPercent,
-          auctioneerCommissionPercent: params.auctioneerCommissionPercent,
-          icmsPercent: params.icmsPercent,
-          fipeAlertLimitPercent: params.fipeAlertLimitPercent
-        },
-        costs: {
-          preparation: numberFromCents(costs.preparation),
-          documentation: numberFromCents(costs.documentation),
-          sellerCommissionMode: costs.sellerCommissionMode,
-          sellerCommissionValue: costs.sellerCommissionMode === 'percent' ? percentValue(costs.sellerCommissionValue) : numberFromCents(costs.sellerCommissionValue),
-          warranty: numberFromCents(costs.warranty),
-          marketing: numberFromCents(costs.marketing)
-        },
-        auctionPassage: { ...passage, discountPercent: passage.enabled ? passage.discountPercent : '' },
-        auctionPurchase: {
-          ...purchase,
-          commissionPercent: percentValue(purchase.commissionPercent),
-          icmsPercent: percentValue(purchase.icmsPercent),
-          yardFee: numberFromCents(purchase.yardFee),
-          freight: numberFromCents(purchase.freight),
-          taxes: numberFromCents(purchase.taxes),
-          repairReserve: numberFromCents(purchase.repairReserve),
-          extraDocumentation: numberFromCents(purchase.extraDocumentation),
-          contingencyValue: purchase.contingencyMode === 'percent' ? percentValue(purchase.contingencyValue) : numberFromCents(purchase.contingencyValue),
-          gainTaxPercent: percentValue(purchase.gainTaxPercent),
-          fipeAlertLimitPercent: percentValue(purchase.fipeAlertLimitPercent)
-        },
-        references: references.map(item => ({
-          source: item.source,
-          price: centsToNumber(item.price),
-          version: item.version,
-          year: item.year,
-          km: item.km === '' ? '' : Number(item.km),
-          region: item.region,
-          collectedAt: item.collectedAt,
-          daysListed: item.daysListed === '' ? '' : Number(item.daysListed),
-          link: item.link,
-          includeManually: item.includeManually
-        }))
-      };
-      const calculated = await apiClient.calculateMarketPricing(payload);
-      setResult(calculated);
+      setResult(await apiClient.calculateMarketPricing(payload));
     } catch (failure) {
+      setResult(null);
       setError(failure?.message || 'Não foi possível calcular.');
     } finally { setLoading(false); }
+  };
+
+  const calculate = event => { event.preventDefault(); return runCalculate(buildPayload()); };
+
+  const setReferenceInclusion = (index, includeManually) => {
+    const next = references.map((item, position) => position === index ? { ...item, includeManually } : item);
+    setReferences(next);
+    if (result) runCalculate(buildPayload(next));
   };
 
   const row = (name, value) => <div className="flex flex-wrap justify-between gap-2 border-b border-[#f0e2c4] py-2"><dt>{name}</dt><dd className="font-semibold text-[#4a3413]">{value}</dd></div>;
@@ -203,9 +211,9 @@ export function MarketPricingView({ storeKey = 'loja', vehicles = [] }) {
         <section className={card}>
           <h2 className="font-bold">Referências e prazos</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <MoneyField label="FIPE" value={fipePrice} onChange={value => { reset(); setFipePrice(value); }} />
-            <TextField label="Mês da FIPE" value={fipeMonth} onChange={value => { reset(); setFipeMonth(value); }} placeholder="MM/AAAA" />
-            <MoneyField label="Preço pedido" value={askingPrice} onChange={value => { reset(); setAskingPrice(value); }} />
+            <MoneyField label="Valor FIPE (R$)" value={fipePrice} onChange={value => { reset(); setFipePrice(value); }} />
+            <TextField label="Mês de referência da FIPE" value={fipeMonth} onChange={value => { reset(); setFipeMonth(value); }} placeholder="MM/AAAA" />
+            <MoneyField label="Preço pedido pelo vendedor (R$)" value={askingPrice} onChange={value => { reset(); setAskingPrice(value); }} />
             <label className="block text-sm font-medium text-[#5b3a12]">Prazo esperado em estoque (dias)
               <input inputMode="numeric" className={field} placeholder="0" value={expectedDaysInStock} onChange={event => { reset(); setExpectedDaysInStock(digits(event.target.value).slice(0, 4)); }} />
               <span className="mt-1 flex flex-wrap items-center gap-2 text-xs font-normal text-[#8a6a3a]">
@@ -253,7 +261,7 @@ export function MarketPricingView({ storeKey = 'loja', vehicles = [] }) {
                   <TextField label="Link do anúncio (opcional, apenas https://)" value={item.link} onChange={value => updateReference(index, 'link', value)} placeholder="https://" />
                 </div>
               </div>
-              {item.includeManually !== null && <button type="button" className="mt-3 text-xs font-semibold text-[#6b4310] underline" onClick={() => updateReference(index, 'includeManually', null)}>Voltar à decisão automática</button>}
+              {item.includeManually !== null && <button type="button" className="mt-3 text-xs font-semibold text-[#6b4310] underline" onClick={() => setReferenceInclusion(index, null)}>Voltar à decisão automática</button>}
             </fieldset>)}
           </div>
         </section>
@@ -265,13 +273,12 @@ export function MarketPricingView({ storeKey = 'loja', vehicles = [] }) {
             <PercentField label="Margem desejada sobre a venda (%)" value={params.desiredMarginPercent} onChange={value => updateParam('desiredMarginPercent', value)} />
             <PercentField label="Desconto médio de fechamento (%)" value={params.averageClosingDiscountPercent} onChange={value => updateParam('averageClosingDiscountPercent', value)} />
             <PercentField label="Taxa mensal de capital (%)" value={params.monthlyCapitalRatePercent} onChange={value => updateParam('monthlyCapitalRatePercent', value)} />
-            <PercentField label="Desconto por leilão (%)" value={params.auctionDiscountPercent} onChange={value => updateParam('auctionDiscountPercent', value)} />
             <div>
-              <PercentField label="Comissão do leiloeiro (%)" value={params.auctioneerCommissionPercent} onChange={value => updateParam('auctioneerCommissionPercent', value)} />
-              <button type="button" className="mt-1 text-xs font-semibold text-[#6b4310] underline" onClick={() => updateParam('auctioneerCommissionPercent', '5')}>Sugerir 5%</button>
+              <PercentField label="Comissão do leiloeiro sugerida (%)" value={params.auctioneerCommissionPercent} onChange={value => updateParam('auctioneerCommissionPercent', value)} hint="Usada quando o bloco de lance estiver sem comissão informada." />
+              <button type="button" className="mt-1 text-xs font-semibold text-[#6b4310] underline" onClick={() => { updateParam('auctioneerCommissionPercent', '5'); setPurchase(previous => ({ ...previous, commissionPercent: '5' })); }}>Sugerir 5%</button>
             </div>
-            <PercentField label="ICMS do leilão (%)" value={params.icmsPercent} onChange={value => updateParam('icmsPercent', value)} />
-            <PercentField label="Limite visual sobre a FIPE (%)" value={params.fipeAlertLimitPercent} onChange={value => updateParam('fipeAlertLimitPercent', value)} />
+            <PercentField label="ICMS do leilão sugerido (%)" value={params.icmsPercent} onChange={value => updateParam('icmsPercent', value)} hint="Aplicado quando o bloco de lance estiver sem ICMS informado." />
+            <PercentField label="Limite de alerta sobre a FIPE (%)" value={params.fipeAlertLimitPercent} onChange={value => updateParam('fipeAlertLimitPercent', value)} hint="Percentual da FIPE usado apenas como alerta visual do lance." />
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <button type="button" className={secondary} onClick={saveParams}><Save className="h-4 w-4" />Salvar parâmetros da loja</button>
@@ -389,8 +396,8 @@ export function MarketPricingView({ storeKey = 'loja', vehicles = [] }) {
                 <p>Peso {percentText(item.weightPercent)} · semelhança versão {item.similarity.version} · ano {item.similarity.year} · km {item.similarity.km} · região {item.similarity.region}</p>
                 {item.reason && <p className="text-[#8a3a1a]">{item.reason}</p>}
                 <div className="mt-1 flex gap-2">
-                  <button type="button" className="rounded-md border border-[#d8bd85] px-2 py-0.5 font-semibold text-[#6b4310]" onClick={() => updateReference(index, 'includeManually', true)}>Incluir</button>
-                  <button type="button" className="rounded-md border border-[#d8bd85] px-2 py-0.5 font-semibold text-[#6b4310]" onClick={() => updateReference(index, 'includeManually', false)}>Excluir</button>
+                  <button type="button" className="rounded-md border border-[#d8bd85] px-2 py-0.5 font-semibold text-[#6b4310]" onClick={() => setReferenceInclusion(index, true)}>Incluir</button>
+                  <button type="button" className="rounded-md border border-[#d8bd85] px-2 py-0.5 font-semibold text-[#6b4310]" onClick={() => setReferenceInclusion(index, false)}>Excluir</button>
                 </div>
               </li>)}</ul>
             </details>

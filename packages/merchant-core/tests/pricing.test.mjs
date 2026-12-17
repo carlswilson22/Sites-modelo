@@ -111,6 +111,27 @@ test('motor pondera por semelhança e alerta com menos de três referências', (
   assert.equal(result.similarityWeights.version, 0.35);
 });
 
+test('motor usa a comissão configurada pela loja e alerta pelo percentual da FIPE', () => {
+  const payload = {
+    ...basePayload(),
+    params: { ...basePayload().params, auctioneerCommissionPercent: 5, icmsPercent: 17, fipeAlertLimitPercent: 80 },
+    auctionPurchase: { ...basePayload().auctionPurchase, commissionPercent: '', icmsPercent: '' }
+  };
+  const result = evaluateMarketPricing(payload);
+  assert.equal(result.effectiveCommissionPercent, 5.85);
+  assert.equal(result.maxBid, Math.round((79398 / 1.0585) * 100) / 100);
+  assert.ok(!result.alerts.some(alert => /limite de/.test(alert.message)));
+  assert.ok(evaluateMarketPricing({ ...payload, params: { ...payload.params, fipeAlertLimitPercent: 10 } }).alerts.some(alert => /limite de 10% da FIPE/.test(alert.message)));
+});
+
+test('motor desconta a comissão do lance do lucro e do investimento', () => {
+  const result = evaluateMarketPricing(basePayload());
+  assert.equal(result.purchasePrice, result.maxBid);
+  assert.equal(result.commissionOnBid, Math.round(result.maxBid * 0.0585 * 100) / 100);
+  assert.ok(Math.abs(result.netProfit - result.desiredProfit) < 0.02);
+  assert.ok(result.roiPercent > 0 && result.roiPercent < 100);
+});
+
 test('motor mantém compatibilidade da rota calculateMarketPricing', () => {
   const legacy = calculateMarketPricing({ fipePrice: 100000, manualCompetitors: [{ price: 110000 }, { price: 130000 }], hasAuctionRecord: true, auctionDiscountPercent: 20, preparationCost: 2500, desiredMarginPercent: 12 });
   assert.equal(legacy.competitorsCount, 2);

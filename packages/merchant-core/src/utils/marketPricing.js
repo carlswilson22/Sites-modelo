@@ -143,9 +143,10 @@ export function evaluateMarketPricing(input = {}) {
   const closingDiscountPercent = percent(params.averageClosingDiscountPercent, 0);
   const monthlyCapitalRatePercent = percent(params.monthlyCapitalRatePercent, 0);
   const passageDiscountPercent = percent(passage.discountPercent, 0);
-  const auctioneerCommissionPercent = percent(purchase.commissionPercent, 0);
-  const auctionIcmsPercent = percent(purchase.icmsPercent, 0);
-  const fipeAlertLimitPercent = percent(purchase.fipeAlertLimitPercent ?? params.fipeAlertLimitPercent, 0);
+  const auctioneerCommissionPercent = percent(purchase.commissionPercent === '' || purchase.commissionPercent === null || purchase.commissionPercent === undefined ? params.auctioneerCommissionPercent : purchase.commissionPercent, 0);
+  const auctionIcmsPercent = percent(purchase.icmsPercent === '' || purchase.icmsPercent === null || purchase.icmsPercent === undefined ? params.icmsPercent : purchase.icmsPercent, 0);
+  const fipeLimitSource = purchase.fipeAlertLimitPercent === '' || purchase.fipeAlertLimitPercent === null || purchase.fipeAlertLimitPercent === undefined ? params.fipeAlertLimitPercent : purchase.fipeAlertLimitPercent;
+  const fipeAlertLimitPercent = percent(fipeLimitSource, 0);
   const gainTaxPercent = percent(purchase.gainTaxPercent, 0);
 
   assertRange('a margem desejada (0 a 100%)', desiredMarginPercent, 0, 100);
@@ -261,10 +262,11 @@ export function evaluateMarketPricing(input = {}) {
   const effectiveCommissionPercent = auctioneerCommissionPercent * (1 + auctionIcmsPercent / 100);
   const maxBid = purchaseEnabled ? ceiling / (1 + effectiveCommissionPercent / 100) : null;
 
-  const purchasePrice = askingPrice !== null ? askingPrice : ceiling;
-  const netProfit = saleTarget - purchasePrice - totalCosts;
+  const purchasePrice = askingPrice !== null ? askingPrice : (maxBid === null ? ceiling : maxBid);
+  const commissionOnBid = purchaseEnabled && maxBid !== null ? Math.max(0, purchasePrice) * (effectiveCommissionPercent / 100) : 0;
+  const netProfit = saleTarget - purchasePrice - totalCosts - commissionOnBid;
   const marginOnSalePercent = saleTarget > 0 ? (netProfit / saleTarget) * 100 : 0;
-  const invested = purchasePrice + totalCosts;
+  const invested = purchasePrice + totalCosts + commissionOnBid;
   const roiPercent = invested > 0 ? (netProfit / invested) * 100 : 0;
   const askingDifference = askingPrice !== null ? askingPrice - ceiling : null;
 
@@ -273,8 +275,8 @@ export function evaluateMarketPricing(input = {}) {
   const outliers = scored.filter(reference => reference.outlier);
   if (outliers.length) alerts.push({ level: 'info', message: `${outliers.length} referência(s) fora da faixa IQR. Revise a inclusão manual antes de decidir.` });
   if (passageEnabled) alerts.push({ level: 'warning', message: 'Vendas com passagem por leilão devem usar comparáveis de leilão, não a FIPE cheia; há menor liquidez na troca, possíveis restrições e custo maior de seguro. Consulte um advogado sobre a declaração no contrato.' });
-  if (fipeAlertLimitPercent > 0 && fipePrice > 0 && maxBid !== null && maxBid > fipePrice * (1 + fipeAlertLimitPercent / 100)) {
-    alerts.push({ level: 'warning', message: `Lance máximo acima do limite de ${fipeAlertLimitPercent}% sobre a FIPE.` });
+  if (fipeAlertLimitPercent > 0 && fipePrice > 0 && maxBid !== null && maxBid > fipePrice * (fipeAlertLimitPercent / 100)) {
+    alerts.push({ level: 'warning', message: `Lance máximo acima do limite de ${fipeAlertLimitPercent}% da FIPE (${(fipePrice * (fipeAlertLimitPercent / 100)).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}).` });
   }
   if (expectedDaysInStock > 60) alerts.push({ level: 'info', message: `Prazo de ${expectedDaysInStock} dias acima de 60. Sugestão de revisão de 1% a 2% a cada 15 dias sem contato qualificado.` });
   if (ceiling < 0) alerts.push({ level: 'danger', message: 'Teto de compra negativo: a operação não fecha com os custos e a margem informados.' });
@@ -302,7 +304,8 @@ export function evaluateMarketPricing(input = {}) {
     { label: 'Teto de compra com margem', value: round2(ceiling), detail: 'Venda alvo menos lucro desejado e custos totais.' },
     { label: 'Ponto de equilíbrio', value: round2(breakEven), detail: 'Venda alvo menos custos totais.' },
     { label: 'Comissão efetiva do leilão', value: round2(effectiveCommissionPercent), detail: `${auctioneerCommissionPercent}% x (1 + ${auctionIcmsPercent}% de ICMS).` },
-    { label: 'Lance máximo', value: maxBid === null ? null : round2(maxBid), detail: purchaseEnabled ? 'Teto antes da comissão dividido por 1 + comissão efetiva.' : 'Modo de lance desativado.' }
+    { label: 'Lance máximo', value: maxBid === null ? null : round2(maxBid), detail: purchaseEnabled ? 'Teto antes da comissão dividido por 1 + comissão efetiva.' : 'Modo de lance desativado.' },
+    { label: 'Comissão do leiloeiro sobre o lance', value: round2(-commissionOnBid), detail: purchaseEnabled ? `${round2(effectiveCommissionPercent)}% sobre o lance de ${round2(purchasePrice).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}.` : 'Modo de lance desativado.' }
   ];
 
   return {
@@ -325,6 +328,7 @@ export function evaluateMarketPricing(input = {}) {
     effectiveCommissionPercent: round2(effectiveCommissionPercent),
     maxBid: maxBid === null ? null : round2(maxBid),
     purchasePrice: round2(purchasePrice),
+    commissionOnBid: round2(commissionOnBid),
     netProfit: round2(netProfit),
     marginOnSalePercent: round2(marginOnSalePercent),
     roiPercent: round2(roiPercent),
