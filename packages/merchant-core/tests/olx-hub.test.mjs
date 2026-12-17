@@ -123,6 +123,7 @@ test('OlxHubView: resolve fotos com BASE_URL do modelo e usa botões alinhados a
     format: 'cjs',
     write: false,
     logLevel: 'silent',
+    loader: { '.css': 'empty' },
     external: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
     define: {
       'import.meta.env.BASE_URL': JSON.stringify('/Sites-modelo/luxury-dealership/'),
@@ -164,9 +165,9 @@ test('OlxHubView: resolve fotos com BASE_URL do modelo e usa botões alinhados a
     const simulateBtn = buttons.find(b => b.textContent.includes('Simular nova mensagem'));
     const anunciosTab = buttons.find(b => b.textContent.includes('Anúncios'));
     const publishBtn = buttons.find(b => b.textContent.includes('Publicar na OLX'));
-    assert.ok(simulateBtn?.className.includes('bg-blue-600'));
-    assert.ok(anunciosTab?.className.includes('bg-blue-600'));
-    assert.ok(publishBtn?.className.includes('bg-blue-600'));
+    assert.ok(simulateBtn?.className.includes('bg-[#7a4a12]'));
+    assert.ok(anunciosTab?.className.includes('bg-[#7a4a12]'));
+    assert.ok(publishBtn?.className.includes('bg-[#7a4a12]'));
   } finally {
     await act(async () => { root.unmount(); });
     dom.window.close();
