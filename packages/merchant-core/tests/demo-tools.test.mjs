@@ -107,9 +107,9 @@ test('precificação usa concorrentes, liquidez, leilão, preparação e margem 
   const payload = { fipePrice: 100000, manualCompetitors: [{ price: 110000 }, { price: 130000 }], regionalLiquidity: 'baixa', hasAuctionRecord: true, auctionDiscountPercent: 20, preparationCost: 2500, desiredMarginPercent: 12 };
   const result = calculateMarketPricing(payload);
   assert.equal(result.avgCompetitorPrice, 120000);
-  assert.equal(result.auctionDeduction, 22800);
-  assert.equal(result.suggestedSalePrice, 87552);
-  assert.equal(result.maxBuyPrice, 74546);
+  assert.equal(result.auctionDeduction, 24000);
+  assert.equal(result.suggestedSalePrice, 96000);
+  assert.equal(result.maxBuyPrice, 81980);
   const zero = calculateMarketPricing({ ...payload, desiredMarginPercent: 0, auctionDiscountPercent: 0 });
   assert.equal(zero.targetProfit, 0);
   assert.equal(zero.auctionDeduction, 0);

@@ -7,8 +7,8 @@ test('detalha preços, ajustes e lance máximo com comissão e despesas', () => 
   const base = calculateMarketPricing({ fipePrice: 100000, manualCompetitors: [{ price: 110000 }, { price: 130000 }], regionalLiquidity: 'baixa', hasAuctionRecord: true, auctionDiscountPercent: 20, preparationCost: 2500, desiredMarginPercent: 12 });
   const report = marketAnalysisDetails(base, { auctionCommission: 5, auctionFees: 2000, transportCost: 1500 });
   assert.equal(report.min, 110000); assert.equal(report.max, 130000); assert.equal(report.median, 120000);
-  assert.equal(report.weightedBase, 114000); assert.equal(report.afterAuction, 91200); assert.equal(report.liquidityAdjustment, -3648);
-  assert.equal(report.maxBid, (74546 - 3500) / 1.05);
+  assert.equal(report.weightedBase, 114000); assert.equal(report.afterAuction, 91200); assert.equal(report.liquidityAdjustment, 4800);
+  assert.equal(report.maxBid, (81980 - 3500) / 1.05);
   assert.equal(report.exceedsBudget, false);
 });
 

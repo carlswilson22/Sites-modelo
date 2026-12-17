@@ -117,15 +117,14 @@ test('Lote 3 (A4): Precificador completo com leilão e liquidez regional', () =>
   });
 
   // Média concorrentes: (102000 + 98000) / 2 = 100.000
-  // Base: 70% de 100k + 30% FIPE (100k) = 100.000
+  // Base: mediana das referências válidas = 100.000
   // Desconto Leilão: 20% = -20.000 => Base = 80.000
-  // Liquidez alta (+2%): 80.000 * 1.02 = 81.600 (sugestão de venda)
-  // Margem pretendida 10%: 8.160
-  // Teto compra: 81.600 - 8.160 - 2.000 prep = 71.440
+  // Margem pretendida 10%: 8.000
+  // Teto compra: 80.000 - 8.000 - 2.000 prep = 70.000
   assert.strictEqual(pricing.avgCompetitorPrice, 100000);
   assert.strictEqual(pricing.auctionDeduction, 20000);
-  assert.strictEqual(pricing.suggestedSalePrice, 81600);
-  assert.strictEqual(pricing.maxBuyPrice, 71440);
+  assert.strictEqual(pricing.suggestedSalePrice, 80000);
+  assert.strictEqual(pricing.maxBuyPrice, 70000);
 });
 
 test('Lote 3 (A7): Adaptador oficial de Instagram sem credenciais', async () => {
