@@ -1515,11 +1515,11 @@ for (const [model, scenario] of scenarios) {
         window.URL.revokeObjectURL = () => {};
         window.HTMLAnchorElement.prototype.click = function () { downloads.push(this.download); };
         button('Estoque (CSV)').click();
-        assert.equal(downloads.at(-1), 'catalogo-veiculos.csv');
+        assert.equal(downloads.at(-1), 'estoque.csv');
         assert.equal(blobs.at(-1).type, 'text/csv;charset=utf-8');
-        assert(button('Resumo 12 meses (CSV)'), 'Resumo financeiro não oferece uma planilha CSV');
-        button('Resumo 12 meses (CSV)').click();
-        assert.equal(downloads.at(-1), 'resumo_financeiro_12_meses.csv');
+        assert(button('DRE Gerencial (CSV)'), 'DRE não oferece exportação em CSV');
+        button('DRE Gerencial (CSV)').click();
+        assert.equal(downloads.at(-1), 'dre_gerencial.csv');
         assert.equal(blobs.at(-1).type, 'text/csv;charset=utf-8');
         const financialCsv = await new Promise((resolve, reject) => {
           const reader = new window.FileReader();
@@ -1527,7 +1527,10 @@ for (const [model, scenario] of scenarios) {
           reader.onerror = () => reject(reader.error);
           reader.readAsText(blobs.at(-1));
         });
-        assert(financialCsv.includes('Receita da loja nas vendas registradas') && financialCsv.includes('Demonstração'), 'Planilha não contém os dados financeiros de demonstração');
+        assert(financialCsv.includes('Receita Operacional Líquida') && financialCsv.includes('Resultado Líquido do Período'), 'DRE exportada não contém a cascata completa');
+        assert(button('Comissões (CSV)'), 'Comissionamento não oferece exportação em CSV');
+        button('Comissões (CSV)').click();
+        assert.equal(downloads.at(-1), 'comissoes.csv');
         assert(!openedWindows.some(([url]) => String(url).includes('/api/tier3/portals/export')), 'Exportação abriu uma rota inexistente');
         console.log('OK: Enterprise (publicação de Story, histórico, consignação e anonimização)');
       }

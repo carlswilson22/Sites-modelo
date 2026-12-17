@@ -243,7 +243,18 @@ export const apiClient = {
     const { storeSync } = await import('./storeSync.js');
     let expenses = [];
     try { expenses = storeSync.getRecords(storeKey, 'expenses'); } catch { expenses = []; }
-    return computeFullFinancial({ vehicles, expenses, commissionRatePercent: 1.5, storeName, sampleSales: demoSales(storeKey).map((sale, index) => ({ ...sale, seller: ['Lucas Lima', 'Renata Souza'][index % 2] })), sampleCostRatio: 0.86 });
+    // Percentual de comissão e custo de exemplo vêm dos parâmetros da loja, nunca do código.
+    let params = null;
+    try { params = JSON.parse(localStorage.getItem(`dre_params_${storeKey}`) || 'null'); } catch { params = null; }
+    const rawRate = params?.commissionPolicy?.ratePercent;
+    const commissionRatePercent = rawRate === '' || rawRate === null || rawRate === undefined ? null : Number(String(rawRate).replace(',', '.'));
+    const demoEnabled = Boolean(params?.demo);
+    const sampleCostRatio = demoEnabled ? Number(String(params?.demoCostRatio ?? '').replace(',', '.')) || null : null;
+    return computeFullFinancial({
+      vehicles, expenses, commissionRatePercent, storeName,
+      sampleSales: demoEnabled ? demoSales(storeKey).map((sale, index) => ({ ...sale, seller: ['Lucas Lima', 'Renata Souza'][index % 2] })) : [],
+      sampleCostRatio
+    });
   },
 
   // A4: Precificador Completo
