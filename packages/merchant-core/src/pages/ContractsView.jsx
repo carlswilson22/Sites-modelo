@@ -377,26 +377,28 @@ export function ContractsView({
 
       {/* Confirmação de descarte ao fechar formulário com alterações não salvas */}
       {confirmDiscardOpen && (
-        <div role="alertdialog" aria-label="Alterações não salvas" className="rounded-xl border border-amber-700/60 bg-amber-950/40 p-4 text-xs sm:text-sm text-amber-200 flex flex-wrap items-center justify-between gap-3">
-          <span>Há alterações não emitidas no formulário de contrato. Deseja descartar o rascunho atual?</span>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => setConfirmDiscardOpen(false)}
-              className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white"
-            >
-              Continuar editando
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setConfirmDiscardOpen(false);
-                setIsWizardOpen(false);
-              }}
-              className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white"
-            >
-              Descartar rascunho
-            </button>
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4">
+          <div role="alertdialog" aria-modal="true" aria-label="Alterações não salvas" className="w-full max-w-lg rounded-xl border border-amber-700/60 bg-slate-950 p-4 text-xs sm:text-sm text-amber-200 shadow-2xl">
+            <p>Há alterações não emitidas no formulário de contrato. Deseja descartar o rascunho atual?</p>
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDiscardOpen(false)}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white"
+              >
+                Continuar editando
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmDiscardOpen(false);
+                  setIsWizardOpen(false);
+                }}
+                className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white"
+              >
+                Descartar rascunho
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -396,6 +396,55 @@ test('ContractsView em modo demonstração funciona nos 3 modelos e 3 pacotes, c
   }
 });
 
+test('ContractsView permite confirmar ou cancelar a saída do formulário com cliente preenchido', async () => {
+  const ctx = setupDom();
+  try {
+    const { React, createRoot, act, AuthProvider, TierProvider, ContractsView } = loadContractsModule({ demoMode: true });
+    const waitFor = async predicate => {
+      for (let i = 0; i < 60; i += 1) {
+        if (predicate()) return;
+        await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+      }
+      throw new Error('Tempo esgotado aguardando fechamento do modal.');
+    };
+    sessionStorage.setItem('store_access_apexluxury', JSON.stringify({
+      storeKey: 'apexluxury',
+      expiresAt: Date.now() + 3600000,
+      user: { id: 1, name: 'Proprietário Demo', email: 'proprietario@demo.invalid', role: 'proprietario', demo: true }
+    }));
+    const root = createRoot(document.getElementById('root'));
+    try {
+      await act(async () => {
+        root.render(React.createElement(AuthProvider, { storeKey: 'apexluxury' },
+          React.createElement(TierProvider, { tier: 3 },
+            React.createElement(ContractsView, { storeKey: 'apexluxury', dealership: { nome: 'Loja Demo' } })
+          )
+        ));
+      });
+      await waitFor(() => [...document.querySelectorAll('button')].some(button => button.textContent.includes('Emitir Novo Documento')));
+      await act(async () => { [...document.querySelectorAll('button')].find(button => button.textContent.includes('Emitir Novo Documento')).click(); });
+      await waitFor(() => document.querySelector('[role="dialog"][aria-label="Emitir Novo Documento"]'));
+      const wizard = document.querySelector('[role="dialog"][aria-label="Emitir Novo Documento"]');
+      await act(async () => { [...wizard.querySelectorAll('button')].find(button => button.textContent.includes('Cadastrar novo cliente')).click(); });
+      await act(async () => { setFieldValue(findFieldByLabel(wizard, 'Nome do cliente *'), 'Cliente para teste'); });
+      await act(async () => { wizard.querySelector('button[aria-label="Fechar emissão de documento"]').click(); });
+      const confirmation = document.querySelector('[role="alertdialog"][aria-label="Alterações não salvas"]');
+      assert.ok(confirmation);
+      assert.equal(confirmation.getAttribute('aria-modal'), 'true');
+      await act(async () => { [...confirmation.querySelectorAll('button')].find(button => button.textContent.includes('Continuar editando')).click(); });
+      assert.ok(document.querySelector('[role="dialog"][aria-label="Emitir Novo Documento"]'));
+      await act(async () => { document.querySelector('[role="dialog"][aria-label="Emitir Novo Documento"] button[aria-label="Fechar emissão de documento"]').click(); });
+      await waitFor(() => document.querySelector('[role="alertdialog"][aria-label="Alterações não salvas"]'));
+      await act(async () => { [...document.querySelectorAll('[role="alertdialog"] button')].find(button => button.textContent.includes('Descartar rascunho')).click(); });
+      await waitFor(() => !document.querySelector('[role="dialog"][aria-label="Emitir Novo Documento"]'));
+    } finally {
+      await act(async () => { root.unmount(); });
+    }
+  } finally {
+    ctx.restore();
+  }
+});
+
 test('ContractsView em modo real trata carregamento, erro e conflito sem disponibilizar Recibo de Sinal', async () => {
   const ctx = setupDom();
   try {
