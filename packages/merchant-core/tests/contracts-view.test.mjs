@@ -318,6 +318,8 @@ test('ContractsView em modo demonstração funciona nos 3 modelos e 3 pacotes, c
         [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Atualizar').click();
       });
       await wait(() => !document.body.textContent.includes('Dados cadastrais da loja incompletos'), 'aviso removido');
+      const typeFilter = document.querySelector('select[aria-label="Filtrar por tipo de documento"]');
+      assert.deepEqual([...typeFilter.options].map(option => option.value), ['todos', 'vistoria_simples', 'compra_venda']);
 
       // Abre wizard de emissão
       await act(async () => {

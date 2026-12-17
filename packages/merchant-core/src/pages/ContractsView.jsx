@@ -472,7 +472,6 @@ export function ContractsView({
               className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs sm:text-sm text-white"
             >
               <option value="todos">Todos os tipos</option>
-              <option value="recibo_sinal">Recibo de Sinal</option>
               <option value="vistoria_simples">Vistoria Simples</option>
               <option value="compra_venda">Compra e Venda</option>
             </select>
