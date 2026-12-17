@@ -134,7 +134,7 @@ async function loadContractsModuleWithDetailProbe() {
     plugins: [{
       name: 'contract-detail-probe',
       setup(buildApi) {
-        buildApi.onResolve({ filter: /ContractDetailModal$/ }, () => ({ path: 'contract-detail-probe', namespace: 'probe' }));
+        buildApi.onResolve({ filter: /ContractDetailModal(?:\.jsx)?$/ }, () => ({ path: 'contract-detail-probe', namespace: 'probe' }));
         buildApi.onLoad({ filter: /.*/, namespace: 'probe' }, () => ({
           contents: "import React from 'react';\nexport function ContractDetailModal() {\n  globalThis.__contractDetailRenders = (globalThis.__contractDetailRenders || 0) + 1;\n  return null;\n}\n",
           loader: 'jsx'
@@ -513,6 +513,7 @@ test('ContractsView isola o estado do formulário e não re-renderiza o históri
       const wizard = document.querySelector('[role="dialog"][aria-label="Emitir Novo Documento"]');
       await act(async () => { [...wizard.querySelectorAll('button')].find(button => button.textContent.includes('Cadastrar novo cliente')).click(); });
       const baseline = globalThis.__contractDetailRenders;
+      assert.ok(baseline > 0, 'Probe de renderização do histórico não foi ativado');
       const nameField = findFieldByLabel(wizard, 'Nome do cliente *');
       for (const value of ['A', 'An', 'Ana', 'Ana S', 'Ana Si']) {
         await act(async () => { setFieldValue(nameField, value); });
