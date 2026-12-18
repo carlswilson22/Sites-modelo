@@ -1334,8 +1334,10 @@ for (const [model, scenario] of scenarios) {
       if (model !== 'auto-dealership') {
         button('Métricas do Site').click();
         await wait(() => document.querySelector('main h1')?.textContent.includes('Métricas'));
-        assert(document.querySelector('main').textContent.includes('Visualizações de anúncios') && document.querySelector('main').textContent.includes('Cada abertura do mesmo anúncio conta uma visualização'), 'Métricas não explicam as visualizações repetidas');
-        assert(!document.querySelector('main').textContent.includes('Anúncios abertos'), 'Métricas mantiveram o rótulo ambíguo');
+        assert(document.querySelector('[data-analytics-view]'), 'Métricas sem painel gerencial');
+        assert(document.querySelector('main').textContent.includes('Visualizações de anúncios') && document.querySelector('main').textContent.includes('sessões únicas estimadas'), 'Métricas não explicam visualizações totais e únicas');
+        assert(document.querySelector('[data-analytics-funnel]')?.textContent.includes('Anúncios abertos'), 'Funil de conversão ausente nas métricas');
+        assert(document.querySelector('[data-analytics-vehicles]'), 'Tabela de interações por veículo ausente');
         button('Precificador FIPE').click();
         await wait(() => document.querySelector('[data-fipe-evaluation]'));
         assert(document.querySelector('main h1')?.textContent.includes('Avaliação & Proposta FIPE'), 'Título da avaliação FIPE divergente');
