@@ -16,6 +16,7 @@ const scenarios = [
   ['auto-dealership', 'staff-entry'], ['luxury-dealership', 'staff-entry'], ['popular-dealership', 'staff-entry'],
 ];
 for (const [model, scenario] of scenarios) {
+  if (process.env.CHECK_RUNTIME_ONLY && !`${model}/${scenario}`.includes(process.env.CHECK_RUNTIME_ONLY)) continue;
   const storeKey = { 'auto-dealership': 'autoelite', 'luxury-dealership': 'drivenow', 'popular-dealership': 'apexluxury' }[model];
   const fullFlow = scenario === 'normal' || scenario === 'lan-http' || scenario === 'edited-demo';
   const directory = path.resolve('dist', model);
@@ -972,7 +973,9 @@ for (const [model, scenario] of scenarios) {
       button('Agenda e próximas ações').click();
       await wait(() => document.querySelector('[data-merchant-agenda]'));
       assert(!button('Gerenciar contatos e próximas ações'), 'Agenda ainda redireciona para outra tela');
-      button('Novo lembrete').click();
+      assert(document.querySelector('[data-agenda-kpi="sla"]'), 'Faixa de KPIs da agenda ausente');
+      assert(document.querySelector('[data-agenda-sla]'), 'Card de SLA ausente');
+      button('+ Novo lembrete / ação').click();
       await wait(() => document.querySelector('form[aria-label="Lembrete da agenda"]'));
       let reminderForm = document.querySelector('form[aria-label="Lembrete da agenda"]');
       await changeField(reminderForm.elements.namedItem('title'), 'Revisar documentação');
@@ -991,29 +994,49 @@ for (const [model, scenario] of scenarios) {
       await wait(() => !document.querySelector('[data-merchant-agenda]'));
       button('Agenda e próximas ações').click();
       await wait(() => document.querySelector('[data-merchant-agenda]')?.textContent.includes('Confirmar documentação'));
-      button('Concluir').click();
+      const reminderRow = [...document.querySelectorAll('[data-agenda-item]')].find(node => node.textContent.includes('Confirmar documentação'));
+      assert(reminderRow, 'Lembrete sem item na agenda');
+      [...reminderRow.querySelectorAll('button')].find(item => item.textContent.trim() === 'Concluir').click();
+      await wait(() => document.querySelector('[data-agenda-complete]'));
+      [...document.querySelector('[data-agenda-complete]').querySelectorAll('button')].find(item => item.textContent.trim() === 'Apenas concluir').click();
+      await wait(() => [...document.querySelectorAll('[data-agenda-complete] button')].some(item => item.textContent.trim() === 'Confirmar conclusão'));
+      [...document.querySelectorAll('[data-agenda-complete] button')].find(item => item.textContent.trim() === 'Confirmar conclusão').click();
       await wait(() => document.querySelector('[data-merchant-agenda] details summary')?.textContent.includes('Lembretes concluídos'));
       await wait(() => button('Reabrir') && !button('Reabrir').disabled);
-      for (let attempt = 0; attempt < 5 && !button('Concluir'); attempt += 1) {
+      const completedDetails = document.querySelector('[data-merchant-agenda] details');
+      if (completedDetails && !completedDetails.open) {
+        completedDetails.open = true;
+        completedDetails.querySelector('summary').click();
+        await new Promise(resolve => setTimeout(resolve, 200));
+      }
+      const reminderRowVisible = () => [...document.querySelectorAll('[data-agenda-item]')].some(node => node.textContent.includes('Confirmar documentação'));
+      for (let attempt = 0; attempt < 5 && !reminderRowVisible(); attempt += 1) {
         button('Reabrir')?.click();
         await new Promise(resolve => setTimeout(resolve, 300));
       }
-      await wait(() => button('Concluir'));
-      button('Excluir').click();
+      await wait(reminderRowVisible);
+      const reopenedRow = [...document.querySelectorAll('[data-agenda-item]')].find(node => node.textContent.includes('Confirmar documentação'));
+      assert(reopenedRow, 'Lembrete reaberto sem item na agenda');
+      [...reopenedRow.querySelectorAll('button')].find(item => item.textContent.trim() === 'Cancelar').click();
+      await wait(() => document.querySelector('form[aria-label="Cancelar compromisso"]'));
+      const cancelForm = document.querySelector('form[aria-label="Cancelar compromisso"]');
+      await changeField(cancelForm.elements.namedItem('reason'), 'Documento já conferido');
+      cancelForm.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
       await wait(() => !document.querySelector('[data-merchant-agenda]').textContent.includes('Confirmar documentação'));
-      const leadSelect = document.querySelector('select[aria-label="Contato para próxima ação"]');
-      assert(leadSelect.options.length > 1, 'Agenda não oferece contatos para uma próxima ação');
-      await changeField(leadSelect, leadSelect.options[1].value);
-      const leadSection = leadSelect.closest('section');
-      leadSection.querySelector('summary').click();
-      await changeField(leadSection.querySelector('input:not([type])'), 'Acompanhar proposta');
-      await changeField(leadSection.querySelector('input[type="datetime-local"]'), '2099-04-12T10:00');
-      [...leadSection.querySelectorAll('button')].find(item => item.textContent.trim() === 'Salvar ação').click();
+      const leadSearch = document.querySelector('input[aria-label="Contato para próxima ação"]');
+      assert(leadSearch, 'Agenda não oferece busca de contatos para uma próxima ação');
+      await changeField(leadSearch, 'Roberto');
+      await wait(() => [...document.querySelectorAll('[data-merchant-agenda] button')].some(item => item.textContent.includes('Roberto Alves')));
+      [...document.querySelectorAll('[data-merchant-agenda] button')].find(item => item.textContent.includes('Roberto Alves')).click();
+      await wait(() => document.querySelector('form[aria-label="Próxima ação do contato"]'));
+      const nextForm = document.querySelector('form[aria-label="Próxima ação do contato"]');
+      await changeField(nextForm.elements.namedItem('when'), '2099-04-12T10:00');
+      await changeField(nextForm.elements.namedItem('notes'), 'Acompanhar proposta');
+      nextForm.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
       await wait(() => document.querySelector('[data-merchant-agenda]').textContent.includes('Acompanhar proposta'));
-      leadSection.querySelector('summary').click();
-      [...leadSection.querySelectorAll('button')].find(item => item.textContent.trim() === 'Remover').click();
+      [...document.querySelectorAll('form[aria-label="Próxima ação do contato"] button')].find(item => item.textContent.trim() === 'Remover').click();
       await wait(() => !document.querySelector('[data-merchant-agenda]').textContent.includes('Acompanhar proposta'));
-      console.log(`OK: ${model} (criar, editar, concluir, reabrir e excluir lembretes; próxima ação de contato)`);
+      console.log(`OK: ${model} (criar, editar, concluir, reabrir e cancelar lembretes; próxima ação de contato)`);
       const notification = document.querySelector('button[aria-label*="novas simulações de financiamento"]');
       assert(notification, 'Painel não avisou sobre a simulação recebida');
       notification.click();
