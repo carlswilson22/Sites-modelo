@@ -1,6 +1,7 @@
-﻿import React, { useMemo, useState } from 'react';
+﻿import React, { useEffect, useMemo, useState } from 'react';
 import { Calculator, Plus, Trash2, Save, Car } from 'lucide-react';
 import { apiClient } from '../services/apiClient';
+import { parseRealInput } from '../utils/realInput';
 
 const money = value => Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const percentText = value => `${Number(value).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
@@ -68,6 +69,25 @@ export function MarketPricingView({ storeKey = 'loja', vehicles = [] }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const handoffKey = `market_pricing_handoff_${storeKey}`;
+    let payload = null;
+    try { payload = JSON.parse(localStorage.getItem(handoffKey) || 'null'); } catch { payload = null; }
+    if (!payload) return;
+    try { localStorage.removeItem(handoffKey); } catch { /* handoff é opcional */ }
+    const toCents = value => {
+      const parsed = parseRealInput(value);
+      return parsed === null ? '' : String(Math.round(parsed * 100));
+    };
+    setVehicle(current => ({ ...current, brand: payload.brand || current.brand, model: payload.model || current.model, version: payload.version || current.version, year: payload.year || current.year, km: digits(payload.km) }));
+    if (payload.fipePrice) setFipePrice(toCents(payload.fipePrice));
+    if (payload.fipeMonth) setFipeMonth(payload.fipeMonth);
+    if (payload.expectedDaysInStock) setExpectedDaysInStock(String(payload.expectedDaysInStock));
+    setCosts(current => ({ ...current, preparation: toCents(payload.preparation) || current.preparation, documentation: toCents(payload.documentation) || current.documentation }));
+    setParams(current => ({ ...current, desiredMarginPercent: payload.desiredMarginPercent || current.desiredMarginPercent, monthlyCapitalRatePercent: payload.capitalMonthlyRatePercent || current.capitalMonthlyRatePercent }));
+    setNotice('Dados importados da Avaliação & Proposta FIPE.');
+  }, [storeKey]);
 
   const soldDaysSuggestion = useMemo(() => {
     const values = (vehicles || [])

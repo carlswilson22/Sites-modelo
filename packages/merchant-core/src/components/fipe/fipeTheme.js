@@ -1,0 +1,10 @@
+export const field = 'mt-1 w-full min-h-11 rounded-xl border border-[#e2cfa4] bg-white px-3 py-2.5 text-sm text-[#4a3413] outline-none focus:border-[#a9702a] focus:ring-2 focus:ring-[#e8d5a8]';
+export const card = 'rounded-2xl border border-[#e8d5a8] bg-[#fffaf0] p-5';
+export const subCard = 'rounded-xl border border-[#efe1c4] bg-white p-4';
+export const primary = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#7a4a12] px-4 text-sm font-bold text-[#fff8ea] transition hover:bg-[#5f3a0e] disabled:opacity-50';
+export const secondary = 'inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#d8bd85] bg-[#fdf3df] px-3 text-sm font-semibold text-[#6b4310] hover:bg-[#f7e7c6] disabled:opacity-50';
+export const label = 'block text-sm font-medium text-[#5b3a12]';
+export const hint = 'mt-1 block text-xs font-normal text-[#8a6a3a]';
+export const sectionTitle = 'flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-[#8a6a3a]';
+export const positive = 'text-[#1f7a3d]';
+export const negative = 'text-[#a8321f]';
