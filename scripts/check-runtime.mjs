@@ -922,6 +922,13 @@ for (const [model, scenario] of scenarios) {
       button('Contatos e propostas').click();
       await wait(() => document.querySelector('[data-merchant-proposal]'));
       assert.equal(document.querySelector('[data-merchant-view] h1')?.textContent.trim(), 'Contatos e propostas', 'Título da tela diverge do menu');
+      const openLeadMenu = async name => {
+        const toggle = document.querySelector(`button[aria-label="Mais ações de ${name}"]`);
+        assert(toggle, `Menu de ações ausente para ${name}`);
+        if (toggle.getAttribute('aria-expanded') !== 'true') toggle.click();
+        await wait(() => toggle.getAttribute('aria-expanded') === 'true');
+      };
+      await openLeadMenu('Simulação sem conta');
       let deleteContact = document.querySelector('button[aria-label="Excluir contato Simulação sem conta"]');
       assert(deleteContact, 'Contato sem botão de exclusão');
       deleteContact.click();
@@ -931,6 +938,7 @@ for (const [model, scenario] of scenarios) {
       [...confirmation.querySelectorAll('button')].find(item => item.textContent.trim() === 'Cancelar').click();
       await wait(() => !document.querySelector('[role="group"][aria-label="Confirmar exclusão de Simulação sem conta"]'));
       assert(JSON.parse(window.localStorage.getItem(`store_leads_${storeKey}`)).some(lead => lead.name === 'Simulação sem conta'), 'Cancelamento excluiu o contato');
+      await openLeadMenu('Simulação sem conta');
       deleteContact = document.querySelector('button[aria-label="Excluir contato Simulação sem conta"]');
       deleteContact.click();
       await wait(() => document.querySelector('[role="group"][aria-label="Confirmar exclusão de Simulação sem conta"]'));
@@ -1013,7 +1021,11 @@ for (const [model, scenario] of scenarios) {
         && document.querySelector('main').textContent.includes('Condição C')
         && document.querySelector('main').textContent.includes('(61) 99999-1234'));
       assert(!button('Cadastrar cliente'), 'Contato mantém cadastro duplicado');
-      button('Criar contrato').click();
+      const simulationCard = [...document.querySelectorAll('[data-lead-card]')].find(card => card.textContent.includes('Condição C'));
+      assert(simulationCard, 'Card da simulação não encontrado');
+      const contractButton = [...simulationCard.querySelectorAll('button')].find(item => item.textContent.trim() === 'Criar contrato');
+      assert(contractButton && !contractButton.disabled, 'Contrato bloqueado para contato com veículo vinculado');
+      contractButton.click();
       await wait(() => button('Pré-visualizar Documento'));
       assert(button('Pré-visualizar Documento').form.querySelector('input[type="text"]').value, 'Contrato não recebeu os dados do contato');
       document.querySelector('button[aria-label="Fechar emissão de documento"]').click();

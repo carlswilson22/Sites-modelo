@@ -51,7 +51,9 @@ const LEADS = [
   { name: 'Patrícia Gomes', phone: '(61) 99655-3011', source: 'avaliacao_troca', status: 'novo', temperature: 'morno', hoursAgo: 9, message: 'Tenho um carro para dar na troca e quero saber a avaliação.' },
   { name: 'André Carvalho', phone: '(61) 98433-9020', source: 'formulario_site', status: 'em_atendimento', temperature: 'morno', hoursAgo: 30, message: 'Pode me enviar mais fotos e o histórico de revisões?' },
   { name: 'Juliana Prado', phone: '(61) 99277-4410', source: 'formulario_site', status: 'em_atendimento', temperature: 'quente', hoursAgo: 52, message: 'Combinado, passo aí amanhã às 10h para ver o carro.' },
-  { name: 'Marcelo Teixeira', phone: '(61) 98890-6123', source: 'whatsapp_site', status: 'ganho', temperature: 'quente', hoursAgo: 96, message: 'Fechado! Vou levar o carro, mando os documentos hoje.' }
+  { name: 'Marcelo Teixeira', phone: '(61) 98890-6123', source: 'whatsapp_site', status: 'ganho', temperature: 'quente', hoursAgo: 96, message: 'Fechado! Vou levar o carro, mando os documentos hoje.' },
+  { name: 'Rafael Mendes', phone: '11976543210', source: 'formulario_site', status: 'novo', temperature: 'quente', createdAt: '2026-12-15T14:05:00-03:00', message: 'Vi o anúncio no site e quero saber se o carro está disponível para visita.' },
+  { name: 'Camila Duarte', phone: '11987654321', source: 'whatsapp_site', status: 'em_atendimento', temperature: 'morno', createdAt: '2026-12-16T09:40:00-03:00', message: 'Consigo financiar com entrada de 25%? Meu nome está limpo.' }
 ];
 
 export function demoSales(storeKey, now = Date.now()) {
@@ -67,13 +69,14 @@ export function demoDaysInStock(index) {
 export function demoLeads(storeKey, now = Date.now()) {
   const names = LEAD_VEHICLES[storeKey] || LEAD_VEHICLES.autoelite;
   return LEADS.map((lead, index) => {
-    const { hoursAgo, ...rest } = lead;
+    const { hoursAgo, createdAt, ...rest } = lead;
     return {
       id: index + 3,
       email: `${lead.name.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '.').replace(/\.+/g, '.')}@exemplo.com.br`,
       vehicleName: names[index % names.length],
       ...rest,
-      created_at: new Date(now - hoursAgo * 3600000).toISOString(),
+      recebido_em: createdAt || new Date(now - hoursAgo * 3600000).toISOString(),
+      created_at: createdAt || new Date(now - hoursAgo * 3600000).toISOString(),
       assignedTo: index % 2 ? 'Marcos Oliveira (Atendente)' : 'Carlos Silva (Proprietário)'
     };
   });

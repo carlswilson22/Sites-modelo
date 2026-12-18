@@ -194,10 +194,22 @@ const localStoreSync = {
         const upgraded = parsed.map(lead => legacyExamples[lead?.email] === lead.name
           ? { ...lead, name: lead.name.replace(' (Fictício)', '') } : lead);
         if (parsed.length === 2 && parsed.every(lead => String(lead?.name).includes('(Fictício)'))) upgraded.push(...demoLeads(storeKey));
-        if (upgraded.length !== parsed.length || upgraded.some((lead, index) => lead !== parsed[index])) {
-          localStorage.setItem(`store_leads_${storeKey}`, JSON.stringify(upgraded));
+        // SLA real: recebido_em / primeira_resposta_em são os campos oficiais; os antigos são migrados uma vez.
+        const normalized = upgraded.map(lead => {
+          if (!lead || typeof lead !== 'object') return lead;
+          const needsReceived = !lead.recebido_em && lead.created_at;
+          const needsResponse = !lead.primeira_resposta_em && lead.first_response_at;
+          if (!needsReceived && !needsResponse) return lead;
+          return {
+            ...lead,
+            ...(needsReceived ? { recebido_em: lead.created_at } : {}),
+            ...(needsResponse ? { primeira_resposta_em: lead.first_response_at } : {})
+          };
+        });
+        if (normalized.length !== parsed.length || normalized.some((lead, index) => lead !== parsed[index])) {
+          localStorage.setItem(`store_leads_${storeKey}`, JSON.stringify(normalized));
         }
-        return upgraded;
+        return normalized;
       }
 
       // Seed inicial de demonstração fictício
@@ -227,7 +239,8 @@ const localStoreSync = {
           source: 'simulador_financiamento',
           status: 'em_atendimento',
           temperature: 'morno',
-          created_at: new Date(Date.now() - 3600000 * 24).toISOString(),
+          recebido_em: '2026-12-15T10:20:00-03:00',
+          created_at: '2026-12-15T10:20:00-03:00',
           assignedTo: 'Marcos Oliveira (Atendente)'
         }
       ];
@@ -253,6 +266,7 @@ const localStoreSync = {
       id: createRecordId(),
       status: lead.status || 'novo',
       temperature: lead.temperature || 'quente',
+      recebido_em: lead.recebido_em || new Date().toISOString(),
       created_at: new Date().toISOString()
     };
     const updated = [newLead, ...list];
