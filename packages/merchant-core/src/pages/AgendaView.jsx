@@ -345,7 +345,7 @@ export function AgendaView({ storeKey, vehicles = [], dealership = {} }) {
     {feedback && <p role="status" className="rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-800">{feedback}</p>}
 
     <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-      {[['sla', 'SLA vencido', kpis.sla, 'Contatos novos acima da meta'], ['atrasados', 'Atrasados', kpis.atrasados, 'Compromissos vencidos'], ['hoje', 'Hoje', kpis.hoje, 'Pendentes para hoje'], ['visitas', 'Visitas a confirmar', kpis.visitas, 'Solicitações pendentes']].map(([id, title, value, hint]) => <button key={id} type="button" data-agenda-kpi={id} onClick={() => setKpiFilter(current => current === id ? '' : id)} className={`rounded-2xl border bg-white p-3 text-left ${kpiFilter === id ? 'border-[#c9a227] ring-1 ring-[#c9a227]' : id === 'sla' && value ? 'border-red-300' : 'border-[#e8d5a8]'}`}>
+      {[['sla', 'SLA vencido', kpis.sla, 'Contatos novos acima da meta'], ['atrasados', 'Atrasados', kpis.atrasados, 'Compromissos vencidos'], ['hoje', 'Hoje', kpis.hoje, 'Pendentes para hoje'], ['visitas', 'Visitas a confirmar', kpis.visitas, 'Solicitações pendentes']].map(([id, title, value, hint]) => <button key={id} type="button" data-agenda-kpi={id} onClick={() => setKpiFilter(current => current === id ? '' : id)} className={`rounded-2xl border bg-white p-3 text-left transition hover:border-[#c9a227] hover:bg-[#fdf3df] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] ${kpiFilter === id ? 'border-[#c9a227] ring-1 ring-[#c9a227]' : id === 'sla' && value ? 'border-red-300' : 'border-[#e8d5a8]'}`}>
         <p className="text-[11px] font-semibold uppercase tracking-wide text-[#8a6a3a]">{title}</p>
         <p className={`mt-1 text-2xl font-bold ${id === 'sla' && value ? 'text-red-700' : 'text-[#4a3218]'}`}>{value}</p>
         <p className="text-[11px] text-[#8a6a3a]">{hint}</p>
@@ -387,7 +387,7 @@ export function AgendaView({ storeKey, vehicles = [], dealership = {} }) {
       <label className={`${label} mt-3 block max-w-lg`}>Contato<input aria-label="Contato para próxima ação" value={leadSearch} onChange={event => setLeadSearch(event.target.value)} placeholder="Buscar contato" className={field} /></label>
       <div className="mt-1 max-h-44 max-w-lg overflow-y-auto rounded-xl border border-[#e8d5a8] bg-[#fffaf0]">
         {leadOptions.length === 0 && <p className="p-2 text-xs text-[#8a6a3a]">Nenhum contato encontrado.</p>}
-        {leadOptions.map(lead => <button key={lead.id} type="button" onClick={() => setSelectedLead(String(lead.id))} className={`block w-full px-3 py-2 text-left text-xs ${String(lead.id) === String(selectedLead) ? 'bg-[#f6e7c1] font-semibold text-[#4a3218]' : 'text-[#4a3218] hover:bg-white'}`}>
+        {leadOptions.map(lead => <button key={lead.id} type="button" onClick={() => setSelectedLead(String(lead.id))} className={`block w-full px-3 py-2 text-left text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] ${String(lead.id) === String(selectedLead) ? 'bg-[#f6e7c1] font-semibold text-[#4a3218]' : 'text-[#4a3218] hover:bg-[#f7e7c6]'}`}>
           {lead.name} · {lead.vehicle_title || lead.vehicleName || 'sem veículo'} · {stageLabelOf(lead)}
         </button>)}
       </div>
@@ -400,8 +400,8 @@ export function AgendaView({ storeKey, vehicles = [], dealership = {} }) {
 
     <div className="flex flex-wrap items-center gap-2">
       <div className="flex rounded-xl border border-[#e8d5a8] bg-white p-1">
-        <button type="button" data-agenda-view="prioridades" onClick={() => setView('prioridades')} className={`rounded-lg px-3 py-1 text-xs font-semibold ${view === 'prioridades' ? 'bg-[#7a4a12] text-white' : 'text-[#7a4a12]'}`}>Prioridades (Lista)</button>
-        <button type="button" data-agenda-view="calendario" onClick={() => setView('calendario')} className={`rounded-lg px-3 py-1 text-xs font-semibold ${view === 'calendario' ? 'bg-[#7a4a12] text-white' : 'text-[#7a4a12]'}`}>Calendário</button>
+        <button type="button" data-agenda-view="prioridades" onClick={() => setView('prioridades')} className={`rounded-lg px-3 py-1 text-xs font-semibold transition hover:bg-[#f7e7c6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] ${view === 'prioridades' ? 'bg-[#7a4a12] text-white hover:bg-[#5f3a0e]' : 'text-[#7a4a12]'}`}>Prioridades (Lista)</button>
+        <button type="button" data-agenda-view="calendario" onClick={() => setView('calendario')} className={`rounded-lg px-3 py-1 text-xs font-semibold transition hover:bg-[#f7e7c6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] ${view === 'calendario' ? 'bg-[#7a4a12] text-white hover:bg-[#5f3a0e]' : 'text-[#7a4a12]'}`}>Calendário</button>
       </div>
       <label className={`${label} flex items-center gap-1`}>Responsável<select aria-label="Filtrar responsável" value={filters.seller} onChange={event => setFilters({ ...filters, seller: event.target.value })} className={`${field} mt-0 w-auto`}><option value="todos">Todos</option><option value="minhas">Minhas ações</option>{sellers.map(name => <option key={name} value={name}>{name}</option>)}</select></label>
       <label className={`${label} flex items-center gap-1`}>Tipo<select aria-label="Filtrar tipo" value={filters.type} onChange={event => setFilters({ ...filters, type: event.target.value })} className={`${field} mt-0 w-auto`}><option value="todos">Todos</option>{AGENDA_TYPES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
@@ -423,7 +423,7 @@ export function AgendaView({ storeKey, vehicles = [], dealership = {} }) {
       </section>
     </div> : <section className="rounded-2xl border border-[#e8d5a8] bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex rounded-xl border border-[#e8d5a8] p-1">{[['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']].map(([id, text]) => <button key={id} type="button" onClick={() => setCalendarMode(id)} className={`rounded-lg px-3 py-1 text-xs font-semibold ${calendarMode === id ? 'bg-[#7a4a12] text-white' : 'text-[#7a4a12]'}`}>{text}</button>)}</div>
+        <div className="flex rounded-xl border border-[#e8d5a8] p-1">{[['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']].map(([id, text]) => <button key={id} type="button" onClick={() => setCalendarMode(id)} className={`rounded-lg px-3 py-1 text-xs font-semibold transition hover:bg-[#f7e7c6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] ${calendarMode === id ? 'bg-[#7a4a12] text-white hover:bg-[#5f3a0e]' : 'text-[#7a4a12]'}`}>{text}</button>)}</div>
         <div className="flex items-center gap-2">
           <button type="button" onClick={() => setCursor(new Date(cursor.getTime() - (calendarMode === 'mes' ? 30 : calendarMode === 'semana' ? 7 : 1) * 86400000))} className={ghost}>Anterior</button>
           <span className="text-xs font-semibold text-[#4a3218]">{cursor.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</span>
@@ -434,7 +434,7 @@ export function AgendaView({ storeKey, vehicles = [], dealership = {} }) {
       {calendarMode === 'semana' && <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-7">{weekDays(cursor).map(day => <div key={day.toISOString()} className="rounded-xl border border-[#e8d5a8] p-2"><p className="text-xs font-semibold text-[#4a3218]">{day.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit' })}</p>{dayCell(day, true)}</div>)}</div>}
       {calendarMode === 'mes' && <div className="mt-3 grid grid-cols-7 gap-1">{monthDays(cursor).map(day => {
         const count = calendarItems.filter(item => new Date(item.at).toDateString() === day.toDateString()).length;
-        return <button key={day.toISOString()} type="button" onClick={() => { setCursor(day); setCalendarMode('dia'); }} className={`rounded-lg border p-2 text-left text-[11px] ${day.getMonth() === cursor.getMonth() ? 'border-[#e8d5a8] text-[#4a3218]' : 'border-dashed border-[#e8d5a8] text-[#b9a68a]'}`}><span className="font-semibold">{day.getDate()}</span>{count > 0 && <span className="ml-1 rounded-full bg-[#7a4a12] px-1 text-[10px] text-white">{count}</span>}</button>;
+        return <button key={day.toISOString()} type="button" onClick={() => { setCursor(day); setCalendarMode('dia'); }} className={`rounded-lg border p-2 text-left text-[11px] transition hover:border-[#c9a227] hover:bg-[#fdf3df] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] ${day.getMonth() === cursor.getMonth() ? 'border-[#e8d5a8] text-[#4a3218]' : 'border-dashed border-[#e8d5a8] text-[#b9a68a]'}`}><span className="font-semibold">{day.getDate()}</span>{count > 0 && <span className="ml-1 rounded-full bg-[#7a4a12] px-1 text-[10px] text-white">{count}</span>}</button>;
       })}</div>}
     </section>}
 

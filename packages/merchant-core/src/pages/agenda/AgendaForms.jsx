@@ -7,9 +7,9 @@ import { formatPhoneBR } from '../../utils/leadsCrm.js';
 
 export const field = 'mt-1 w-full rounded-xl border border-[#e8d5a8] bg-white px-3 py-2 text-sm text-[#4a3218] outline-none focus:border-[#c9a227]';
 export const label = 'text-xs font-semibold uppercase tracking-wide text-[#8a6a3a]';
-export const primary = 'min-h-11 rounded-xl bg-[#7a4a12] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60';
-export const secondary = 'min-h-11 rounded-xl border border-[#e8d5a8] bg-[#fffaf0] px-4 py-2 text-sm font-semibold text-[#7a4a12] disabled:opacity-60';
-export const ghost = 'min-h-9 rounded-lg border border-[#e8d5a8] px-3 py-1 text-xs font-semibold text-[#7a4a12] disabled:opacity-60';
+export const primary = 'min-h-11 rounded-xl bg-[#7a4a12] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#5f3a0e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] focus-visible:ring-offset-2 disabled:opacity-60';
+export const secondary = 'min-h-11 rounded-xl border border-[#e8d5a8] bg-[#fffaf0] px-4 py-2 text-sm font-semibold text-[#7a4a12] transition hover:border-[#c9a227] hover:bg-[#f7e7c6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] disabled:opacity-60';
+export const ghost = 'min-h-9 rounded-lg border border-[#e8d5a8] bg-white px-3 py-1 text-xs font-semibold text-[#7a4a12] transition hover:border-[#c9a227] hover:bg-[#f7e7c6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] disabled:opacity-60';
 
 export function Sheet({ open, title, subtitle, onClose, children, labelledBy = 'agenda-sheet' }) {
   const ref = useRef(null);
