@@ -16,10 +16,10 @@ import { apiClient } from '../services/apiClient';
 import { useTier } from '../context/TierContext';
 import { useAuth } from '../context/AuthContext';
 import { isRemote } from '../services/remote';
-import { whatsappHref, formatElapsed } from '../utils/leadsCrm';
+import { whatsappHref, formatElapsed, formatPhoneBR } from '../utils/leadsCrm';
 import {
   buildStoreMetrics, DASHBOARD_PERIODS, CHART_METRICS, readGoals, saveGoals,
-  periodLabelFor, brl, num, pct, formatVariation, dashboardCsv,
+  periodLabelFor, brl, num, pct, formatVariation, dashboardCsv, originLabel,
 } from '../utils/storeMetrics';
 
 const EMPTY = [];
@@ -344,7 +344,7 @@ export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVeh
             {contacts.slice(0, 6).map(lead => {
               const item = contactTab === 'novos'
                 ? lead
-                : { id: lead.id, name: lead.name, phone: lead.phone, origin: lead.source, vehicle: lead.vehicle_title || '', seller: lead.seller || '', minutes: null, duplicate: false };
+                : { id: lead.id, name: lead.name, phone: formatPhoneBR(lead.phone), origin: originLabel(lead.source), vehicle: lead.vehicle_title || '', seller: lead.seller || '', minutes: null, duplicate: false };
               return (
                 <li key={item.id} className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
