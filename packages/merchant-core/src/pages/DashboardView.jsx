@@ -1,278 +1,472 @@
 /**
  * packages/merchant-core/src/pages/DashboardView.jsx
- * Tela inicial do Painel do Lojista:
- * - Nível 1 (E2): 4 indicadores + lista curta de pendências
- * - Nível 2 (I5): Métricas de tráfego, buscas e ranking
- * - Nível 3 (A5): Funil de conversão completo e alertas de desvalorização
+ * Painel de Controle — indicadores gerais da loja.
+ * Fonte única: storeMetricsService (mesmos registros de Estoque, DRE, Financeiro,
+ * Contatos, Funil, Agenda, Central OLX e Métricas do site).
  */
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Car,
-  CheckCircle2,
-  Clock,
-  MessageSquare,
-  AlertTriangle,
-  ArrowRight,
-  Sparkles,
-  PhoneCall,
-  Wallet,
-  Receipt,
-  Banknote
+  CheckCircle2, Clock, MessageSquare, AlertTriangle, ArrowRight, Sparkles, PhoneCall,
+  Wallet, Settings2, Download, Target, X, TrendingUp,
 } from 'lucide-react';
-import { MetricCard } from '../components/common/MetricCard';
 import { TierGate } from '../components/common/TierGate';
 import { storeSync } from '../services/storeSync';
+import { financeRepository } from '../services/financeRepository';
+import { apiClient } from '../services/apiClient';
 import { useTier } from '../context/TierContext';
 import { useAuth } from '../context/AuthContext';
 import { isRemote } from '../services/remote';
-import { dashboardMetrics } from '../utils/dashboardMetrics';
+import { whatsappHref, formatElapsed } from '../utils/leadsCrm';
+import {
+  buildStoreMetrics, DASHBOARD_PERIODS, CHART_METRICS, readGoals, saveGoals,
+  periodLabelFor, brl, num, pct, formatVariation, dashboardCsv,
+} from '../utils/storeMetrics';
 
-const money = value => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
-const agoLabel = days => (days <= 0 ? 'hoje' : days === 1 ? 'ontem' : `há ${days} dias`);
-const EMPTY_VEHICLES = [];
+const EMPTY = [];
+const card = 'rounded-2xl border border-[#e8d5a8] bg-white';
+const ghost = 'inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#e0cba0] bg-[#fffaf0] px-3 text-xs font-semibold text-[#7a4a12] hover:bg-[#f7edd8]';
+const primary = 'inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#7a4a12] px-3 text-xs font-semibold text-white hover:bg-[#5f3a0e]';
+const label = 'text-[11px] font-semibold uppercase tracking-wider text-[#8a6a3a]';
+const muted = 'text-xs text-[#7a5a2e]';
 
-export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVehicles = EMPTY_VEHICLES }) {
-  const { tier } = useTier();
-  const { hasRole } = useAuth();
-  const [data, setData] = useState(null);
-  const [syncKey, setSyncKey] = useState(0);
+const variationTone = value => (value === null || !Number.isFinite(value) ? 'text-[#8a6a3a]' : value > 0 ? 'text-[#0f7a52]' : value < 0 ? 'text-[#b3261e]' : 'text-[#8a6a3a]');
 
-  useEffect(() => {
-    async function loadSummary() {
-      try {
-        const vehicles = storeSync.getVehicles(storeKey, defaultVehicles);
-        const leads = storeSync.getLeads(storeKey);
-        const summary = dashboardMetrics(vehicles, leads, storeKey, { demo: !isRemote });
-
-        const pending = leads
-          .filter(l => l.status === 'novo' || l.status === 'em_atendimento')
-          .slice(0, 4)
-          .map(l => ({
-            id: l.id,
-            name: l.name,
-            phone: l.phone,
-            source: l.source,
-            status: l.status,
-            temperature: l.temperature || 'quente',
-            created_at: l.created_at
-          }));
-
-        setData({
-          ...summary,
-          pendingActions: pending
-        });
-      } catch (err) {
-        console.error('Erro ao carregar dados do dashboard:', err);
-      }
-    }
-    loadSummary();
-
-    const unsub = storeSync.subscribe(storeKey, () => {
-      setSyncKey(k => k + 1);
-    });
-    return unsub;
-  }, [tier, storeKey, syncKey, defaultVehicles]);
-
-  const indicators = data?.indicators || {
-    inStock: 0,
-    monthlySales: 0,
-    staleVehicles: 0,
-    newLeads: 0
+function Kpi({ title, value, hint, variation, tone = 'neutral', onClick, badge }) {
+  const tones = {
+    neutral: 'text-[#4a3413]',
+    emerald: 'text-[#0f7a52]',
+    amber: 'text-[#a86a12]',
+    rose: 'text-[#b3261e]',
   };
-
-  const pendingActions = data?.pendingActions || [];
-  const weeks = data?.weeks || [0, 0, 0, 0];
-  const recentSales = data?.recentSales || [];
-  const peak = Math.max(1, ...weeks);
-
+  const Tag = onClick ? 'button' : 'div';
   return (
-    <div className="space-y-8 animate-fadeIn">
-      {/* 1. Cabeçalho de Boas-Vindas */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
-            Painel de Controle
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Acompanhe estoque, vendas e contatos em um só lugar.
-          </p>
-        </div>
+    <Tag
+      type={onClick ? 'button' : undefined}
+      onClick={onClick}
+      className={`${card} p-4 text-left ${onClick ? 'transition-colors hover:bg-[#fffaf0]' : ''}`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <span className={label}>{title}</span>
+        {badge ? <span className="rounded-full border border-[#e0cba0] bg-[#fdf3df] px-2 py-0.5 text-[10px] font-semibold text-[#7a4a12]">{badge}</span> : null}
       </div>
-
-      {/* 2. E2: Os 4 Indicadores Principais (Nível 1 - Todos os Modelos) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-        <MetricCard
-          title="Carros em Estoque"
-          value={indicators.inStock}
-          icon={Car}
-          description="Veículos ainda não vendidos"
-          color="blue"
-        />
-        <MetricCard
-          title="Vendas do Mês"
-          value={indicators.monthlySales}
-          icon={CheckCircle2}
-          description="Fechamentos nos últimos 30 dias"
-          color="emerald"
-        />
-        <MetricCard
-          title="Parados > 60 Dias"
-          value={indicators.staleVehicles}
-          icon={Clock}
-          description="Atenção para revisão de preço"
-          color="amber"
-        />
-        <MetricCard
-          title="Contatos Novos"
-          value={indicators.newLeads}
-          icon={MessageSquare}
-          description="Aguardando primeiro contato"
-          color="rose"
-        />
+      <div className={`mt-1 text-2xl font-black tabular-nums ${tones[tone]}`}>{value}</div>
+      <div className="mt-1 flex items-center justify-between gap-2">
+        {hint ? <span className={muted}>{hint}</span> : <span />}
+        {variation !== undefined ? <span className={`text-xs font-bold tabular-nums ${variationTone(variation)}`}>{formatVariation(variation)}</span> : null}
       </div>
-
-      <p className="text-sm text-slate-400">Tempo médio em estoque: <strong className="text-slate-200">{indicators.averageStockDays || 0} dias</strong></p>
-
-      <details open className="rounded-2xl bg-slate-900/60 border border-slate-800/80 p-5 sm:p-6">
-        <summary className="cursor-pointer font-semibold text-white">Vendas e resultados</summary>
-        <div className="mt-5 space-y-6">
-      {/* Resultado do mês: faturamento, ticket médio e valor parado em estoque */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
-        <MetricCard title="Faturamento do Mês" value={money(indicators.revenue)} icon={Banknote} description="Soma das vendas dos últimos 30 dias" color="emerald" />
-        <MetricCard title="Ticket Médio" value={money(indicators.averageTicket)} icon={Receipt} description="Valor médio por veículo vendido" color="blue" />
-        <MetricCard title="Valor em Estoque" value={money(indicators.stockValue)} icon={Wallet} description="Soma dos preços dos veículos à venda" color="amber" />
-      </div>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="rounded-2xl bg-slate-900/60 border border-slate-800/80 p-5 sm:p-6 backdrop-blur-sm">
-          <h2 className="text-sm sm:text-base font-bold text-white">Vendas por semana</h2>
-          <p className="text-xs text-slate-400 mb-5">Veículos vendidos nas últimas quatro semanas</p>
-          <div className="flex items-end gap-4 h-36" role="img" aria-label={`Vendas por semana: ${weeks.join(', ')}`}>
-            {weeks.map((count, index) => (
-              <div key={index} className="flex-1 flex flex-col items-center justify-end h-full gap-2">
-                <span className="text-xs font-semibold text-slate-200">{count}</span>
-                <div className="w-full rounded-t-lg bg-gradient-to-t from-emerald-600/70 to-emerald-400/80" style={{ height: `${Math.max(6, (count / peak) * 100)}%` }} />
-                <span className="text-[11px] text-slate-500 text-center">{['22–30 dias', '15–21 dias', '8–14 dias', 'Últimos 7 dias'][index]}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="rounded-2xl bg-slate-900/60 border border-slate-800/80 p-5 sm:p-6 backdrop-blur-sm">
-          <h2 className="text-sm sm:text-base font-bold text-white">Últimas vendas</h2>
-          <p className="text-xs text-slate-400 mb-3">Veículos que já saíram do estoque</p>
-          {recentSales.length === 0
-            ? <p className="text-sm text-slate-400 py-6">Nenhuma venda nos últimos 30 dias. Quando você marcar um veículo como vendido, ele aparece aqui.</p>
-            : <ul className="divide-y divide-slate-800/60">
-              {recentSales.map((sale, index) => (
-                <li key={`${sale.model}-${index}`} className="py-2.5 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <span className="block text-sm font-semibold text-slate-200 truncate">{sale.model}</span>
-                    <span className="text-xs text-slate-500">{agoLabel(sale.daysAgo)}</span>
-                  </div>
-                  <span className="text-sm font-bold text-emerald-300 whitespace-nowrap">{money(sale.value)}</span>
-                </li>
-              ))}
-            </ul>}
-        </div>
-      </div>
-        </div>
-      </details>
-
-      {/* 3. E2: Lista Curta de Pendências (Contatos sem resposta) */}
-      <div className="rounded-2xl bg-slate-900/60 border border-slate-800/80 p-5 sm:p-6 backdrop-blur-sm">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400">
-              <AlertTriangle className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-sm sm:text-base font-bold text-white">Contatos para acompanhar</h2>
-              <p className="text-xs text-slate-400">Novos contatos e atendimentos em andamento</p>
-            </div>
-          </div>
-          {onNavigateTo && (
-            <button
-              type="button"
-              onClick={() => onNavigateTo('leads')}
-              className="text-xs text-blue-400 hover:text-blue-300 font-medium flex items-center gap-1 transition-colors"
-            >
-              Ver todos <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-
-        <div className="divide-y divide-slate-800/60">
-          {pendingActions.length === 0 && <p className="py-3 text-sm text-slate-400">Nenhum contato pendente no momento.</p>}
-          {pendingActions.map(lead => (
-            <div key={lead.id} className="py-3 sm:py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-slate-800 flex items-center justify-center text-slate-300 font-semibold text-xs">
-                  {lead.name.charAt(0)}
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-slate-200">{lead.name}</span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20 font-semibold uppercase">
-                      {lead.status === 'novo' ? 'Novo' : 'Em atendimento'}
-                    </span>
-                  </div>
-                  <span className="text-xs text-slate-400">{lead.phone} • Origem: {String(lead.source || 'site').replaceAll('_', ' ')}</span>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <a
-                  href={`https://wa.me/${String(lead.phone || '').replace(/\D/g, '').replace(/^(\d{10,11})$/, '55$1')}?text=Ol%C3%A1%20${encodeURIComponent(lead.name)},%20sou%20da%20concession%C3%A1ria%20e%20recebi%20seu%20contato!`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-1.5 rounded-lg bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/30 border border-emerald-500/30 text-xs font-semibold flex items-center gap-1.5 transition-all"
-                >
-                  <PhoneCall className="w-3.5 h-3.5" />
-                  Abrir WhatsApp
-                </a>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {tier >= 2 && hasRole(['gerente']) && <details open className="rounded-2xl bg-slate-900/60 border border-slate-800/80 p-5 sm:p-6">
-        <summary className="cursor-pointer font-semibold text-white">Mais análises</summary>
-        <div className="mt-5 space-y-4">
-      <TierGate requiredTier={2}>
-        {hasRole(['gerente']) && <button type="button" onClick={() => onNavigateTo('analytics')} className="w-full p-5 rounded-2xl bg-slate-900 border border-amber-500/30 text-left hover:bg-slate-800">
-          <span className="font-bold text-white block">Métricas do site</span>
-          <span className="text-sm text-slate-400">Veja as interações registradas na vitrine por período e por veículo.</span>
-        </button>}
-      </TierGate>
-      <TierGate requiredTier={3}>
-        {hasRole(['gerente']) && (
-        <div className="rounded-2xl bg-slate-900/60 border border-emerald-500/20 p-5 sm:p-6 backdrop-blur-sm">
-          <div className="flex items-center gap-2.5 mb-4">
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-              <Sparkles className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm sm:text-base font-bold text-white">Acompanhamento de contatos</h2>
-              </div>
-              <p className="text-xs text-slate-400">Situação dos contatos registrados nesta loja</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-center mt-4">
-            {(data?.funnel || []).map(item => <div key={item.label} className="p-3 rounded-xl bg-slate-800/30 border border-slate-700/40">
-              <span className="text-xs text-slate-400">{item.label}</span>
-              <div className="text-base font-bold text-white mt-0.5">{item.count}</div>
-            </div>)}
-          </div>
-          {onNavigateTo && <button type="button" onClick={() => onNavigateTo('funnel')} className="mt-4 text-sm font-semibold text-emerald-300 hover:text-white">Abrir funil e giro →</button>}
-        </div>
-        )}
-      </TierGate>
-        </div>
-      </details>}
-    </div>
+    </Tag>
   );
 }
 
+function AlertRow({ icon: Icon, text, count, onClick }) {
+  return (
+    <button type="button" onClick={onClick} className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#f0dcc0] bg-[#fffaf0] px-3 py-2 text-left hover:bg-[#fdf3df]">
+      <span className="flex items-center gap-2 text-sm text-[#4a3413]">
+        <Icon className="h-4 w-4 text-[#b3261e]" />
+        {text}
+      </span>
+      <span className="rounded-full bg-[#b3261e] px-2 py-0.5 text-xs font-bold tabular-nums" style={{ color: '#ffffff' }}>{count}</span>
+    </button>
+  );
+}
+
+export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVehicles = EMPTY }) {
+  const { tier } = useTier();
+  const { hasRole } = useAuth();
+  const [raw, setRaw] = useState({ vehicles: [], leads: [], expenses: [], consignments: [], reminders: [] });
+  const [syncKey, setSyncKey] = useState(0);
+  const [periodId, setPeriodId] = useState('mes');
+  const [custom, setCustom] = useState({ start: '', end: '' });
+  const [chartMetric, setChartMetric] = useState('qtd');
+  const [contactTab, setContactTab] = useState('novos');
+  const [goals, setGoals] = useState(() => readGoals(storeKey));
+  const [goalsOpen, setGoalsOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    async function load() {
+      try {
+        const vehicles = storeSync.getVehicles(storeKey, defaultVehicles);
+        const leads = storeSync.getLeads(storeKey);
+        const expenses = financeRepository.list(storeKey, 'vehicle');
+        const reminders = storeSync.getRecords(storeKey, 'reminders');
+        const consignments = await apiClient.getConsignments(storeKey, vehicles);
+        if (alive) setRaw({ vehicles, leads, expenses, consignments: Array.isArray(consignments) ? consignments : [], reminders });
+      } catch (error) {
+        console.error('Erro ao carregar dados do painel:', error);
+      }
+    }
+    load();
+    const unsub = storeSync.subscribe(storeKey, () => setSyncKey(key => key + 1));
+    return () => { alive = false; unsub?.(); };
+  }, [storeKey, syncKey, defaultVehicles]);
+
+  const summary = useMemo(() => {
+    const base = {
+      storeKey, vehicles: raw.vehicles, leads: raw.leads, expenses: raw.expenses,
+      consignments: raw.consignments, reminders: raw.reminders, chartMetric, demo: !isRemote,
+    };
+    try {
+      return buildStoreMetrics({ ...base, periodId, custom });
+    } catch {
+      return buildStoreMetrics({ ...base, periodId: 'mes' });
+    }
+  }, [raw, storeKey, periodId, custom, chartMetric]);
+
+  const { period, stock, leads: leadStats, sales, dre, site, alerts } = summary;
+  const ticket = sales.current.length ? sales.revenue / sales.current.length : 0;
+  const peak = Math.max(1, ...summary.buckets.map(bucket => bucket[chartMetric === 'qtd' ? 'count' : chartMetric === 'receita' ? 'revenue' : 'margin']));
+  const novos = leadStats.awaiting;
+  const emAtendimento = raw.leads.filter(lead => String(lead.status || '') === 'em_atendimento');
+  const contacts = contactTab === 'novos' ? novos : emAtendimento;
+  const go = view => () => onNavigateTo?.(view);
+
+  const exportCsv = () => {
+    const blob = new Blob([`\uFEFF${dashboardCsv(summary)}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `resumo-${period.id}-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    setExportOpen(false);
+  };
+
+  return (
+    <div className="space-y-6 bg-[#fdf6e7] p-1 text-[#4a3413]">
+      <div className="flex flex-col gap-3 border-b border-[#e8d5a8] pb-4 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <h1 className="text-xl font-extrabold tracking-tight text-[#4a3413] sm:text-2xl">Painel de Controle</h1>
+          <p className={muted}>Indicadores gerais da loja · {period.label} · posição de {new Date().toLocaleDateString('pt-BR')}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap gap-1 rounded-xl border border-[#e0cba0] bg-[#fffaf0] p-1" role="group" aria-label="Período do painel">
+            {DASHBOARD_PERIODS.map(item => (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={periodId === item.id}
+                onClick={() => {
+                  if (item.id === 'personalizado' && (!custom.start || !custom.end)) {
+                    const iso = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+                    const today = new Date();
+                    setCustom({ start: iso(new Date(today.getTime() - 29 * 86400000)), end: iso(today) });
+                  }
+                  setPeriodId(item.id);
+                }}
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold ${periodId === item.id ? 'bg-[#7a4a12] text-white' : 'text-[#7a4a12] hover:bg-[#f7edd8]'}`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          {periodId === 'personalizado' && (
+            <div className="flex items-center gap-1">
+              <input type="date" aria-label="Data inicial" value={custom.start} onChange={event => setCustom(prev => ({ ...prev, start: event.target.value }))} className="rounded-lg border border-[#e0cba0] bg-white px-2 py-1.5 text-xs" />
+              <span className={muted}>a</span>
+              <input type="date" aria-label="Data final" value={custom.end} onChange={event => setCustom(prev => ({ ...prev, end: event.target.value }))} className="rounded-lg border border-[#e0cba0] bg-white px-2 py-1.5 text-xs" />
+            </div>
+          )}
+          <button type="button" className={ghost} onClick={() => setGoalsOpen(true)}><Settings2 className="h-3.5 w-3.5" />Configurar metas</button>
+          <div className="relative">
+            <button type="button" className={primary} onClick={() => setExportOpen(open => !open)}><Download className="h-3.5 w-3.5" />Exportar resumo</button>
+            {exportOpen && (
+              <div className="absolute right-0 z-20 mt-1 w-44 rounded-xl border border-[#e8d5a8] bg-white p-1 shadow-lg">
+                <button type="button" onClick={exportCsv} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-[#7a4a12] hover:bg-[#f7edd8]">CSV do período</button>
+                <button type="button" onClick={() => { setExportOpen(false); window.print(); }} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-[#7a4a12] hover:bg-[#f7edd8]">PDF (imprimir)</button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {(!isRemote || dre.estimated) && (
+        <div className="rounded-xl border border-[#e8c98a] bg-[#fdf3df] px-3 py-2 text-xs text-[#7a4a12]">
+          <strong className="font-bold">Dados de demonstração{ dre.estimated ? ' e custos estimados' : '' }.</strong>{' '}
+          {dre.estimated ? 'Há venda sem custo real lançado: a margem usa apenas o que foi registrado. ' : ''}
+          Os números não representam faturamento real.
+        </div>
+      )}
+
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold text-[#4a3413]">Pulso da loja</h2>
+          <span className={muted}>{periodLabelFor(period, 'Fluxo')} · posição atual separada</span>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          <Kpi title={periodLabelFor(period, 'Vendas')} value={num(sales.current.length)} hint="unidades fechadas" variation={sales.countVariation} tone="emerald" onClick={go('funnel')} />
+          <Kpi title={periodLabelFor(period, 'Faturamento')} value={brl(sales.revenue)} hint="valor vendido" variation={sales.variation} tone="emerald" onClick={go('financial_full')} />
+          <Kpi title="Margem / Resultado DRE" value={brl(dre.netResult)} hint={`bruta ${brl(dre.gross)} · ${pct(dre.grossPct)}`} tone="emerald" onClick={go('financial_full')} />
+          <Kpi title="Contatos novos / SLA vencido" value={`${num(leadStats.novo)} / ${num(alerts.sla)}`} hint={`meta ${summary.sla.targetMinutes} min`} tone="rose" onClick={go('leads')} />
+          <Kpi title="Carros em estoque" value={num(stock.total)} hint={`${stock.own} próprios · ${stock.consigned} consignados`} tone="amber" badge="Posição atual" onClick={go('inventory')} />
+        </div>
+        <div className="flex flex-wrap gap-3 text-xs text-[#7a5a2e]">
+          <span>Tempo médio em estoque: <strong className="text-[#4a3413]">{stock.averageDays} dias</strong></span>
+          <span>Parados &gt; {summary.goals.staleDays} dias: <strong className="text-[#4a3413]">{stock.stale}</strong></span>
+          {stock.missingEntry > 0 && <span className="rounded-full border border-[#e0cba0] bg-[#fdf3df] px-2 py-0.5 font-semibold text-[#7a4a12]">{stock.missingEntry} veículos sem data de entrada</span>}
+        </div>
+      </section>
+
+      <section className={`${card} p-4`}>
+        <div className="mb-3 flex items-center gap-2">
+          <AlertTriangle className="h-4 w-4 text-[#b3261e]" />
+          <h2 className="text-sm font-bold text-[#4a3413]">Atenção hoje</h2>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {alerts.sla > 0 && <AlertRow icon={Clock} text="SLA de 1ª resposta vencido" count={alerts.sla} onClick={go('leads')} />}
+          {alerts.visitsToday > 0 && <AlertRow icon={CheckCircle2} text="Visitas e test-drives hoje" count={alerts.visitsToday} onClick={go('agenda')} />}
+          {alerts.olx > 0 && <AlertRow icon={MessageSquare} text="Anúncios não publicados ou desatualizados na OLX" count={alerts.olx} onClick={go('olx')} />}
+          {alerts.missingCost > 0 && <AlertRow icon={Wallet} text="Veículos sem custo de aquisição" count={alerts.missingCost} onClick={go('financial')} />}
+          {alerts.consignmentDue > 0 && <AlertRow icon={Clock} text="Consignações vencendo em até 5 dias" count={alerts.consignmentDue} onClick={go('consignments')} />}
+          {alerts.sla + alerts.visitsToday + alerts.olx + alerts.missingCost + alerts.consignmentDue === 0 && (
+            <p className={muted}>Nenhuma pendência crítica agora.</p>
+          )}
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-sm font-bold text-[#4a3413]">Vendas e resultados</h2>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <Kpi title="Ticket médio" value={brl(ticket)} hint={periodLabelFor(period, 'no período')} tone="emerald" />
+          <Kpi title="Capital imobilizado" value={brl(stock.ownCost)} hint="custo real do estoque próprio" tone="amber" badge="Posição atual" />
+          <Kpi title="Valor anunciado" value={brl(stock.retail)} hint={`próprio ${brl(stock.ownRetail)} · consignado ${brl(stock.consignedGmv)}`} tone="amber" badge="Posição atual" />
+          <div className={`${card} p-4`}>
+            <span className={label}>Aging do pátio</span>
+            <div className="mt-2 grid grid-cols-4 gap-1 text-center">
+              {stock.aging.map(item => (
+                <div key={item.label} className="rounded-lg border border-[#f0dcc0] bg-[#fffaf0] py-1">
+                  <div className="text-[10px] text-[#8a6a3a]">{item.label}</div>
+                  <div className="text-sm font-bold tabular-nums text-[#4a3413]">{item.count}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <div className={`${card} p-4`}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-[#4a3413]">Evolução de vendas</h3>
+                <p className={muted}>{periodLabelFor(period, 'Vendas')} por {period.id === 'hoje' ? 'faixa de hora' : period.id === 'semana' ? 'dia' : period.id === 'mes' ? 'semana' : 'mês'}</p>
+              </div>
+              <div className="flex gap-1 rounded-lg border border-[#e0cba0] bg-[#fffaf0] p-1">
+                {CHART_METRICS.map(item => (
+                  <button key={item.id} type="button" aria-pressed={chartMetric === item.id} onClick={() => setChartMetric(item.id)} className={`rounded px-2 py-1 text-[11px] font-semibold ${chartMetric === item.id ? 'bg-[#7a4a12] text-white' : 'text-[#7a4a12] hover:bg-[#f7edd8]'}`}>{item.label}</button>
+                ))}
+              </div>
+            </div>
+            <div className="mt-4 flex h-36 items-end gap-2" role="img" aria-label={`Evolução de vendas: ${summary.buckets.map(bucket => `${bucket.label} ${bucket.count}`).join(', ')}`}>
+              {summary.buckets.map(bucket => {
+                const value = chartMetric === 'qtd' ? bucket.count : chartMetric === 'receita' ? bucket.revenue : bucket.margin;
+                const height = value === 0 ? '0px' : `${Math.max(6, (value / peak) * 100)}%`;
+                return (
+                  <div key={`${bucket.label}-${bucket.start}`} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+                    <span className="text-[10px] font-semibold tabular-nums text-[#4a3413]">{chartMetric === 'qtd' ? value : value ? brl(value) : '—'}</span>
+                    <div className="w-full rounded-t bg-[#0f7a52]" style={{ height }} title={`${bucket.label}: ${bucket.count} venda(s) · ${brl(bucket.revenue)} · margem ${brl(bucket.margin)}`} />
+                    <span className="text-center text-[10px] text-[#8a6a3a]">{bucket.label}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className={`${card} p-4`}>
+            <h3 className="text-sm font-bold text-[#4a3413]">Últimas vendas</h3>
+            <p className={muted}>{periodLabelFor(period, 'Vendas')}</p>
+            {sales.current.length === 0 ? (
+              <p className={`${muted} py-6`}>Nenhuma venda registrada neste período.</p>
+            ) : (
+              <ul className="mt-2 divide-y divide-[#f0dcc0]">
+                {[...sales.current].sort((a, b) => b.soldAt - a.soldAt).slice(0, 6).map(sale => (
+                  <li key={sale.id} className="flex items-center justify-between gap-3 py-2">
+                    <button type="button" onClick={go('inventory')} className="min-w-0 text-left">
+                      <span className="block truncate text-sm font-semibold text-[#4a3413]">{sale.model}</span>
+                      <span className="text-[11px] text-[#8a6a3a]">
+                        {new Date(sale.soldAt).toLocaleDateString('pt-BR')} · {formatElapsed(Math.max(0, Math.round((Date.now() - sale.soldAt) / 60000)))} · {sale.seller || 'sem vendedor'} · {sale.consigned ? 'Consignado' : 'Próprio'}
+                      </span>
+                    </button>
+                    <div className="text-right">
+                      <div className="text-sm font-bold tabular-nums text-[#0f7a52]">{brl(sale.value)}</div>
+                      <div className="text-[11px] tabular-nums text-[#8a6a3a]">margem {sale.margin === null ? '—' : brl(sale.margin)}</div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+
+        {summary.team.length > 0 && (
+          <div className={`${card} p-4`}>
+            <h3 className="text-sm font-bold text-[#4a3413]">Ranking da equipe</h3>
+            <div className="mt-2 overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="text-[10px] uppercase tracking-wider text-[#8a6a3a]">
+                  <tr><th className="py-1">Vendedor</th><th className="py-1">Ganhos</th><th className="py-1">Contatos</th><th className="py-1">Conversão</th><th className="py-1">SLA médio</th></tr>
+                </thead>
+                <tbody className="divide-y divide-[#f0dcc0]">
+                  {summary.team.slice(0, 5).map(member => (
+                    <tr key={member.seller}>
+                      <td className="py-1.5 font-semibold text-[#4a3413]">{member.seller}</td>
+                      <td className="py-1.5 tabular-nums">{member.won}</td>
+                      <td className="py-1.5 tabular-nums">{member.received}</td>
+                      <td className="py-1.5 tabular-nums">{member.conversion === null ? '—' : pct(member.conversion)}</td>
+                      <td className="py-1.5 tabular-nums">{member.slaMinutes === null ? '—' : `${member.slaMinutes} min`}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <section className={`${card} p-4`}>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <MessageSquare className="h-4 w-4 text-[#7a4a12]" />
+            <h2 className="text-sm font-bold text-[#4a3413]">Contatos para acompanhar</h2>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="flex gap-1 rounded-lg border border-[#e0cba0] bg-[#fffaf0] p-1">
+              <button type="button" aria-pressed={contactTab === 'novos'} onClick={() => setContactTab('novos')} className={`rounded px-2 py-1 text-[11px] font-semibold ${contactTab === 'novos' ? 'bg-[#7a4a12] text-white' : 'text-[#7a4a12] hover:bg-[#f7edd8]'}`}>Novos ({novos.length})</button>
+              <button type="button" aria-pressed={contactTab === 'atendimento'} onClick={() => setContactTab('atendimento')} className={`rounded px-2 py-1 text-[11px] font-semibold ${contactTab === 'atendimento' ? 'bg-[#7a4a12] text-white' : 'text-[#7a4a12] hover:bg-[#f7edd8]'}`}>Em atendimento ({emAtendimento.length})</button>
+            </div>
+            {onNavigateTo && <button type="button" onClick={go('leads')} className={ghost}>Ver todos <ArrowRight className="h-3.5 w-3.5" /></button>}
+          </div>
+        </div>
+        {contacts.length === 0 ? (
+          <p className={muted}>Nenhum contato nesta situação.</p>
+        ) : (
+          <ul className="divide-y divide-[#f0dcc0]">
+            {contacts.slice(0, 6).map(lead => {
+              const item = contactTab === 'novos'
+                ? lead
+                : { id: lead.id, name: lead.name, phone: lead.phone, origin: lead.source, vehicle: lead.vehicle_title || '', seller: lead.seller || '', minutes: null, duplicate: false };
+              return (
+                <li key={item.id} className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button type="button" onClick={go('leads')} className="text-sm font-semibold text-[#4a3413] hover:underline">{item.name}</button>
+                      <span className="rounded-full border border-[#e0cba0] bg-[#fdf3df] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#7a4a12]">{contactTab === 'novos' ? 'Novo' : 'Em atendimento'}</span>
+                      {item.duplicate && <span className="rounded-full border border-[#e8c98a] bg-[#fdf3df] px-2 py-0.5 text-[10px] font-semibold text-[#a86a12]">possível duplicado</span>}
+                    </div>
+                    <span className="block text-[11px] text-[#8a6a3a]">
+                      {item.phone} · {item.origin} · {item.vehicle || 'veículo não informado'} · {item.seller || 'sem vendedor'}
+                      {item.minutes !== null ? ` · aguardando ${formatElapsed(item.minutes)}` : ''}
+                    </span>
+                  </div>
+                  <div className="flex gap-2">
+                    <a href={whatsappHref(item.phone, `Olá ${item.name}, sou da loja e recebi seu contato!`)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[#0f7a52] px-2.5 text-[11px] font-semibold text-white hover:bg-[#0b5f40]">
+                      <PhoneCall className="h-3.5 w-3.5" />Abrir WhatsApp
+                    </a>
+                    {String(item.origin).toUpperCase() === 'OLX' && (
+                      <button type="button" onClick={go('olx')} className={ghost}>Responder na OLX</button>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      {tier >= 2 && hasRole(['gerente']) && (
+        <details open className={`${card} p-4`}>
+          <summary className="cursor-pointer text-sm font-bold text-[#4a3413]">Mais análises</summary>
+          <div className="mt-4 space-y-3">
+            <TierGate requiredTier={2}>
+              <div className="rounded-xl border border-[#f0dcc0] bg-[#fffaf0] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <TrendingUp className="h-4 w-4 text-[#0f7a52]" />
+                    <h3 className="text-sm font-bold text-[#4a3413]">Métricas do site</h3>
+                    {site.mode === 'local' && <span className="rounded-full border border-[#e0cba0] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#7a4a12]">modo local/teste</span>}
+                  </div>
+                  {onNavigateTo && <button type="button" onClick={go('analytics')} className={ghost}>Abrir métricas <ArrowRight className="h-3.5 w-3.5" /></button>}
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {[
+                    { title: 'Views de páginas', value: site.pageviews ? num(site.pageviews) : '—' },
+                    { title: 'Views de anúncios', value: site.adViews ? num(site.adViews) : '—' },
+                    { title: 'Cliques no WhatsApp', value: site.whatsapp ? num(site.whatsapp) : '—' },
+                    { title: 'Taxa de conversão', value: site.conversion === null ? '—' : pct(site.conversion) },
+                  ].map(item => (
+                    <div key={item.title} className="rounded-lg border border-[#f0dcc0] bg-white p-2">
+                      <span className="block text-[10px] uppercase tracking-wider text-[#8a6a3a]">{item.title}</span>
+                      <span className="text-base font-bold tabular-nums text-[#4a3413]">{item.value}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </TierGate>
+            <TierGate requiredTier={3}>
+              <div className="rounded-xl border border-[#f0dcc0] bg-[#fffaf0] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-[#0f7a52]" />
+                    <h3 className="text-sm font-bold text-[#4a3413]">Acompanhamento de contatos</h3>
+                  </div>
+                  {onNavigateTo && <button type="button" onClick={go('funnel')} className={ghost}>Abrir funil e giro <ArrowRight className="h-3.5 w-3.5" /></button>}
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-6">
+                  {[
+                    { title: 'Recebidos', value: leadStats.received },
+                    { title: 'Em atendimento', value: leadStats.em_atendimento },
+                    { title: 'Visita/Proposta', value: leadStats.visita + leadStats.proposta },
+                    { title: 'Ganhos', value: leadStats.ganho },
+                    { title: 'Perdidos', value: leadStats.perdido },
+                    { title: 'Conversão', value: leadStats.conversion === null ? '—' : pct(leadStats.conversion) },
+                  ].map(item => (
+                    <div key={item.title} className="rounded-lg border border-[#f0dcc0] bg-white p-2 text-center">
+                      <span className="block text-[10px] uppercase tracking-wider text-[#8a6a3a]">{item.title}</span>
+                      <span className="text-base font-bold tabular-nums text-[#4a3413]">{item.value}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </TierGate>
+          </div>
+        </details>
+      )}
+
+      {goalsOpen && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-[#e8d5a8] bg-[#fffaf0] p-5">
+            <div className="flex items-center justify-between">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-[#4a3413]"><Target className="h-4 w-4" />Configurar metas</h2>
+              <button type="button" aria-label="Fechar metas" onClick={() => setGoalsOpen(false)} className="rounded-lg p-1.5 text-[#6b4310] hover:bg-[#f7e7c6]"><X className="h-4 w-4" /></button>
+            </div>
+            <p className={`${muted} mt-1`}>Sem valores travados no código: as metas ficam salvas nesta loja.</p>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              {[
+                { key: 'unitsMonth', title: 'Unidades / mês' },
+                { key: 'revenueMonth', title: 'Faturamento / mês (R$)' },
+                { key: 'netMarginMonth', title: 'Margem líquida / mês (R$)' },
+                { key: 'slaMinutes', title: 'SLA de resposta (min)' },
+                { key: 'staleDays', title: 'Parado a partir de (dias)' },
+              ].map(field => (
+                <label key={field.key} className="text-[11px] font-semibold text-[#7a5a2e]">
+                  {field.title}
+                  <input
+                    type="number"
+                    min="0"
+                    value={goals[field.key]}
+                    onChange={event => setGoals(prev => ({ ...prev, [field.key]: Number(event.target.value) || 0 }))}
+                    className="mt-1 w-full rounded-lg border border-[#e0cba0] bg-white px-2 py-1.5 text-sm text-[#4a3413]"
+                  />
+                </label>
+              ))}
+            </div>
+            <div className="mt-4 flex justify-end gap-2">
+              <button type="button" className={ghost} onClick={() => setGoalsOpen(false)}>Cancelar</button>
+              <button type="button" className={primary} onClick={() => { setGoals(saveGoals(storeKey, goals)); setGoalsOpen(false); }}>Salvar metas</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
