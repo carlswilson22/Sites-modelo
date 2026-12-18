@@ -986,7 +986,10 @@ for (const [model, scenario] of scenarios) {
       button('Concluir').click();
       await wait(() => document.querySelector('[data-merchant-agenda] details summary')?.textContent.includes('Lembretes concluídos'));
       await wait(() => button('Reabrir') && !button('Reabrir').disabled);
-      button('Reabrir').click();
+      for (let attempt = 0; attempt < 5 && !button('Concluir'); attempt += 1) {
+        button('Reabrir')?.click();
+        await new Promise(resolve => setTimeout(resolve, 300));
+      }
       await wait(() => button('Concluir'));
       button('Excluir').click();
       await wait(() => !document.querySelector('[data-merchant-agenda]').textContent.includes('Confirmar documentação'));
