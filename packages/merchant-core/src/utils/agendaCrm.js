@@ -70,6 +70,7 @@ export const DEFAULT_AGENDA_SETTINGS = {
   visitDurationMinutes: 45,
   consignmentAlertDays: 7,
   workdays: [1, 2, 3, 4, 5, 6],
+  timeZone: 'America/Sao_Paulo',
   notifications: 'local',
 };
 
@@ -102,6 +103,7 @@ export function resolveAgendaSettings(raw = {}) {
     visitDurationMinutes: clamp(source.visitDurationMinutes, 15, 240, DEFAULT_AGENDA_SETTINGS.visitDurationMinutes),
     consignmentAlertDays: clamp(source.consignmentAlertDays, 0, 90, DEFAULT_AGENDA_SETTINGS.consignmentAlertDays),
     workdays: workdays.length ? workdays : DEFAULT_AGENDA_SETTINGS.workdays,
+    timeZone: typeof source.timeZone === 'string' && source.timeZone.trim() ? source.timeZone.trim() : DEFAULT_AGENDA_SETTINGS.timeZone,
     notifications: 'local',
   };
 }
@@ -125,16 +127,16 @@ export function writeAgendaSettings(storeKey, settings) {
   return resolved;
 }
 
-export function formatAgendaWhen(value) {
+export function formatAgendaWhen(value, timeZone = DEFAULT_AGENDA_SETTINGS.timeZone) {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return 'Data não informada';
-  return date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone });
 }
 
-export function formatAgendaDay(value) {
+export function formatAgendaDay(value, timeZone = DEFAULT_AGENDA_SETTINGS.timeZone) {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return '—';
-  return date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  return date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone });
 }
 
 export function formatAgendaTime(value) {
@@ -317,14 +319,32 @@ export function agendaKpis({ items = [], leads = [], settings, now = new Date() 
   };
 }
 
+export function zonedParts(date, timeZone = DEFAULT_AGENDA_SETTINGS.timeZone) {
+  if (!Number.isFinite(date?.getTime?.())) return null;
+  let parts;
+  try {
+    parts = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(date);
+  } catch {
+    parts = new Intl.DateTimeFormat('en-US', { weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(date);
+  }
+  const read = type => parts.find(part => part.type === type)?.value || '';
+  const weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(read('weekday'));
+  const hour = Number(read('hour')) % 24;
+  const minute = Number(read('minute'));
+  if (weekday < 0 || !Number.isFinite(hour) || !Number.isFinite(minute)) return null;
+  return { weekday, hour, minute };
+}
+
 export function withinBusinessHours(value, settings) {
   const resolved = resolveAgendaSettings(settings);
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return false;
-  if (!resolved.workdays.includes(date.getDay())) return false;
+  const parts = zonedParts(date, resolved.timeZone);
+  if (!parts) return false;
+  if (!resolved.workdays.includes(parts.weekday)) return false;
   const [openHour, openMinute] = resolved.openTime.split(':').map(Number);
   const [closeHour, closeMinute] = resolved.closeTime.split(':').map(Number);
-  const minutes = date.getHours() * 60 + date.getMinutes();
+  const minutes = parts.hour * 60 + parts.minute;
   return minutes >= openHour * 60 + openMinute && minutes <= closeHour * 60 + closeMinute;
 }
 
