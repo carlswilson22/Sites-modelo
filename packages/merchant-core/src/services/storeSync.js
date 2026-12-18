@@ -18,7 +18,7 @@ import { applyPriceDrop, vehiclePrice } from '../utils/priceAlerts.js';
 import { isRemote } from './remote.js';
 import { remoteStoreSync } from './storeSyncRemote.js';
 import { demoDaysInStock, demoLeads } from '../data/demoShowcase.js';
-const RECORD_COLLECTIONS = ['clients', 'contracts', 'expenses', 'reminders'];
+const RECORD_COLLECTIONS = ['clients', 'contracts', 'expenses', 'reminders', 'fixed_expenses'];
 
 function readLeadsForMutation(storeKey, fallback) {
   const raw = localStorage.getItem(`store_leads_${storeKey}`);

@@ -1,151 +1,257 @@
-import React, { useEffect, useState } from 'react';
-import { DollarSign, Plus, Lock, Car, Pencil, Trash2 } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, Cloud, Database, DollarSign, Download, Lock, Plus, Search, Upload } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { apiClient } from '../services/apiClient';
-import { storeSync } from '../services/storeSync';
-import { expenseCategories, summarizeVehicleFinancial, validateExpense } from '../utils/financial';
+import { financeRepository } from '../services/financeRepository';
+import { FinanceEntryForm, blankEntry } from '../components/finance/FinanceEntryForm.jsx';
+import { FinanceLedgerTable } from '../components/finance/FinanceLedgerTable.jsx';
+import { FinanceStoreExpensesTab } from '../components/finance/FinanceStoreExpensesTab.jsx';
+import { FinanceSummaryCards } from '../components/finance/FinanceSummaryCards.jsx';
+import {
+  FINANCE_CATEGORIES, formatBrl, formatCount, parseAmount, summarizeVehicleLedger, toCsv
+} from '../utils/financeLedger.js';
+import {
+  finCard, finField, finGhost, finMuted, finPrimary, finSecondary, finSubCard, finTabActive, finTabIdle
+} from '../components/finance/financeTheme.js';
 
-const money = value => Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const blankExpense = () => {
-  const date = new Date();
-  return { category: 'compra', description: '', amount: '', expense_date: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}` };
+const readJson = key => {
+  try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; }
 };
-const inputClass = 'mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-emerald-400';
+const displayDate = value => (/^\d{4}-\d{2}-\d{2}$/.test(String(value || '')) ? String(value).split('-').reverse().join('/') : '—');
+const STATUS_LABEL = { disponivel: 'Em estoque', reservado: 'Reservado', vendido: 'Vendido', devolvido: 'Devolvido' };
 
 export function FinancialView({ storeKey = 'autoelite', vehicles = [] }) {
   const { hasRole } = useAuth();
-  if (!hasRole(['proprietario'])) return <div className="p-8 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-center max-w-lg mx-auto my-12 space-y-3">
-    <Lock className="w-10 h-10 text-rose-400 mx-auto" />
-    <h2 className="text-lg font-bold text-white">Acesso restrito ao proprietário</h2>
-    <p className="text-sm text-slate-300">Custos de aquisição e resultados financeiros são acessíveis apenas pelo proprietário da loja.</p>
+  if (!hasRole(['proprietario'])) return <div className="mx-auto my-12 max-w-lg space-y-3 rounded-2xl border border-rose-300 bg-rose-50 p-8 text-center">
+    <Lock className="mx-auto h-10 w-10 text-rose-500" />
+    <h2 className="text-lg font-bold text-rose-900">Acesso restrito ao proprietário</h2>
+    <p className="text-sm text-rose-800">Custos de aquisição e resultados financeiros são acessíveis apenas pelo proprietário da loja.</p>
   </div>;
   return <FinancialWorkspace key={storeKey} storeKey={storeKey} vehicles={vehicles} />;
 }
 
 function FinancialWorkspace({ storeKey, vehicles }) {
+  const [tab, setTab] = useState('veiculo');
   const [selectedId, setSelectedId] = useState('');
-  const [records, setRecords] = useState([]);
-  const [editingId, setEditingId] = useState(null);
-  const [form, setForm] = useState(blankExpense);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('todos');
+  const [vehicleEntries, setVehicleEntries] = useState([]);
+  const [storeEntries, setStoreEntries] = useState([]);
   const [showForm, setShowForm] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
-  const currentVehicle = vehicles.find(vehicle => String(vehicle.id) === selectedId) || vehicles[0] || null;
-  const summary = summarizeVehicleFinancial(currentVehicle, records);
+  const isRemote = financeRepository.isRemote();
 
-  const isRemote = Boolean(storeSync.isRemote);
+  const filteredVehicles = useMemo(() => vehicles.filter(vehicle => {
+    const term = search.trim().toLowerCase();
+    const status = String(vehicle.status || 'disponivel').toLowerCase();
+    if (statusFilter !== 'todos' && status !== statusFilter) return false;
+    if (!term) return true;
+    return `${vehicle.title || vehicle.nome} ${vehicle.plate || ''} ${vehicle.id}`.toLowerCase().includes(term);
+  }), [vehicles, search, statusFilter]);
+
+  const currentVehicle = filteredVehicles.find(vehicle => String(vehicle.id) === selectedId) || filteredVehicles[0] || null;
+  const consigned = ['consignado', 'consignacao'].includes(String(currentVehicle?.ownership_type || currentVehicle?.tipo || '').toLowerCase());
+
+  const params = useMemo(() => {
+    const dre = readJson(`dre_params_${storeKey}`) || {};
+    const market = readJson(`market_pricing_params_${storeKey}`) || {};
+    const policy = dre.commissionPolicy || {};
+    return {
+      commissionRatePercent: policy.model === 'percentual_venda' ? parseAmount(policy.ratePercent) : 0,
+      salesTaxPercent: parseAmount(dre.taxRates?.salesTaxPercent),
+      monthlyCapitalRatePercent: parseAmount(market.monthlyCapitalRatePercent)
+    };
+  }, [storeKey]);
+
+  const budget = useMemo(() => {
+    const records = readJson(`fipe_evaluations_${storeKey}`);
+    if (!Array.isArray(records) || !currentVehicle) return null;
+    const plate = String(currentVehicle.plate || '').toLowerCase();
+    const model = String(currentVehicle.title || currentVehicle.nome || '').toLowerCase();
+    const match = records.find(item => (plate && String(item.vehicle?.plate || '').toLowerCase() === plate)
+      || (model && String(item.vehicle?.model || '').toLowerCase() && model.includes(String(item.vehicle.model).toLowerCase())));
+    const value = parseAmount(match?.costs?.preparation ?? match?.result?.preparation);
+    return value > 0 ? value : null;
+  }, [storeKey, currentVehicle]);
+
+  const summary = useMemo(() => summarizeVehicleLedger({ vehicle: currentVehicle, entries: vehicleEntries, params }), [currentVehicle, vehicleEntries, params]);
+
   useEffect(() => {
-    if (isRemote) return undefined;
-    try { setRecords(storeSync.getRecords(storeKey, 'expenses')); }
-    catch { setError('Não foi possível carregar os gastos salvos. Os dados existentes foram preservados.'); }
-    return storeSync.subscribe(storeKey, detail => {
-      if (detail.type === 'EXPENSES_UPDATED') setRecords(detail.expenses);
+    try {
+      setVehicleEntries(financeRepository.list(storeKey, 'vehicle'));
+      setStoreEntries(financeRepository.list(storeKey, 'store'));
+      setError('');
+    } catch (failure) { setError(failure.message); }
+    return financeRepository.subscribe(storeKey, ({ scope, records }) => {
+      if (scope === 'vehicle') setVehicleEntries(records);
+      if (scope === 'store') setStoreEntries(records);
     });
-  }, [storeKey, isRemote]);
+  }, [storeKey]);
 
-  useEffect(() => {
-    if (!isRemote) return undefined;
-    if (!currentVehicle?.id) { setRecords([]); return undefined; }
-    let active = true;
-    apiClient.getVehicleFinancial(currentVehicle.id)
-      .then(res => { if (active) { setRecords(Array.isArray(res?.expenses) ? res.expenses : []); setError(''); } })
-      .catch(failure => { if (active) setError(failure.message || 'Não foi possível carregar os gastos deste veículo.'); });
-    return () => { active = false; };
-  }, [isRemote, currentVehicle?.id]);
+  useEffect(() => { setShowForm(false); setEditing(null); setFeedback(''); }, [currentVehicle?.id]);
 
-  useEffect(() => {
-    setShowForm(false); setEditingId(null); setForm(blankExpense()); setFeedback('');
-  }, [currentVehicle?.id]);
+  const reload = () => {
+    setVehicleEntries(financeRepository.list(storeKey, 'vehicle'));
+    setStoreEntries(financeRepository.list(storeKey, 'store'));
+  };
 
-  const saveExpense = async event => {
-    event.preventDefault();
+  const saveEntry = async (payload, id, scope = 'vehicle') => {
+    setSaving(true);
     try {
-      const expense = validateExpense(form, currentVehicle?.id);
-      if (isRemote) {
-        if (editingId !== null) throw new Error('A edição de lançamentos financeiros ainda não está disponível no servidor.');
-        await apiClient.createVehicleExpense({ ...expense, vehicle_id: Number(expense.vehicle_id) });
-        const fresh = await apiClient.getVehicleFinancial(currentVehicle.id);
-        setRecords(Array.isArray(fresh?.expenses) ? fresh.expenses : []);
-      } else {
-        const original = editingId === null ? {} : records.find(record => record.id === editingId);
-        if (!original) throw new Error('Este lançamento foi removido em outra aba. Cancele a edição e atualize a lista.');
-        setRecords(await storeSync.saveRecord(storeKey, 'expenses', { ...original, ...expense }));
+      const record = { ...payload, id: id || undefined, vehicle_id: scope === 'store' ? null : currentVehicle?.id };
+      await financeRepository.save(storeKey, scope, record);
+      if (scope === 'store' && payload.recurring && payload.status === 'pago') {
+        const next = new Date(payload.competence_date);
+        next.setMonth(next.getMonth() + 1);
+        await financeRepository.save(storeKey, 'store', {
+          ...record, id: undefined, status: 'a_pagar', payment_date: '', payment_method: '',
+          due_date: next.toISOString().slice(0, 10), competence_date: next.toISOString().slice(0, 10)
+        });
       }
-      setError(''); setFeedback(editingId === null ? 'Gasto registrado.' : 'Gasto atualizado.');
-      setShowForm(false); setEditingId(null); setForm(blankExpense());
-    } catch (failure) { setError(failure.message || 'Não foi possível salvar o gasto. Verifique os dados informados.'); }
+      reload();
+      setError(''); setFeedback(id ? 'Lançamento atualizado.' : 'Lançamento registrado.');
+      setShowForm(false); setEditing(null);
+    } catch (failure) { setError(failure.message); throw failure; }
+    finally { setSaving(false); }
   };
 
-  const removeExpense = async expense => {
-    if (isRemote) {
-      setError('A remoção de lançamentos financeiros ainda não está disponível no servidor.');
-      return;
-    }
-    if (!window.confirm(`Remover o lançamento “${expense.description}”?`)) return;
+  const removeEntry = async (item, scope = 'vehicle') => {
+    const reason = window.prompt(`Motivo da exclusão de "${item.description}" (registrado na trilha de auditoria):`, '');
+    if (reason === null) return;
+    if (!reason.trim()) { setError('Informe o motivo da exclusão para manter a trilha de auditoria.'); return; }
     try {
-      setRecords(await storeSync.deleteRecord(storeKey, 'expenses', expense.id));
-      if (expense.id === editingId) { setShowForm(false); setEditingId(null); }
-      setError(''); setFeedback('Gasto removido.');
-    } catch (failure) { setError(failure.message || 'Não foi possível remover o lançamento.'); }
+      await financeRepository.remove(storeKey, scope, item.id);
+      reload();
+      setError(''); setFeedback(`Lançamento excluído. Motivo registrado: ${reason.trim()}`);
+    } catch (failure) { setError(failure.message); }
   };
 
-  return <div className="space-y-6">
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+  const markPaid = async item => {
+    try {
+      await financeRepository.save(storeKey, item.vehicle_id ? 'vehicle' : 'store', {
+        ...item, status: 'pago', payment_date: new Date().toISOString().slice(0, 10), payment_method: item.payment_method || 'PIX'
+      });
+      reload();
+      setError(''); setFeedback('Lançamento marcado como pago.');
+    } catch (failure) { setError(failure.message); }
+  };
+
+  const exportBackup = () => {
+    const blob = new Blob([financeRepository.exportBackup(storeKey)], { type: 'application/json' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `financeiro_${storeKey}.json`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  };
+
+  const importBackup = file => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const total = financeRepository.importBackup(storeKey, String(reader.result));
+        reload();
+        setError(''); setFeedback(`${formatCount(total, 'lançamento importado', 'lançamentos importados')}.`);
+      } catch (failure) { setError(failure.message); }
+    };
+    reader.readAsText(file);
+  };
+
+  const exportDossier = () => {
+    const rows = summary.entries.map(item => [
+      displayDate(item.competence_date), FINANCE_CATEGORIES[item.category]?.label || item.category,
+      item.description, item.vendor, item.status, item.responsibility === 'repasse' ? 'Abater do repasse' : 'Loja', item.amount
+    ]);
+    const csv = toCsv(rows, ['Competência', 'Categoria', 'Descrição', 'Fornecedor', 'Status', 'Responsabilidade', 'Valor (R$)']);
+    const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `dossie_veiculo_${currentVehicle?.id || 'loja'}.csv`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  };
+
+  return <div className="space-y-4" data-finance-view>
+    <div className="flex flex-col justify-between gap-3 border-b border-[#e8d5a8] pb-4 sm:flex-row sm:items-center">
       <div>
-        <h1 className="text-2xl font-bold text-white flex items-center gap-2"><DollarSign className="w-6 h-6 text-emerald-400" />Financeiro por veículo</h1>
-        <p className="mt-2 text-sm text-slate-400">{isRemote ? 'Registre a aquisição e os gastos da loja sincronizados no servidor.' : 'Registre a aquisição e os gastos da loja. Os lançamentos ficam salvos neste navegador, separados por loja.'}</p>
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-[#4a3413]"><DollarSign className="h-6 w-6 text-[#0f7a52]" />Financeiro por veículo</h1>
+        <p className={`mt-1 text-sm ${finMuted}`}>Custos por veículo e despesas fixas da loja, integrados ao plano de contas da DRE.</p>
       </div>
-      <button type="button" disabled={!currentVehicle} onClick={() => { setEditingId(null); setForm(blankExpense()); setShowForm(true); setError(''); setFeedback(''); }} className="shrink-0 self-start min-h-11 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold flex items-center gap-2 disabled:opacity-50"><Plus className="w-4 h-4" />Lançar gasto</button>
+      <button type="button" disabled={tab === 'veiculo' && !currentVehicle} onClick={() => { setEditing(null); setShowForm(true); setError(''); setFeedback(''); }} className={finPrimary}><Plus className="h-4 w-4" />Novo lançamento</button>
     </div>
-    {error && <p role="alert" className="p-3 rounded-xl border border-rose-500/40 bg-rose-500/10 text-sm text-rose-200">{error}</p>}
-    {feedback && <p role="status" className="text-sm text-emerald-300">{feedback}</p>}
-    {!currentVehicle ? <div className="p-6 rounded-2xl border border-slate-800 bg-slate-900 text-slate-300">Cadastre um veículo no estoque para começar a registrar custos.</div> : <>
-      <label className="block p-4 rounded-2xl border border-slate-800 bg-slate-900 text-sm text-slate-300">
-        <span className="flex items-center gap-2 font-semibold"><Car className="w-4 h-4" />Veículo</span>
-        <select value={String(currentVehicle.id)} onChange={event => setSelectedId(event.target.value)} className={inputClass}>
-          {vehicles.map(vehicle => <option key={vehicle.id} value={String(vehicle.id)}>{vehicle.title || vehicle.nome} — {vehicle.status === 'vendido' ? 'Vendido' : 'Em estoque'}</option>)}
-        </select>
-      </label>
 
-      {showForm && <section className="p-5 rounded-2xl border border-emerald-600/40 bg-slate-900">
-        <h2 className="text-lg font-semibold text-white mb-4">{editingId === null ? 'Novo lançamento' : 'Editar lançamento'}</h2>
-        <form onSubmit={saveExpense} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <label className="text-sm text-slate-300">Categoria<select required value={form.category} onChange={event => setForm({ ...form, category: event.target.value })} className={inputClass}>{Object.entries(expenseCategories).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-          <label className="text-sm text-slate-300">Data<input required type="date" value={form.expense_date} onChange={event => setForm({ ...form, expense_date: event.target.value })} className={inputClass} /></label>
-          <label className="sm:col-span-2 text-sm text-slate-300">Descrição<input required maxLength={300} value={form.description} onChange={event => setForm({ ...form, description: event.target.value })} className={inputClass} placeholder="Ex.: aquisição do veículo ou revisão de entrega" /></label>
-          <label className="text-sm text-slate-300">Valor (R$)<input required type="number" inputMode="decimal" min="0.01" step="0.01" value={form.amount} onChange={event => setForm({ ...form, amount: event.target.value })} className={inputClass} /></label>
-          <div className="flex justify-end items-end gap-3 sm:col-span-2">
-            <button type="button" onClick={() => { setShowForm(false); setEditingId(null); }} className="px-4 min-h-11 rounded-xl border border-slate-600 text-slate-200">Cancelar</button>
-            <button type="submit" className="px-4 min-h-11 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">Salvar lançamento</button>
+    <div className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 text-sm ${isRemote ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-amber-300 bg-amber-50 text-amber-900'}`} data-finance-mode={isRemote ? 'cloud' : 'local'}>
+      <span className="flex items-center gap-2">{isRemote ? <Cloud className="h-4 w-4" /> : <Database className="h-4 w-4" />}
+        {isRemote ? 'Sincronizado na nuvem.' : 'Modo local (salvo apenas neste navegador) — dados não são sincronizados entre dispositivos; faça backup antes de limpar o cache.'}
+      </span>
+      {!isRemote && <span className="flex flex-wrap gap-2">
+        <button type="button" onClick={exportBackup} className={finSecondary}><Download className="h-4 w-4" />Exportar Backup (JSON)</button>
+        <label className={`${finSecondary} cursor-pointer`}><Upload className="h-4 w-4" />Importar Backup
+          <input type="file" accept="application/json" className="hidden" onChange={event => importBackup(event.target.files?.[0])} />
+        </label>
+      </span>}
+    </div>
+
+    {error && <p role="alert" className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+    {feedback && <p role="status" className="text-sm text-[#0f7a52]">{feedback}</p>}
+
+    <div role="tablist" aria-label="Financeiro" className="flex flex-wrap gap-2">
+      {[{ id: 'veiculo', label: 'Por Veículo' }, { id: 'loja', label: 'Despesas da Loja (Fixas)' }].map(item => <button key={item.id} type="button" role="tab" aria-selected={tab === item.id}
+        onClick={() => { setTab(item.id); setShowForm(false); setEditing(null); }}
+        className={`min-h-11 rounded-xl border px-4 text-sm font-bold ${tab === item.id ? finTabActive : finTabIdle}`}>{item.label}</button>)}
+    </div>
+
+    {tab === 'loja' ? <FinanceStoreExpensesTab entries={storeEntries} saving={saving}
+      onSave={(payload, id) => saveEntry(payload, id, 'store')} onDelete={item => removeEntry(item, 'store')}
+      onPay={markPaid} onExport={exportDossier} />
+      : !currentVehicle ? <div className={`${finCard} text-sm ${finMuted}`}>Cadastre um veículo no estoque para começar a registrar custos.</div>
+      : <div className="space-y-4">
+        <section className={finCard}>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <label className="text-sm font-medium text-[#5b3a12]">Buscar veículo
+              <span className="relative mt-1 block"><Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-[#8a6a3a]" />
+                <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Modelo, marca, placa ou código" className={`${finField} pl-9`} /></span>
+            </label>
+            <label className="text-sm font-medium text-[#5b3a12]">Status
+              <select value={statusFilter} onChange={event => setStatusFilter(event.target.value)} className={finField}>
+                {[['todos', 'Todos'], ['disponivel', 'Em estoque'], ['reservado', 'Reservado'], ['vendido', 'Vendido'], ['devolvido', 'Devolvido']].map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              </select>
+            </label>
+            <label className="text-sm font-medium text-[#5b3a12]">Veículo
+              <select value={String(currentVehicle.id)} onChange={event => setSelectedId(event.target.value)} className={finField}>
+                {filteredVehicles.map(vehicle => <option key={vehicle.id} value={String(vehicle.id)}>{vehicle.title || vehicle.nome} — {STATUS_LABEL[String(vehicle.status || 'disponivel').toLowerCase()] || vehicle.status}</option>)}
+              </select>
+            </label>
           </div>
-        </form>
-      </section>}
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 rounded-xl border border-[#efe1c4] bg-[#fffaf0] p-3 text-xs text-[#6b4310]" data-finance-vehicle-meta>
+            <span><strong>Ano/Modelo:</strong> {currentVehicle.ano || currentVehicle.year || '—'}</span>
+            <span><strong>Placa/ID:</strong> {currentVehicle.plate || currentVehicle.id}</span>
+            <span><strong>Tipo:</strong> {consigned ? 'Consignado' : 'Próprio'}</span>
+            <span><strong>Status:</strong> {STATUS_LABEL[String(currentVehicle.status || 'disponivel').toLowerCase()] || currentVehicle.status}</span>
+            <span><strong>Entrada:</strong> {displayDate(currentVehicle.createdAt?.slice(0, 10))}</span>
+            <span className={summary.days > 60 ? 'font-bold text-rose-700' : summary.days > 45 ? 'font-bold text-amber-700' : ''}><strong>Dias em estoque:</strong> {summary.days}</span>
+            <span><strong>Orçamento previsto:</strong> {budget === null ? '—' : formatBrl(budget)}</span>
+          </div>
+        </section>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Metric label={summary.hasConfirmedSale ? 'Valor efetivo da venda' : 'Preço anunciado'} value={money(summary.salePrice)} detail={summary.hasConfirmedSale ? 'Venda confirmada no cadastro' : 'Valor cadastrado no estoque'} />
-        <Metric label="Custos registrados" value={money(summary.totalCost)} detail={`Aquisição: ${money(summary.acquisition)} · Outros: ${money(summary.operatingCosts)}`} />
-        <Metric label={summary.hasConfirmedSale ? 'Resultado realizado' : 'Resultado estimado'} value={summary.profit === null ? 'Aguardando dados' : money(summary.profit)} detail={summary.marginPct === null ? 'Registre a aquisição e o valor de venda para calcular.' : `Margem de ${summary.marginPct.toLocaleString('pt-BR')}% sobre a venda; considera apenas custos registrados.`} />
-      </div>
-      {!summary.hasPurchase && <p className="p-3 rounded-xl border border-amber-500/30 bg-amber-500/10 text-sm text-amber-200">O custo de aquisição ainda não foi registrado. O resultado não será calculado até que haja um lançamento de compra.</p>}
-      {currentVehicle.status === 'vendido' && !summary.hasConfirmedSale && <p className="text-sm text-amber-200">Este veículo está vendido, mas não possui valor efetivo de venda confirmado. O resultado mostrado continua sendo uma estimativa pelo preço anunciado.</p>}
+        <FinanceSummaryCards vehicle={currentVehicle} summary={summary} budget={budget}
+          onLaunchAcquisition={() => { setEditing({ ...blankEntry('vehicle'), kind: 'aquisicao', category: 'aquisicao', description: 'Aquisição do veículo' }); setShowForm(true); }} />
 
-      <section className="rounded-2xl border border-slate-800 bg-slate-900 overflow-hidden">
-        <div className="p-4 border-b border-slate-800 flex items-center justify-between gap-3"><h2 className="font-semibold text-white">Lançamentos do veículo</h2><span className="text-sm text-slate-400">{summary.expenses.length} registro(s)</span></div>
-        {!summary.expenses.length && <p className="p-5 text-sm text-slate-400">Nenhum gasto registrado para este veículo.</p>}
-        <ul className="divide-y divide-slate-800">{summary.expenses.map(expense => <li key={expense.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="min-w-0"><p className="font-medium text-white break-words">{expense.description}</p><p className="text-sm text-slate-400 mt-1">{expenseCategories[expense.category] || expense.category} · {displayDate(expense.expense_date || expense.date)}</p></div>
-          <div className="flex items-center gap-3 shrink-0"><span className="text-rose-300 font-semibold">{money(expense.amount)}</span>{!isRemote && <><button type="button" aria-label={`Editar ${expense.description}`} onClick={() => { setEditingId(expense.id); setForm({ category: expense.category, description: expense.description, amount: expense.amount, expense_date: expense.expense_date || '' }); setShowForm(true); setError(''); setFeedback(''); }} className="p-2.5 rounded-lg border border-slate-600 text-slate-200 hover:bg-slate-800"><Pencil className="w-4 h-4" /></button><button type="button" aria-label={`Remover ${expense.description}`} onClick={() => removeExpense(expense)} className="p-2.5 rounded-lg border border-rose-500/30 text-rose-300 hover:bg-rose-500/10"><Trash2 className="w-4 h-4" /></button></>}</div>
-        </li>)}</ul>
-      </section>
-    </>}
+        {showForm && <section className={finCard} data-finance-form>
+          <h2 className="mb-3 text-lg font-semibold text-[#4a3413]">{editing ? 'Editar lançamento' : 'Novo lançamento'}</h2>
+          <FinanceEntryForm scope="vehicle" vehicleId={currentVehicle.id} consigned={consigned}
+            initial={editing ? { ...blankEntry('vehicle'), ...editing, amount: formatBrl(editing.amount).replace('R$', '').trim() } : blankEntry('vehicle')}
+            onSubmit={payload => saveEntry(payload, editing?.id ?? null, 'vehicle')}
+            onCancel={() => { setShowForm(false); setEditing(null); }} saving={saving} />
+        </section>}
+
+        <FinanceLedgerTable scope="vehicle" entries={summary.entries} onExport={exportDossier}
+          onEdit={item => { setEditing(item); setShowForm(true); }}
+          onPay={markPaid} onDuplicate={item => saveEntry({ ...item, id: undefined, description: `${item.description} (cópia)` }, null, 'vehicle')}
+          onDelete={item => removeEntry(item, 'vehicle')} />
+      </div>}
   </div>;
-}
-
-function Metric({ label, value, detail }) {
-  return <div className="p-5 rounded-2xl border border-slate-800 bg-slate-900"><h2 className="text-sm text-slate-400">{label}</h2><p className="mt-2 text-2xl font-bold text-white">{value}</p><p className="mt-2 text-xs text-slate-400 leading-relaxed">{detail}</p></div>;
-}
-
-function displayDate(value) {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return value.split('-').reverse().join('/');
-  return value || 'Sem data';
 }

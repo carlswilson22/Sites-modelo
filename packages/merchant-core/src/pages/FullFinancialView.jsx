@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { downloadBlob } from '../utils/storyArt.js';
 import { summarizeVehicleFinancial } from '../utils/financial.js';
+import { mergeFixedExpenses } from '../utils/financeLedger.js';
 import { storeSync } from '../services/storeSync.js';
 import {
   buildDreStatement, DRE_PERIODS, DRE_REGIMES, DRE_ORIGINS, TAX_REGIMES
@@ -92,13 +93,18 @@ export function FullFinancialView({ dealership = {}, vehicles = [], storeKey = '
     try { return storeSync.getRecords(storeKey, 'expenses'); } catch { return []; }
   }, [storeKey]);
 
+  const ledgerFixed = useMemo(() => {
+    try { return storeSync.getRecords(storeKey, 'fixed_expenses'); } catch { return []; }
+  }, [storeKey]);
+
   const statement = useMemo(() => {
     try {
-      return buildDreStatement({ vehicles, expenses, params, period: { id: periodId, ...custom }, regime, origin });
+      const merged = { ...params, fixedExpenses: mergeFixedExpenses(params, ledgerFixed) };
+      return buildDreStatement({ vehicles, expenses, params: merged, period: { id: periodId, ...custom }, regime, origin });
     } catch (failure) {
       return { error: failure.message };
     }
-  }, [vehicles, expenses, params, periodId, custom, regime, origin]);
+  }, [vehicles, expenses, params, ledgerFixed, periodId, custom, regime, origin]);
 
   const policy = useMemo(() => normalizeCommissionPolicy(params.commissionPolicy), [params.commissionPolicy]);
 

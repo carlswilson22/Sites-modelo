@@ -93,7 +93,8 @@ function emptyMetrics() {
 function collectMetrics({ vehicles, expenses, params, range, regime, origin }) {
   const metrics = emptyMetrics();
   const policy = normalizeCommissionPolicy(params.commissionPolicy);
-  const summaries = new Map(vehicles.map(vehicle => [vehicle.id, summarizeVehicleFinancial(vehicle, expenses)]));
+  const ledgerExpenses = expenses.filter(item => !item?.auto);
+  const summaries = new Map(vehicles.map(vehicle => [vehicle.id, summarizeVehicleFinancial(vehicle, ledgerExpenses)]));
   const inRange = value => value !== null && value >= range.start && value <= range.end;
   const wantsOwn = origin === 'all' || origin === 'own';
   const wantsConsigned = origin === 'all' || origin === 'consigned';
@@ -240,7 +241,8 @@ function monthlySeries({ vehicles, expenses, params, range, regime, origin }) {
 
 function stockPosition({ vehicles, expenses, now }) {
   const active = vehicles.filter(vehicle => vehicle.status !== 'vendido');
-  const summaries = new Map(vehicles.map(vehicle => [vehicle.id, summarizeVehicleFinancial(vehicle, expenses)]));
+  const ledgerExpenses = expenses.filter(item => !item?.auto);
+  const summaries = new Map(vehicles.map(vehicle => [vehicle.id, summarizeVehicleFinancial(vehicle, ledgerExpenses)]));
   const price = vehicle => Number(vehicle.price ?? vehicle.preco) || 0;
   const days = vehicle => {
     const value = Number(vehicle.days_in_stock ?? vehicle.daysInStock);
