@@ -33,37 +33,38 @@ export async function runSeed(tier = 1) {
   insertUser.run('Lucas Lima (Atendente)', 'atendente@lojaexemplo.com.br', defaultPassword, 'atendente', tier);
 
   // 2. Veículos Fictícios de Demonstração
+  const isoDaysAgo = (days) => new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
   const insertVehicle = db.prepare(`
-    INSERT INTO vehicles (title, version, category, year, km, transmission, fuel, color, doors, engine, power, price, status, ownership_type, is_published, days_in_stock, notes, fipe_reference_price, fipe_code)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO vehicles (title, version, category, year, km, transmission, fuel, color, doors, engine, power, price, status, lifecycle_status, ownership_type, is_published, days_in_stock, entry_date, notes, fipe_reference_price, fipe_code)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
   // Carro 1: Estoque próprio, ativo
   const c1 = insertVehicle.run(
     'Sedan Urbano Confort', '1.0 Flex Manual', 'sedan', '2022/2023', 28500,
     'Manual', 'Flex', 'Prata Sirius', 4, '1.0 3 cil.', '82 cv', 68900,
-    'disponivel', 'proprio', 1, 14, 'Veículo de único dono, revisões em concessionária.', 69500, '001234-5'
+    'disponivel', 'disponivel', 'proprio', 1, 14, isoDaysAgo(14), 'Veículo de único dono, revisões em concessionária.', 69500, '001234-5'
   );
 
-  // Carro 2: SUV Premium, estoque há 65 dias (alerta de parado > 60d)
+  // Carro 2: SUV Premium, estoque há 68 dias (alerta de parado > 60d)
   const c2 = insertVehicle.run(
     'Aventureiro Cross Pro', '1.6 16V Automático', 'suv', '2021/2022', 49200,
     'Automático', 'Flex', 'Cinza Chumbo', 4, '1.6 16V', '118 cv', 89900,
-    'disponivel', 'proprio', 1, 68, 'Requer revisão de preço sugerida pelo sistema de giro.', 91200, '002345-6'
+    'disponivel', 'disponivel', 'proprio', 1, 68, isoDaysAgo(68), 'Requer revisão de preço sugerida pelo sistema de giro.', 91200, '002345-6'
   );
 
   // Carro 3: Hatch Econômico, Consignado (Nível 3)
   const c3 = insertVehicle.run(
     'Compacto Smart Plus', '1.0 Turbo AT', 'hatch', '2023/2024', 12300,
     'Automático', 'Flex', 'Branco Polar', 4, '1.0 Turbo', '105 cv', 77500,
-    'disponivel', 'consignado', 1, 8, 'Consignação com proprietário particular.', 78000, '003456-7'
+    'disponivel', 'disponivel', 'consignado', 1, 8, isoDaysAgo(8), 'Consignação com proprietário particular.', 78000, '003456-7'
   );
 
   // Carro 4: Vendido no mês (para métricas)
   const c4 = insertVehicle.run(
     'Executivo Sport Line', '2.0 Turbo AWD', 'sedan', '2022/2022', 34000,
     'Automático', 'Gasolina', 'Preto Obsidian', 4, '2.0 Turbo', '211 cv', 145000,
-    'vendido', 'proprio', 0, 42, 'Venda fechada com financiamento aprovado.', 144500, '004567-8'
+    'vendido', 'vendido', 'proprio', 0, 42, isoDaysAgo(42), 'Venda fechada com financiamento aprovado.', 144500, '004567-8'
   );
 
   // 3. Fotos: a demonstração não carrega fotos fictícias (as imagens dos protótipos antigos não existem no servidor).

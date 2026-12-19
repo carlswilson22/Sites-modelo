@@ -493,6 +493,27 @@ paths:
           description: "Perfil sem permissão."
         "404":
           description: "Não encontrado ou módulo não contratado."
+  "/api/vehicles/export":
+    get:
+      tags:
+        - "Estoque"
+      summary: "Exportar estoque em CSV"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `inventory`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "inventory"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
   "/api/vehicles/import":
     post:
       tags:
@@ -545,7 +566,7 @@ paths:
     delete:
       tags:
         - "Estoque"
-      summary: "Remover veículo"
+      summary: "Remover veículo (bloqueado se houver histórico)"
       description: "Equipe autenticada: proprietário, gerente. Exige o módulo `inventory`."
       x-access: "staff"
       x-roles:
@@ -567,6 +588,33 @@ paths:
           description: "Sem sessão válida."
         "403":
           description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
+  "/api/vehicles/{id}/transition":
+    post:
+      tags:
+        - "Estoque"
+      summary: "Executar transição de status (reservar, vender, devolver, arquivar)"
+      description: "Equipe autenticada (todos os perfis). Exige o módulo `inventory`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+        - "gerente"
+        - "atendente"
+      x-module: "inventory"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
         "404":
           description: "Não encontrado ou módulo não contratado."
   "/api/vehicles/{id}/photos":

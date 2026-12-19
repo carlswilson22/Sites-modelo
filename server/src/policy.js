@@ -13,8 +13,9 @@ export const POLICY = [
   ['POST', /^\/api\/auth\/(login|logout|recover|reset)$/, { access: 'public' }],
   ['GET', /^\/api\/auth\/me$/, { access: 'staff' }],
   ['POST', /^\/api\/auth\/change-password$/, { access: 'staff' }],
-  // Consulta por placa: antes da regra pública de /api/vehicles/:slug, senão 'lookup' seria lido como slug.
+  // Consulta por placa e exportação: antes da regra pública de /api/vehicles/:slug, senão seriam lidos como slug.
   ['GET', /^\/api\/vehicles\/lookup$/, { access: 'staff', module: 'inventory' }],
+  ['GET', /^\/api\/vehicles\/export$/, { access: 'staff', module: 'inventory' }],
   ['GET', /^\/api\/vehicles(\/[\w-]+)?$/, { access: 'public' }],
   ['POST', /^\/api\/leads$/, { access: 'public' }],
   ['POST', /^\/api\/track$/, { access: 'public' }],
@@ -36,6 +37,7 @@ export const POLICY = [
   ['POST', /^\/api\/vehicles$/, { access: 'staff', module: 'inventory' }],
   ['POST', /^\/api\/vehicles\/import$/, { access: 'staff', roles: GP, module: 'inventory' }],
   ['PUT', /^\/api\/vehicles\/\d+$/, { access: 'staff', module: 'inventory' }],
+  ['POST', /^\/api\/vehicles\/\d+\/transition$/, { access: 'staff', module: 'inventory' }],
   ['DELETE', /^\/api\/vehicles\/\d+$/, { access: 'staff', roles: GP, module: 'inventory' }],
   ['POST', /^\/api\/vehicles\/\d+\/photos$/, { access: 'staff', module: 'inventory' }],
   ['POST', /^\/api\/vehicles\/\d+\/media$/, { access: 'staff', module: 'inventory' }],

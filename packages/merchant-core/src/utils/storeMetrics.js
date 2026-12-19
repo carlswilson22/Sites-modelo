@@ -12,6 +12,13 @@ import { slaContacts, readAgendaSettings, buildAgendaItems } from './agendaCrm.j
 import { formatPhoneBR, receivedAt, firstResponseAt } from './leadsCrm.js';
 import { summarizeMetrics } from './siteMetrics.js';
 import { summarizeVehicleLedger } from './financeLedger.js';
+import {
+  getDaysInStock,
+  isConsignedStock,
+  isOwnStock,
+  isPartnerStock,
+  vehicleLifecycleStatus
+} from './vehicles.js';
 
 export const STORE_TIME_ZONE = 'America/Sao_Paulo';
 const DAY = 24 * 60 * 60 * 1000;
@@ -136,10 +143,10 @@ export function saveGoals(storeKey, patch = {}) {
   return next;
 }
 
-const isConsigned = vehicle => String(vehicle?.ownership_type || vehicle?.tipo || '').toLowerCase().includes('consign');
+const isConsigned = vehicle => isConsignedStock(vehicle);
 const vehiclePrice = vehicle => Number(vehicle?.price ?? vehicle?.preco) || 0;
 const vehicleTitle = vehicle => String(vehicle?.title || vehicle?.nome || 'Veículo');
-const vehicleStatus = vehicle => String(vehicle?.status || 'disponivel').toLowerCase();
+const vehicleStatus = vehicle => vehicleLifecycleStatus(vehicle);
 
 export function vehicleEntryTimestamp(vehicle) {
   const raw = vehicle?.entry_date || vehicle?.data_entrada || vehicle?.entrada || vehicle?.created_at || vehicle?.createdAt;
@@ -148,11 +155,7 @@ export function vehicleEntryTimestamp(vehicle) {
 }
 
 export function vehicleAgeDays(vehicle, now = Date.now()) {
-  const entry = vehicleEntryTimestamp(vehicle);
-  if (Number.isFinite(entry)) return Math.max(0, dayDiff(entry, now) ?? 0);
-  const days = Number(vehicle?.days_in_stock ?? vehicle?.daysInStock);
-  if (Number.isFinite(days) && days >= 0) return Math.max(0, Math.round(days));
-  return null;
+  return getDaysInStock(vehicle, now);
 }
 
 export function vehicleCost(vehicle, expenses = []) {
@@ -182,8 +185,9 @@ export function saleRecords(vehicles = [], expenses = [], { now = Date.now() } =
 
 export function stockSnapshot(vehicles = [], expenses = [], { now = Date.now(), staleDays = 60 } = {}) {
   const active = vehicles.filter(vehicle => !INACTIVE_STATUS.includes(vehicleStatus(vehicle)));
-  const own = active.filter(vehicle => !isConsigned(vehicle));
-  const consigned = active.filter(isConsigned);
+  const own = active.filter(isOwnStock);
+  const consigned = active.filter(isConsignedStock);
+  const partner = active.filter(isPartnerStock);
   const ages = active.map(vehicle => vehicleAgeDays(vehicle, now));
   const known = ages.filter(age => age !== null);
   const costOf = list => list.reduce((sum, vehicle) => sum + vehicleCost(vehicle, expenses).total, 0);
@@ -198,9 +202,11 @@ export function stockSnapshot(vehicles = [], expenses = [], { now = Date.now(), 
     total: active.length,
     own: own.length,
     consigned: consigned.length,
+    partner: partner.length,
     ownCost: costOf(own),
     ownRetail: retailOf(own),
     consignedGmv: retailOf(consigned),
+    partnerGmv: retailOf(partner),
     retail: retailOf(active),
     averageDays: known.length ? Math.round(known.reduce((sum, age) => sum + age, 0) / known.length) : 0,
     stale: known.filter(age => age > staleDays).length,

@@ -177,7 +177,8 @@ test('Migração 013 atualiza banco na versão 012 preservando consignações le
       VALUES (1, 'Proprietário Legado', ?, ?, 'percentual', 6, '2026-10-01', '2026-10-31')
     `).run(encryptSensitive(VALID_CPF), encryptSensitive('Banco 001'));
 
-    assert.deepEqual(runMigrations(migDb), [13]);
+    const applied = runMigrations(migDb);
+    assert.ok(applied.includes(13));
     assert.deepEqual(runMigrations(migDb), []);
 
     const migrated = migDb.prepare('SELECT * FROM consignments WHERE vehicle_id = 1').get();

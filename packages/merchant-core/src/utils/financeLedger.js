@@ -4,6 +4,8 @@
  * Determinístico: nenhum percentual, taxa ou margem vem travado no código — tudo chega em `params`.
  */
 
+import { getDaysInStock } from './vehicles.js';
+
 const round2 = value => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
 const cents = value => Math.round(Number(value) * 100);
 
@@ -184,7 +186,7 @@ export function summarizeVehicleLedger({ vehicle, entries = [], params = {} } = 
   const commissionRate = Number(params.commissionRatePercent) || 0;
   const capitalRate = Number(params.monthlyCapitalRatePercent) || 0;
   const taxRate = Number(params.salesTaxPercent) || 0;
-  const days = Number(vehicle?.days_in_stock ?? vehicle?.daysInStock) || 0;
+  const days = getDaysInStock(vehicle) ?? 0;
   const projections = {
     commission: round2(salePrice * commissionRate / 100),
     capital: round2(acquisition * capitalRate / 100 * days / 30),

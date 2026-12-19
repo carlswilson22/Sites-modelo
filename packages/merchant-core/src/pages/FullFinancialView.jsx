@@ -287,7 +287,7 @@ export function FullFinancialView({ dealership = {}, vehicles = [], storeKey = '
 
     <section aria-label="Posição de pátio">
       <h2 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#8a6a3a]">Posição de pátio (patrimônio, fora da DRE)</h2>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className={`grid gap-4 ${stock.partner?.count > 0 ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}>
         <div className={card}>
           <div className="flex items-center justify-between"><span className="text-xs font-semibold uppercase text-[#8a6a3a]">Estoque Próprio</span><Wallet className="h-4 w-4 text-[#a9702a]" /></div>
           <div className="mt-1 text-xl font-black">{formatCarCount(stock.own.count)}</div>
@@ -307,6 +307,16 @@ export function FullFinancialView({ dealership = {}, vehicles = [], storeKey = '
             <div className="flex justify-between"><dt>Dias médios em pátio</dt><dd className="font-semibold">{stock.consigned.average === null ? '—' : `${stock.consigned.average} dias`}</dd></div>
           </dl>
         </div>
+        {stock.partner?.count > 0 && (
+          <div className={card}>
+            <div className="flex items-center justify-between"><span className="text-xs font-semibold uppercase text-[#8a6a3a]">Estoque Parceiro</span><Coins className="h-4 w-4 text-[#a9702a]" /></div>
+            <div className="mt-1 text-xl font-black">{formatCarCount(stock.partner.count)}</div>
+            <dl className="mt-2 space-y-1 text-xs text-[#5b3a12]">
+              <div className="flex justify-between"><dt>GMV de parceiros (fora do capital próprio)</dt><dd className="font-semibold">{money(stock.partner.gmv)}</dd></div>
+              <div className="flex justify-between"><dt>Dias médios em pátio</dt><dd className="font-semibold">{stock.partner.average === null ? '—' : `${stock.partner.average} dias`}</dd></div>
+            </dl>
+          </div>
+        )}
       </div>
     </section>
 

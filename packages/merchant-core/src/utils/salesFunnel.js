@@ -1,4 +1,5 @@
 import { resolvePeriod } from './siteMetrics.js';
+import { getDaysInStock, isActiveInventory, isConsignedStock, vehicleOwnershipType } from './vehicles.js';
 
 export const FUNNEL_STAGES = [
   { id: 'novo', label: 'Novos / Sem atendimento' },
@@ -75,7 +76,7 @@ export function lostReasonOf(lead) {
 }
 
 export function filterLeads(leads, { period, origin = 'todos', seller = 'todos', vehicleType = 'todos', vehicles = [] } = {}) {
-  const typeById = new Map(vehicles.map(vehicle => [String(vehicle.id), String(vehicle.ownership_type || vehicle.tipo || '').toLowerCase().includes('consign') ? 'consignado' : 'proprio']));
+  const typeById = new Map(vehicles.map(vehicle => [String(vehicle.id), vehicleOwnershipType(vehicle)]));
   return leads.filter(lead => {
     const at = Date.parse(lead.created_at || lead.createdAt || '');
     if (!Number.isFinite(at) || at < period.start || at > period.end) return false;
@@ -249,9 +250,9 @@ export function staleAlerts(vehicles, options = {}) {
   const listingById = new Map(olxListings.map(item => [String(item.vehicleId ?? item.id), item]));
   const viewsById = new Map((metrics?.vehicles || []).map(item => [String(item.id), item]));
   const rows = vehicles
-    .filter(vehicle => String(vehicle.status || 'disponivel').toLowerCase() !== 'vendido')
+    .filter(isActiveInventory)
     .map(vehicle => {
-      const days = Number(vehicle.days_in_stock ?? vehicle.daysInStock ?? 0) || 0;
+      const days = getDaysInStock(vehicle, now) ?? 0;
       const price = Number(vehicle.price ?? vehicle.preco) || 0;
       const category = categoryOf(price);
       const bands = params.byCategory?.[category] || params.bands;
@@ -259,7 +260,7 @@ export function staleAlerts(vehicles, options = {}) {
       const published = Boolean(listing && ['publicado', 'sincronizando'].includes(String(listing.status)));
       const views = viewsById.get(String(vehicle.id))?.views ?? 0;
       const contacts = viewsById.get(String(vehicle.id))?.whatsapp ?? 0;
-      const consigned = String(vehicle.ownership_type || vehicle.tipo || '').toLowerCase().includes('consign');
+      const consigned = isConsignedStock(vehicle);
       let priority = { id: 'ok', label: 'Sem alerta', tone: 'neutral' };
       if (!published || views < params.bands.attention) priority = { id: 'exposicao', label: 'Prioridade: ampliar exposição', tone: 'warn' };
       else if (views >= 100 && contacts === 0) priority = { id: 'preco', label: 'Prioridade: revisar preço ou negociação', tone: 'warn' };

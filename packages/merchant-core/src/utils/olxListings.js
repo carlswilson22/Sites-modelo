@@ -1,5 +1,6 @@
 /** Regras de anúncio da Central OLX: status, pré-validação, divergência de preço e filtros. */
 import { normalizeOlxSettings } from './olxSettings.js';
+import { getDaysInStock, vehicleLifecycleStatus, vehicleOwnershipType } from './vehicles.js';
 
 export const listingStatusLabels = {
   nao_publicado: 'Não publicado',
@@ -34,9 +35,9 @@ export const vehiclePrice = vehicle => Number(pick(vehicle, 'price', 'preco')) |
 export const vehicleKm = vehicle => Math.max(0, Number(pick(vehicle, 'km')) || 0);
 export const vehicleYear = vehicle => String(pick(vehicle, 'year', 'ano') || '');
 export const vehiclePlate = vehicle => String(pick(vehicle, 'plate', 'placa') || '');
-export const vehicleDaysInStock = vehicle => Math.max(0, Number(pick(vehicle, 'days_in_stock', 'daysInStock')) || 0);
-export const vehicleStatus = vehicle => String(pick(vehicle, 'status') || 'disponivel').toLowerCase();
-export const vehicleOrigin = vehicle => (String(pick(vehicle, 'ownership_type', 'origin') || 'proprio').toLowerCase() === 'consignado' ? 'Consignado' : 'Próprio');
+export const vehicleDaysInStock = vehicle => getDaysInStock(vehicle) ?? 0;
+export const vehicleStatus = vehicle => vehicleLifecycleStatus(vehicle);
+export const vehicleOrigin = vehicle => ({ proprio: 'Próprio', consignado: 'Consignado', parceiro: 'Parceiro' }[vehicleOwnershipType(vehicle)] || 'Próprio');
 export const vehiclePhotos = vehicle => (Array.isArray(vehicle?.photos) ? vehicle.photos : Array.isArray(vehicle?.imagens) ? vehicle.imagens : []);
 export const vehicleUpdatedAt = vehicle => Date.parse(vehicle?.updatedAt || vehicle?.updated_at || '') || 0;
 
@@ -69,7 +70,7 @@ export function listingCompleteness(vehicle, settings) {
   if (!String(pick(vehicle, 'color', 'cor') || '').trim()) pending.push({ key: 'color', label: 'informe a cor' });
   const photos = vehiclePhotos(vehicle).filter(photo => !String(photo).includes('placeholder'));
   if (photos.length < config.minPhotos) pending.push({ key: 'photos', label: `adicione ao menos ${config.minPhotos} fotos` });
-  if (['vendido', 'reservado', 'devolvido'].includes(vehicleStatus(vehicle))) pending.push({ key: 'status', label: 'o veículo precisa estar Disponível' });
+  if (['vendido', 'reservado', 'devolvido', 'arquivado', 'em_preparacao'].includes(vehicleStatus(vehicle))) pending.push({ key: 'status', label: 'o veículo precisa estar Disponível' });
   return { ready: pending.length === 0, pending };
 }
 

@@ -40,10 +40,12 @@ export const OPERATIONS = [
 
   ['GET', '/api/dashboard/summary', 'Painel', 'Indicadores do início'],
   ['GET', '/api/usage', 'Painel', 'Consumo da franquia'],
+  ['GET', '/api/vehicles/export', 'Estoque', 'Exportar estoque em CSV'],
   ['POST', '/api/vehicles', 'Estoque', 'Cadastrar veículo'],
   ['POST', '/api/vehicles/import', 'Estoque', 'Importar estoque'],
   ['PUT', '/api/vehicles/{id}', 'Estoque', 'Editar veículo'],
-  ['DELETE', '/api/vehicles/{id}', 'Estoque', 'Remover veículo'],
+  ['POST', '/api/vehicles/{id}/transition', 'Estoque', 'Executar transição de status (reservar, vender, devolver, arquivar)'],
+  ['DELETE', '/api/vehicles/{id}', 'Estoque', 'Remover veículo (bloqueado se houver histórico)'],
   ['POST', '/api/vehicles/{id}/photos', 'Estoque', 'Adicionar foto por URL'],
   ['POST', '/api/vehicles/{id}/media', 'Estoque', 'Enviar mídia'],
   ['PATCH', '/api/vehicles/{id}/media/{mediaId}', 'Estoque', 'Ordenar/capa da mídia'],

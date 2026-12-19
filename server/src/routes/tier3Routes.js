@@ -156,12 +156,16 @@ export async function handleTier3Routes(req, res, pathname, body) {
     const ownStock = db.prepare(`
       SELECT COUNT(*) AS count, COALESCE(SUM(v.price), 0) AS total_retail_value,
         COALESCE((SELECT SUM(e.amount) FROM vehicle_expenses e JOIN vehicles v2 ON v2.id = e.vehicle_id
-                  WHERE v2.ownership_type != 'consignado' AND v2.status = 'disponivel'), 0) AS total_invested
-      FROM vehicles v WHERE v.ownership_type != 'consignado' AND v.status = 'disponivel'
+                  WHERE v2.ownership_type = 'proprio' AND COALESCE(v2.lifecycle_status, v2.status) NOT IN ('vendido', 'devolvido', 'arquivado')), 0) AS total_invested
+      FROM vehicles v WHERE v.ownership_type = 'proprio' AND COALESCE(v.lifecycle_status, v.status) NOT IN ('vendido', 'devolvido', 'arquivado')
     `).get();
     const consignedStock = db.prepare(`
       SELECT COUNT(*) AS count, COALESCE(SUM(v.price), 0) AS total_retail_value
-      FROM vehicles v WHERE v.ownership_type = 'consignado' AND v.status = 'disponivel'
+      FROM vehicles v WHERE v.ownership_type = 'consignado' AND COALESCE(v.lifecycle_status, v.status) NOT IN ('vendido', 'devolvido', 'arquivado')
+    `).get();
+    const partnerStock = db.prepare(`
+      SELECT COUNT(*) AS count, COALESCE(SUM(v.price), 0) AS total_retail_value
+      FROM vehicles v WHERE v.ownership_type = 'parceiro' AND COALESCE(v.lifecycle_status, v.status) NOT IN ('vendido', 'devolvido', 'arquivado')
     `).get();
 
     // Vendas dos últimos 12 meses, pelo preço efetivamente vendido
@@ -218,7 +222,7 @@ export async function handleTier3Routes(req, res, pathname, body) {
     const round = value => Number(value.toFixed(2));
     return sendJson(res, 200, {
       period: 'ultimos_12_meses',
-      ownStock, consignedStock,
+      ownStock, consignedStock, partnerStock,
       salesMetrics: { totalSoldCars: sold.length, totalSalesRevenue: round(grossSales), totalRealizedProfit: round(result) },
       commissionRatePercent: rate,
       commissionConfigured: rate !== null,
@@ -232,8 +236,8 @@ export async function handleTier3Routes(req, res, pathname, body) {
         storeName: storeIdentity().name,
         generatedAt: new Date().toISOString(),
         period: 'ultimos_12_meses',
-        activeInventoryCount: (ownStock.count || 0) + (consignedStock.count || 0),
-        activeInventoryValue: (ownStock.total_retail_value || 0) + (consignedStock.total_retail_value || 0),
+        activeInventoryCount: (ownStock.count || 0) + (consignedStock.count || 0) + (partnerStock.count || 0),
+        activeInventoryValue: (ownStock.total_retail_value || 0) + (consignedStock.total_retail_value || 0) + (partnerStock.total_retail_value || 0),
         ownStockInvestedCapital: ownStock.total_invested,
         last12MonthsGrossRevenue: round(storeRevenue),
         last12MonthsNetProfit: round(result),

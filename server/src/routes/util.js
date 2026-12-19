@@ -45,13 +45,17 @@ export function validatePassword(password, min = 8) {
 
 export const isEmail = value => typeof value === 'string' && value.length <= 160 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
-/** Dias em estoque: dias informados na entrada + dias desde o cadastro (o campo gravado não é atualizado todo dia). */
+import { getDaysInStock } from '../../../packages/merchant-core/src/utils/vehicles.js';
+
+/** Dias em estoque unificados pelo cálculo compartilhado no fuso America/Sao_Paulo. */
 export const daysInStockSql = (alias = '') => {
   const prefix = alias ? `${alias}.` : '';
-  return `(${prefix}days_in_stock + MAX(0, CAST(julianday('now') - julianday(${prefix}created_at) AS INTEGER)))`;
+  return `COALESCE(CASE WHEN ${prefix}entry_date IS NOT NULL AND ${prefix}entry_date != '' THEN MAX(0, CAST(julianday('now', '-3 hours') - julianday(${prefix}entry_date) AS INTEGER)) END, ${prefix}days_in_stock + MAX(0, CAST(julianday('now') - julianday(${prefix}created_at) AS INTEGER)))`;
 };
 export function effectiveDaysInStock(row) {
+  if (row?.entry_date) return getDaysInStock(row);
   const since = Math.max(0, Math.floor((Date.now() - Date.parse(String(row.created_at).replace(' ', 'T') + (String(row.created_at).includes('Z') ? '' : 'Z'))) / 86400000));
+  if (row.days_in_stock == null) return null;
   return Number(row.days_in_stock || 0) + (Number.isFinite(since) ? since : 0);
 }
 

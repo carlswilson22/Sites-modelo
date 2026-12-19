@@ -5,6 +5,7 @@
  */
 import { summarizeVehicleFinancial } from './financial.js';
 import { computeSaleCommission, computeDsr, computeCharges, normalizeCommissionPolicy } from './commissionPolicy.js';
+import { getDaysInStock, isActiveInventory, isConsignedStock, isOwnStock, isPartnerStock } from './vehicles.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const round2 = value => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
@@ -13,7 +14,8 @@ const num = value => {
   const parsed = Number(String(value).replace(',', '.'));
   return Number.isFinite(parsed) ? parsed : 0;
 };
-const isConsigned = vehicle => ['consignado', 'consignacao'].includes(String(vehicle?.ownership_type || vehicle?.tipo || '').toLowerCase());
+const isConsigned = vehicle => isConsignedStock(vehicle);
+const isThirdParty = vehicle => isConsignedStock(vehicle) || isPartnerStock(vehicle);
 const saleDate = (vehicle, regime) => {
   const raw = regime === 'caixa'
     ? vehicle?.received_at || vehicle?.paid_at || vehicle?.settled_at || vehicle?.sold_at || vehicle?.soldAt
@@ -108,7 +110,7 @@ function collectMetrics({ vehicles, expenses, params, range, regime, origin }) {
     if (!inRange(when)) continue;
     if (regime === 'caixa' && !(vehicle.received_at || vehicle.paid_at || vehicle.settled_at)) metrics.missingReceiptDate += 1;
     const summary = summaries.get(vehicle.id);
-    const consigned = isConsigned(vehicle);
+    const consigned = isThirdParty(vehicle);
     const salePrice = Number(summary.salePrice) || 0;
     const fiRevenue = num(vehicle.fi_revenue ?? vehicle.fiRevenue);
     let included = false;
@@ -128,7 +130,7 @@ function collectMetrics({ vehicles, expenses, params, range, regime, origin }) {
     if (wantsFi && fiRevenue > 0) { metrics.fiRevenue += fiRevenue; included = true; }
     if (!included) continue;
     metrics.salesCount += 1;
-    const days = Number(vehicle.days_in_stock ?? vehicle.daysInStock);
+    const days = getDaysInStock(vehicle);
     if (Number.isFinite(days) && days >= 0) { metrics.soldDaysSum += days; metrics.soldDaysCount += 1; }
     unitsSoFar += 1;
     revenueSoFar += salePrice;
@@ -240,16 +242,14 @@ function monthlySeries({ vehicles, expenses, params, range, regime, origin }) {
 }
 
 function stockPosition({ vehicles, expenses, now }) {
-  const active = vehicles.filter(vehicle => vehicle.status !== 'vendido');
+  const active = vehicles.filter(isActiveInventory);
   const ledgerExpenses = expenses.filter(item => !item?.auto);
   const summaries = new Map(vehicles.map(vehicle => [vehicle.id, summarizeVehicleFinancial(vehicle, ledgerExpenses)]));
   const price = vehicle => Number(vehicle.price ?? vehicle.preco) || 0;
-  const days = vehicle => {
-    const value = Number(vehicle.days_in_stock ?? vehicle.daysInStock);
-    return Number.isFinite(value) && value >= 0 ? value : null;
-  };
-  const own = active.filter(vehicle => !isConsigned(vehicle));
+  const days = vehicle => getDaysInStock(vehicle, now);
+  const own = active.filter(isOwnStock);
   const consigned = active.filter(isConsigned);
+  const partner = active.filter(isPartnerStock);
   const aging = list => {
     const values = list.map(days).filter(value => value !== null);
     return {
@@ -270,6 +270,11 @@ function stockPosition({ vehicles, expenses, now }) {
       gmv: round2(consigned.reduce((sum, vehicle) => sum + price(vehicle), 0)),
       commissionEstimate: round2(consigned.reduce((sum, vehicle) => sum + num(vehicle.consignment_revenue ?? vehicle.store_revenue), 0)),
       ...aging(consigned)
+    },
+    partner: {
+      count: partner.length,
+      gmv: round2(partner.reduce((sum, vehicle) => sum + price(vehicle), 0)),
+      ...aging(partner)
     }
   };
 }

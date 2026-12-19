@@ -199,7 +199,7 @@ export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVeh
           <Kpi title={periodLabelFor(period, 'Faturamento')} value={brl(sales.revenue)} hint="valor vendido" variation={sales.variation} tone="emerald" onClick={go('financial_full')} />
           <Kpi title="Margem / Resultado DRE" value={brl(dre.netResult)} hint={`bruta ${brl(dre.gross)} · ${pct(dre.grossPct)}`} tone="emerald" onClick={go('financial_full')} />
           <Kpi title="Contatos novos / SLA vencido" value={`${num(leadStats.novo)} / ${num(alerts.sla)}`} hint={`meta ${summary.sla.targetMinutes} min`} tone="rose" onClick={go('leads')} />
-          <Kpi title="Carros em estoque" value={num(stock.total)} hint={`${stock.own} próprios · ${stock.consigned} consignados`} tone="amber" badge="Posição atual" onClick={go('inventory')} />
+          <Kpi title="Carros em estoque" value={num(stock.total)} hint={`${stock.own} próprios · ${stock.consigned} consignados${stock.partner ? ` · ${stock.partner} parceiros` : ''}`} tone="amber" badge="Posição atual" onClick={go('inventory')} />
         </div>
         <div className="flex flex-wrap gap-3 text-xs text-[#7a5a2e]">
           <span>Tempo médio em estoque: <strong className="text-[#4a3413]">{stock.averageDays} dias</strong></span>
@@ -230,7 +230,7 @@ export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVeh
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Kpi title="Ticket médio" value={brl(ticket)} hint={periodLabelFor(period, 'no período')} tone="emerald" />
           <Kpi title="Capital imobilizado" value={brl(stock.ownCost)} hint="custo real do estoque próprio" tone="amber" badge="Posição atual" />
-          <Kpi title="Valor anunciado" value={brl(stock.retail)} hint={`próprio ${brl(stock.ownRetail)} · consignado ${brl(stock.consignedGmv)}`} tone="amber" badge="Posição atual" />
+          <Kpi title="Valor anunciado" value={brl(stock.retail)} hint={`próprio ${brl(stock.ownRetail)} · consignado ${brl(stock.consignedGmv)}${stock.partnerGmv ? ` · parceiro ${brl(stock.partnerGmv)}` : ''}`} tone="amber" badge="Posição atual" />
           <div className={`${card} p-4`}>
             <span className={label}>Aging do pátio</span>
             <div className="mt-2 grid grid-cols-4 gap-1 text-center">

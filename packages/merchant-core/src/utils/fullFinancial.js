@@ -5,10 +5,10 @@
  * Vendas sem valor de venda ou sem custo de compra entram com aviso, nunca com número inventado.
  */
 import { summarizeVehicleFinancial } from './financial.js';
+import { isActiveInventory, isConsignedStock, isOwnStock, isPartnerStock } from './vehicles.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const round = value => Math.round(value * 100) / 100;
-const isConsigned = vehicle => ['consignado', 'consignacao'].includes(String(vehicle?.ownership_type || vehicle?.tipo || '').toLowerCase());
 const soldAt = vehicle => Date.parse(vehicle?.soldAt || vehicle?.sold_at || vehicle?.updatedAt || '');
 
 /**
@@ -17,9 +17,10 @@ const soldAt = vehicle => Date.parse(vehicle?.soldAt || vehicle?.sold_at || vehi
  */
 export function computeFullFinancial({ vehicles = [], expenses = [], commissionRatePercent = null, storeName = 'Loja', sampleSales = [], sampleCostRatio = null, now = Date.now() } = {}) {
   const yearAgo = now - 365 * DAY;
-  const active = vehicles.filter(vehicle => vehicle.status !== 'vendido');
-  const own = active.filter(vehicle => !isConsigned(vehicle));
-  const consigned = active.filter(isConsigned);
+  const active = vehicles.filter(isActiveInventory);
+  const own = active.filter(isOwnStock);
+  const consigned = active.filter(isConsignedStock);
+  const partner = active.filter(isPartnerStock);
   // Demonstração: sem nenhum custo lançado pela loja, usa custo de compra de exemplo (proporção do preço), identificado na nota.
   const useSampleCosts = Number.isFinite(sampleCostRatio) && sampleCostRatio > 0 && !expenses.some(item => item?.category === 'compra');
   const sampleExpenses = useSampleCosts
@@ -71,6 +72,7 @@ export function computeFullFinancial({ vehicles = [], expenses = [], commissionR
     period: 'ultimos_12_meses',
     ownStock: { count: own.length, total_retail_value: round(own.reduce((sum, vehicle) => sum + price(vehicle), 0)), total_invested: round(ownInvested) },
     consignedStock: { count: consigned.length, total_retail_value: round(consigned.reduce((sum, vehicle) => sum + price(vehicle), 0)) },
+    partnerStock: { count: partner.length, total_retail_value: round(partner.reduce((sum, vehicle) => sum + price(vehicle), 0)) },
     salesMetrics: { totalSoldCars: allSales.length, totalSalesRevenue: round(revenue), totalRealizedProfit: knownProfits.length ? round(profit) : null },
     commissionRatePercent: commissionConfigured ? rate : null,
     commissionConfigured,
