@@ -1,7 +1,7 @@
 # Documentação do projeto
 
-Atualização: **17/11/2026**. Referência de implementação desta revisão:
-[`3f3961d`](https://github.com/carlswilson22/Sites-modelo/commit/3f3961dae0655117776e6f7d70fcdb45729ff1b1).
+Atualização: **19/12/2026**. Referência de implementação desta revisão:
+[`d86800a`](https://github.com/carlswilson22/Sites-modelo/commit/d86800abfbfa0ff5d8bf244730e73a7e3f7b7b0b).
 As alterações desta revisão são documentais.
 
 ## Preparação do contrato

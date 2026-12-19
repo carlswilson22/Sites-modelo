@@ -1,6 +1,6 @@
 # Módulos do painel — operação e conferência
 
-Atualizado em **21/11/2026**.
+Atualizado em **19/12/2026**.
 A distribuição de edição/cargo está na [matriz](matriz-de-funcionalidades.md).
 Este roteiro é operacional; o escopo contratual ainda será selecionado.
 
@@ -24,6 +24,42 @@ O simulador do painel usa taxa manual. O anúncio usa seleção de três bancos
 ilustrativos sem exigir login. Ambos estimam parcelas; não aprovam crédito. As
 rotas de financiamento e contratos básicos do servidor também admitem nível 1,
 embora estejam no arquivo de rotas de nível 2.
+
+## Gestão de Estoque — fonte única do veículo
+
+A aba **Gestão de Estoque** é o cadastro mestre: cadastro, fotos, documentação,
+disponibilidade e publicação. Tudo o que muda ali chega às demais abas pelo
+repositório único `packages/merchant-core/src/services/vehiclesRepository.js`,
+sem cópia paralela: Painel de Controle, DRE & Comissionamento, Financeiro por
+veículo, Central OLX, Funil de Vendas & Giro, Contatos e propostas, Agenda e
+Métricas do site.
+
+**Idade do estoque.** `data_entrada` é obrigatória no cadastro e os dias em
+pátio saem de uma função compartilhada, `getDaysInStock`, no fuso
+`America/Sao_Paulo`. O mesmo número aparece no estoque, no Funil e no Painel.
+Veículo legado sem data mostra o selo `Sem data`, nunca `0 dias`.
+
+**Modalidade e capital.** Só veículos `Próprio` entram no capital imobilizado e
+no custo do estoque próprio da DRE. `Consignado` e `Parceiro` aparecem
+separados, com GMV de terceiros, e não somam capital próprio.
+
+**Leitura da tela.** Faixa de KPIs clicável (disponíveis, próprios,
+consignados, parceiros, tempo médio real com parados acima da meta e
+pendências de anúncio), busca por modelo, marca, versão, cor, ano, placa,
+chassi, RENAVAM ou código interno, pílulas com contadores por modalidade e
+situação, filtros de visibilidade, publicação OLX, pendências, blindado e
+ordenação, e alternância entre grade de cards e tabela de auditoria.
+
+**Ciclo de vida.** `Reservado` pede contato, validade e sinal e mantém alerta na
+Agenda; `Vendido` pede data, valor, comprador, vendedor e condição de pagamento,
+pausa o anúncio na Central OLX e move o veículo para vendidos; `Devolvido`
+registra data e motivo, tira da vitrine e pausa na OLX sem entrar como venda na
+DRE. Exclusão definitiva é bloqueada quando há custo, proposta, contrato,
+contato ou venda, oferecendo arquivar/inativar com motivo.
+
+**Fotos.** Upload múltiplo com reordenação, capa explícita e roteiro de ângulos;
+o mínimo de fotos é configurável pela loja e o card sinaliza galeria incompleta
+antes de publicar na vitrine ou na OLX.
 
 ## Agenda e Auditoria
 
@@ -72,7 +108,10 @@ conferir cada fluxo antes de ativar uma instalação real.
 ## Roteiro manual
 
 1. Entrar com cada perfil e conferir menu, rotas e ações conforme a matriz.
-2. Cadastrar/editar/publicar um veículo e conferir vitrine e galeria.
+2. Cadastrar/editar/publicar um veículo e conferir vitrine e galeria. Na Gestão
+   de Estoque, conferir dias em pátio iguais aos do Painel e do Funil, alternar
+   grade/tabela, testar reserva, venda e devolução, e confirmar o bloqueio de
+   exclusão com histórico.
 3. Registrar contato, mudar situação/anotar; reabrir e conferir histórico.
 4. Como atendente, simular financiamento e emitir os três documentos básicos;
    conferir prévia, impressão e histórico. Confirmar o veículo correto.

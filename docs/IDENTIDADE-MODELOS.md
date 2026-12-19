@@ -23,3 +23,26 @@ compartilhados, como financiamento e atendimento, devem conservar o fluxo
 comum e respeitar a identidade da vitrine em que aparecem. O painel do
 lojista é uma área de trabalho compartilhada e preserva suas permissões por
 modelo e perfil.
+
+## Painel do lojista — tokens por modelo
+
+O painel é o mesmo nos três modelos, mas adota a paleta da vitrine em que está
+instalado. O atributo `data-merchant-theme` recebe o `variant` do modelo
+(`packages/merchant-core/src/components/common/accountThemes.js`) e as regras
+ficam em `packages/merchant-core/src/styles/merchant-light.css`.
+
+| Modelo | `data-merchant-theme` | Cor de ação | Texto de valor | Destaque de gráfico |
+| --- | --- | --- | --- | --- |
+| Enterprise Basic | `classic` | `#1759b5` | `#10243e` | `#5b94e6` |
+| Enterprise Expert | `workspace` | `#285a76` | `#1d303e` | `#6897b2` |
+| Enterprise Premium | `editorial` | `#8d560d` | `#4a3413` | `#c9a227` |
+
+**Regra de duas cores.** Cada painel usa apenas dois tons: a cor de ação do
+modelo e o vermelho de urgência (`#b3261e`) para SLA vencido e contadores de
+atenção. Textos secundários usam a variante clara do próprio tom de ação, e o
+branco aparece só sobre badges preenchidos. Os indicadores do Painel de
+Controle seguem essa regra; não há terceira cor informativa.
+
+**Botões de WhatsApp.** Seguem a cor de ação do modelo, com hover próprio, e
+não mantêm o verde fixo. A regra vale para os três temas, incluindo o
+`editorial`, que antes ficava de fora do remapeamento.

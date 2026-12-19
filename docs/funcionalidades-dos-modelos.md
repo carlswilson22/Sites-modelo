@@ -39,7 +39,7 @@ conservação dos campos e carregamento sob demanda.
 
 Vitrine direta em azul, busca na abertura, veículos em grade e apresentação objetiva. O estoque permite buscar por texto e categoria e ordenar por destaque, preço, ano ou quilometragem. Atendimento e financiamento ficam no anúncio.
 
-O painel oferece início e indicadores, gestão de estoque e fotos, cadastro demonstrativo por placa, contatos e propostas, agenda e próximas ações, simulador de financiamento, contratos e termos e auditoria/LGPD. As permissões variam conforme o perfil; consulte a matriz abaixo.
+O painel oferece início e indicadores, gestão de estoque e fotos, cadastro demonstrativo por placa, contatos e propostas, agenda e próximas ações, simulador de financiamento, contratos e termos e auditoria/LGPD. A gestão de estoque é a fonte única do veículo: cadastro, fotos, disponibilidade e ciclo de vida alimentam as demais abas pelo repositório compartilhado. As permissões variam conforme o perfil; consulte a matriz abaixo.
 
 ## Modelo 2 — Enterprise Expert
 
