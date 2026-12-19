@@ -83,6 +83,21 @@
 [data-store-theme="editorial"] [data-comparison-panel] button[aria-label="Fechar comparação"] { background: var(--store-action); color: #fff; }
 [data-store-theme="editorial"] [data-comparison-panel] button[aria-label="Fechar comparação"] svg { color: #fff; }
 
+/* Modelo 3 (editorial): botões de WhatsApp seguem a ação do sistema, como nos demais modelos. */
+[data-merchant-panel][data-merchant-theme="editorial"] {
+  --panel-action-hover: #5f3a0e;
+}
+
+[data-merchant-panel][data-merchant-theme="editorial"] :is(a.bg-\[\#0f7a52\], a.bg-emerald-600):not([data-story-template], [data-story-template] *) {
+  background-color: var(--panel-action);
+  color: #fff;
+}
+
+[data-merchant-panel][data-merchant-theme="editorial"] :is(a.bg-\[\#0f7a52\], a.bg-emerald-600):is(.hover\:bg-\[\#0b5f40\], .hover\:bg-emerald-500):hover:not([data-story-template], [data-story-template] *) {
+  background-color: var(--panel-action-hover);
+  color: #fff;
+}
+
 /* Modelos 1 (classic) e 2 (workspace) adaptam tokens e cores informacionais das abas para a própria paleta do site. */
 [data-merchant-panel][data-merchant-theme="classic"] {
   --panel-action-hover: #0e4494;
