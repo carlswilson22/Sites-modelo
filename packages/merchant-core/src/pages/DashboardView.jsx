@@ -29,12 +29,11 @@ const primary = 'inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#7a4a12
 const label = 'text-[11px] font-semibold uppercase tracking-wider text-[#8a6a3a]';
 const muted = 'text-xs text-[#7a5a2e]';
 
-const variationTone = value => (value === null || !Number.isFinite(value) ? 'text-[#8a6a3a]' : value > 0 ? 'text-[#0f7a52]' : value < 0 ? 'text-[#b3261e]' : 'text-[#8a6a3a]');
+const variationTone = value => (value === null || !Number.isFinite(value) ? 'text-[#8a6a3a]' : value < 0 ? 'text-[#b3261e]' : 'text-[#4a3413]');
 
 function Kpi({ title, value, hint, variation, tone = 'neutral', onClick, badge }) {
   const tones = {
     neutral: 'text-[#4a3413]',
-    emerald: 'text-[#0f7a52]',
     amber: 'text-[#a86a12]',
     rose: 'text-[#b3261e]',
   };
@@ -195,9 +194,9 @@ export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVeh
           <span className={muted}>{periodLabelFor(period, 'Fluxo')} · posição atual separada</span>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          <Kpi title={periodLabelFor(period, 'Vendas')} value={num(sales.current.length)} hint="unidades fechadas" variation={sales.countVariation} tone="emerald" onClick={go('funnel')} />
-          <Kpi title={periodLabelFor(period, 'Faturamento')} value={brl(sales.revenue)} hint="valor vendido" variation={sales.variation} tone="emerald" onClick={go('financial_full')} />
-          <Kpi title="Margem / Resultado DRE" value={brl(dre.netResult)} hint={`bruta ${brl(dre.gross)} · ${pct(dre.grossPct)}`} tone="emerald" onClick={go('financial_full')} />
+          <Kpi title={periodLabelFor(period, 'Vendas')} value={num(sales.current.length)} hint="unidades fechadas" variation={sales.countVariation} tone="neutral" onClick={go('funnel')} />
+          <Kpi title={periodLabelFor(period, 'Faturamento')} value={brl(sales.revenue)} hint="valor vendido" variation={sales.variation} tone="neutral" onClick={go('financial_full')} />
+          <Kpi title="Margem / Resultado DRE" value={brl(dre.netResult)} hint={`bruta ${brl(dre.gross)} · ${pct(dre.grossPct)}`} tone="neutral" onClick={go('financial_full')} />
           <Kpi title="Contatos novos / SLA vencido" value={`${num(leadStats.novo)} / ${num(alerts.sla)}`} hint={`meta ${summary.sla.targetMinutes} min`} tone="rose" onClick={go('leads')} />
           <Kpi title="Carros em estoque" value={num(stock.total)} hint={`${stock.own} próprios · ${stock.consigned} consignados${stock.partner ? ` · ${stock.partner} parceiros` : ''}`} tone="amber" badge="Posição atual" onClick={go('inventory')} />
         </div>
@@ -228,7 +227,7 @@ export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVeh
       <section className="space-y-3">
         <h2 className="text-sm font-bold text-[#4a3413]">Vendas e resultados</h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Kpi title="Ticket médio" value={brl(ticket)} hint={periodLabelFor(period, 'no período')} tone="emerald" />
+          <Kpi title="Ticket médio" value={brl(ticket)} hint={periodLabelFor(period, 'no período')} tone="neutral" />
           <Kpi title="Capital imobilizado" value={brl(stock.ownCost)} hint="custo real do estoque próprio" tone="amber" badge="Posição atual" />
           <Kpi title="Valor anunciado" value={brl(stock.retail)} hint={`próprio ${brl(stock.ownRetail)} · consignado ${brl(stock.consignedGmv)}${stock.partnerGmv ? ` · parceiro ${brl(stock.partnerGmv)}` : ''}`} tone="amber" badge="Posição atual" />
           <div className={`${card} p-4`}>
@@ -264,7 +263,7 @@ export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVeh
                 return (
                   <div key={`${bucket.label}-${bucket.start}`} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
                     <span className="text-[10px] font-semibold tabular-nums text-[#4a3413]">{chartMetric === 'qtd' ? value : value ? brl(value) : '—'}</span>
-                    <div className="w-full rounded-t bg-[#0f7a52]" style={{ height }} title={`${bucket.label}: ${bucket.count} venda(s) · ${brl(bucket.revenue)} · margem ${brl(bucket.margin)}`} />
+                    <div className="w-full rounded-t bg-[#7a4a12]" style={{ height }} title={`${bucket.label}: ${bucket.count} venda(s) · ${brl(bucket.revenue)} · margem ${brl(bucket.margin)}`} />
                     <span className="text-center text-[10px] text-[#8a6a3a]">{bucket.label}</span>
                   </div>
                 );
@@ -288,7 +287,7 @@ export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVeh
                       </span>
                     </button>
                     <div className="text-right">
-                      <div className="text-sm font-bold tabular-nums text-[#0f7a52]">{brl(sale.value)}</div>
+                      <div className="text-sm font-bold tabular-nums text-[#4a3413]">{brl(sale.value)}</div>
                       <div className="text-[11px] tabular-nums text-[#8a6a3a]">margem {sale.margin === null ? '—' : brl(sale.margin)}</div>
                     </div>
                   </li>
@@ -381,7 +380,7 @@ export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVeh
               <div className="rounded-xl border border-[#f0dcc0] bg-[#fffaf0] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <TrendingUp className="h-4 w-4 text-[#0f7a52]" />
+                    <TrendingUp className="h-4 w-4 text-[#7a4a12]" />
                     <h3 className="text-sm font-bold text-[#4a3413]">Métricas do site</h3>
                     {site.mode === 'local' && <span className="rounded-full border border-[#e0cba0] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#7a4a12]">modo local/teste</span>}
                   </div>
@@ -406,7 +405,7 @@ export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVeh
               <div className="rounded-xl border border-[#f0dcc0] bg-[#fffaf0] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Sparkles className="h-4 w-4 text-[#0f7a52]" />
+                    <Sparkles className="h-4 w-4 text-[#7a4a12]" />
                     <h3 className="text-sm font-bold text-[#4a3413]">Acompanhamento de contatos</h3>
                   </div>
                   {onNavigateTo && <button type="button" onClick={go('funnel')} className={ghost}>Abrir funil e giro <ArrowRight className="h-3.5 w-3.5" /></button>}

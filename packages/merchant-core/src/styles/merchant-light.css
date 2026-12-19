@@ -96,7 +96,7 @@
   --panel-badge-alt: #336380;
 }
 
-[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) div.space-y-6.bg-\[\#fdf6e7\]:not([data-story-template], [data-story-template] *) {
+[data-merchant-panel] div.space-y-6.bg-\[\#fdf6e7\]:not([data-story-template], [data-story-template] *) {
   background-color: transparent;
 }
 
