@@ -45,7 +45,7 @@
 [data-merchant-panel] :is(input, textarea)::placeholder { color: #64748b; opacity: 1; }
 [data-merchant-panel] :is(input, select, textarea) { color-scheme: light; }
 [data-merchant-panel] [data-vehicle-form] [aria-invalid="true"] { border-color: #b91c1c; box-shadow: 0 0 0 1px #b91c1c; }
-[data-merchant-panel] :is(button, a):hover:not(.bg-blue-600, .bg-blue-500, .bg-emerald-500, .bg-emerald-600, .bg-amber-500, .bg-cyan-300, .bg-rose-600, .bg-\[\#7a4a12\], .bg-\[\#0f7a52\], .bg-\[\#b3261e\], [class*="from-purple-600"], [data-story-template] *) { color: var(--panel-accent); }
+[data-merchant-panel] :is(button, a):hover:not(.bg-blue-600, .bg-blue-500, .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-amber-500, .bg-amber-600, .bg-cyan-300, .bg-rose-600, .bg-purple-700, .bg-\[\#7a4a12\], .bg-\[\#0f7a52\], .bg-\[\#b3261e\], [class*="from-purple-600"], [data-story-template] *) { color: var(--panel-accent); }
 [data-merchant-panel] :is(button, a):is(.hover\:bg-slate-700, .hover\:bg-slate-800, .hover\:bg-slate-800\/30, .hover\:bg-slate-800\/40, .hover\:bg-slate-800\/60, .hover\:bg-slate-900, .hover\:bg-slate-900\/80):hover:not(.bg-blue-600, .bg-blue-500, .bg-emerald-600, .bg-rose-600, [data-story-template] *) { background-color: var(--panel-muted); }
 [data-merchant-panel] :is(button, a):is(.hover\:bg-amber-900\/50):hover:not([data-story-template] *) { background-color: #fdecc8; }
 [data-merchant-panel] :is(button, a):is(.hover\:bg-rose-900\/50):hover:not([data-story-template] *) { background-color: #ffe4e6; }
@@ -83,15 +83,17 @@
 [data-store-theme="editorial"] [data-comparison-panel] button[aria-label="Fechar comparação"] { background: var(--store-action); color: #fff; }
 [data-store-theme="editorial"] [data-comparison-panel] button[aria-label="Fechar comparação"] svg { color: #fff; }
 
-/* Modelos 1 (classic) e 2 (workspace) adaptam tokens quentes compartilhados nas telas para sua própria paleta. */
+/* Modelos 1 (classic) e 2 (workspace) adaptam tokens e cores informacionais das abas para a própria paleta do site. */
 [data-merchant-panel][data-merchant-theme="classic"] {
   --panel-action-hover: #0e4494;
-  --panel-chart-alt: #4f86d6;
+  --panel-chart-alt: #5b94e6;
+  --panel-badge-alt: #2859a3;
 }
 
 [data-merchant-panel][data-merchant-theme="workspace"] {
   --panel-action-hover: #1e465d;
-  --panel-chart-alt: #5b89a3;
+  --panel-chart-alt: #6897b2;
+  --panel-badge-alt: #336380;
 }
 
 [data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) div.space-y-6.bg-\[\#fdf6e7\]:not([data-story-template], [data-story-template] *) {
@@ -106,33 +108,44 @@
   background-color: var(--panel-muted);
 }
 
-[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.bg-\[\#f7e7c6\], .bg-\[\#f6e7c1\]):not([data-story-template], [data-story-template] *) {
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.bg-\[\#f7e7c6\], .bg-\[\#f6e7c1\], .bg-\[\#f0f8f2\], .bg-\[\#eef5fb\], .bg-\[\#f3f0fb\], .bg-emerald-50, .bg-emerald-100, .bg-emerald-500\/10, .bg-emerald-950, .bg-emerald-950\/40, .bg-emerald-950\/60, .bg-amber-50, .bg-amber-100, .bg-amber-500\/10, .bg-amber-500\/15, .bg-amber-500\/20, .bg-amber-950, .bg-amber-950\/35, .bg-amber-950\/40, .bg-amber-950\/60, .bg-cyan-300\/10):not([data-story-template], [data-story-template] *) {
   background-color: var(--store-feature);
 }
 
-[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) .bg-\[\#7a4a12\]:not([data-story-template], [data-story-template] *) {
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.bg-\[\#7a4a12\], .bg-\[\#0f7a52\], .bg-\[\#b3261e\], .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-purple-600\/90):not([data-inventory-status], [data-story-template], [data-story-template] *) {
   background-color: var(--panel-action);
   color: #fff;
+}
+
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) button[class*="from-purple-600"]:not([data-story-template], [data-story-template] *),
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) .bg-gradient-to-r.from-\[\#2fb3b8\]:not([data-story-template], [data-story-template] *) {
+  background-image: none;
+  background-color: var(--panel-action);
 }
 
 [data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) .bg-\[\#c9a227\]:not([data-story-template], [data-story-template] *) {
   background-color: var(--panel-chart-alt);
 }
 
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) [data-inventory-status].bg-blue-700 { background-color: var(--panel-action); }
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) [data-inventory-status].bg-amber-600 { background-color: var(--panel-copy); }
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) [data-inventory-status].bg-purple-700 { background-color: var(--panel-ink); }
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) [data-inventory-status].bg-emerald-700 { background-color: var(--panel-badge-alt); }
+
 [data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) .hover\:bg-\[\#fffaf0\]:hover:not([data-story-template], [data-story-template] *) {
   background-color: var(--panel-surface);
 }
 
-[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.hover\:bg-\[\#fdf3df\], .hover\:bg-\[\#faf3e3\], .hover\:bg-\[\#f7edd8\], .hover\:bg-\[\#f7e7c6\], .hover\:bg-\[\#f3e6c8\]):hover:not([data-story-template], [data-story-template] *) {
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.hover\:bg-\[\#fdf3df\], .hover\:bg-\[\#faf3e3\], .hover\:bg-\[\#f7edd8\], .hover\:bg-\[\#f7e7c6\], .hover\:bg-\[\#f3e6c8\], .hover\:bg-amber-100, .hover\:bg-amber-900\/50, .hover\:bg-emerald-900\/50):hover:not([data-story-template], [data-story-template] *) {
   background-color: var(--panel-muted);
 }
 
-[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) .hover\:bg-\[\#5f3a0e\]:hover:not([data-story-template], [data-story-template] *) {
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.hover\:bg-\[\#5f3a0e\], .hover\:bg-\[\#0b5f40\], .hover\:bg-emerald-600, .hover\:bg-emerald-500):hover:not([data-story-template], [data-story-template] *) {
   background-color: var(--panel-action-hover);
   color: #fff;
 }
 
-[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.border-\[\#e8d5a8\], .border-\[\#d8bd85\], .border-\[\#e2cfa4\], .border-\[\#e0cba0\], .border-\[\#f0e2c4\], .border-\[\#efe1c4\], .border-\[\#f0dcc0\], .border-\[\#e8c98a\], .border-\[\#f2e6cc\], .border-\[\#e3cf9a\], .border-\[\#cfa862\], .border-\[\#f0e3c8\], .border-\[\#d8c9bd\]):not([aria-invalid="true"], [data-story-template], [data-story-template] *) {
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.border-\[\#e8d5a8\], .border-\[\#d8bd85\], .border-\[\#e2cfa4\], .border-\[\#e0cba0\], .border-\[\#f0e2c4\], .border-\[\#efe1c4\], .border-\[\#f0dcc0\], .border-\[\#e8c98a\], .border-\[\#f2e6cc\], .border-\[\#e3cf9a\], .border-\[\#cfa862\], .border-\[\#f0e3c8\], .border-\[\#d8c9bd\], .border-\[\#bcd9c4\], .border-\[\#b9cfe3\], .border-\[\#c3b8e3\], .border-emerald-200, .border-emerald-300, .border-emerald-500, .border-emerald-500\/30, .border-emerald-500\/40, .border-emerald-700\/60, .border-amber-200, .border-amber-300, .border-amber-400, .border-amber-500\/30, .border-amber-500\/40, .border-amber-500\/50, .border-amber-700\/60):not([aria-invalid="true"], [data-story-template], [data-story-template] *) {
   border-color: var(--panel-border);
 }
 
@@ -152,7 +165,7 @@
   border-color: var(--panel-border);
 }
 
-[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.ring-\[\#f3e2b8\], .ring-\[\#e8d5a8\], .ring-\[\#c9a227\]) {
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.ring-\[\#f3e2b8\], .ring-\[\#e8d5a8\], .ring-\[\#c9a227\], .ring-amber-200) {
   --tw-ring-color: var(--panel-border);
 }
 
@@ -169,7 +182,7 @@
   color: var(--panel-copy);
 }
 
-[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.text-\[\#7a4a12\], .text-\[\#6b4310\], .text-\[\#a9702a\], .text-\[\#a86a12\], .text-\[\#c9a227\], .text-\[\#8a6a1a\]):not([data-story-template], [data-story-template] *) {
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.text-\[\#7a4a12\], .text-\[\#6b4310\], .text-\[\#a9702a\], .text-\[\#a86a12\], .text-\[\#c9a227\], .text-\[\#8a6a1a\], .text-\[\#0f7a52\], .text-\[\#1f7a3d\], .text-\[\#2f6b3a\], .text-\[\#b3261e\], .text-\[\#4a3a8a\], .text-\[\#1f4e7a\], .text-emerald-200, .text-emerald-200\/80, .text-emerald-300, .text-emerald-400, .text-emerald-700, .text-emerald-800, .text-emerald-900, .text-amber-200, .text-amber-200\/90, .text-amber-300, .text-amber-400, .text-amber-400\/90, .text-amber-700, .text-amber-800, .text-amber-900, .text-amber-950, .text-cyan-200, .text-cyan-300, .text-cyan-400, .text-pink-200, .text-pink-300):not([data-story-template], [data-story-template] *) {
   color: var(--panel-accent);
 }
 
@@ -177,7 +190,7 @@
   color: var(--panel-copy);
 }
 
-[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.bg-\[\#7a4a12\], .bg-\[\#0f7a52\], .bg-\[\#b3261e\], .text-\[\#fff8ea\], .text-\[\#fff8ec\]):not([data-story-template], [data-story-template] *),
-[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.bg-\[\#7a4a12\], .bg-\[\#0f7a52\], .bg-\[\#b3261e\]) :is(.text-white, span, svg):not([data-story-template], [data-story-template] *) {
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.bg-\[\#7a4a12\], .bg-\[\#0f7a52\], .bg-\[\#b3261e\], .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-purple-600\/90, button[class*="from-purple-600"], .text-\[\#fff8ea\], .text-\[\#fff8ec\]):not([data-story-template], [data-story-template] *),
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.bg-\[\#7a4a12\], .bg-\[\#0f7a52\], .bg-\[\#b3261e\], .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-purple-600\/90, button[class*="from-purple-600"]) :is(.text-white, span, svg):not([data-story-template], [data-story-template] *) {
   color: #fff;
 }
