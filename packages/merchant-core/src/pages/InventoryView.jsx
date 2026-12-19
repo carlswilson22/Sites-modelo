@@ -149,8 +149,7 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
     parceiro: vehicles.filter(v => isActiveInventory(v) && isPartnerStock(v)).length,
     em_preparacao: vehicles.filter(v => vehicleLifecycleStatus(v) === 'em_preparacao').length,
     reservado: vehicles.filter(v => vehicleLifecycleStatus(v) === 'reservado').length,
-    vendido: vehicles.filter(v => vehicleLifecycleStatus(v) === 'vendido').length,
-    devolvido: vehicles.filter(v => vehicleLifecycleStatus(v) === 'devolvido').length
+    vendido: vehicles.filter(v => vehicleLifecycleStatus(v) === 'vendido').length
   }), [vehicles]);
 
   const filteredVehicles = useMemo(() => {
@@ -351,9 +350,9 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
 
       {/* 1. Cabeçalho e Ações no Topo */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[#e8d5a8]">
-        <div>
+        <div className="min-w-0 flex-1">
           <h1 className="text-xl sm:text-2xl font-extrabold text-[#4a3413] tracking-tight flex items-center gap-2.5">
-            <Car className="w-6 h-6 text-[#7a4a12]" />
+            <Car className="w-6 h-6 text-[#7a4a12] shrink-0" />
             Gestão de Estoque
           </h1>
           <p className="text-xs sm:text-sm text-[#7a5a2e] mt-1">
@@ -361,29 +360,29 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#d8bd85] bg-[#fdf3df] px-3 py-2 text-xs font-semibold text-[#6b4310] hover:bg-[#f7e7c6]"
+            className="inline-flex min-h-10 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl border border-[#d8bd85] bg-[#fdf3df] px-3 py-2 text-xs font-semibold text-[#6b4310] hover:bg-[#f7e7c6]"
           >
-            <Download className="w-4 h-4" />
+            <Download className="w-4 h-4 shrink-0" />
             Exportar Estoque (CSV)
           </button>
           <button
             type="button"
             onClick={() => { setBatchMessage(''); setIsBatchModalOpen(true); }}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#d8bd85] bg-white px-3 py-2 text-xs font-semibold text-[#6b4310] hover:bg-[#fdf3df]"
+            className="inline-flex min-h-10 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl border border-[#d8bd85] bg-white px-3 py-2 text-xs font-semibold text-[#6b4310] hover:bg-[#fdf3df]"
           >
-            <Layers className="w-4 h-4" />
+            <Layers className="w-4 h-4 shrink-0" />
             Importar / Ações em lote
           </button>
           <button
             type="button"
             onClick={() => handleOpenEdit(null)}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#7a4a12] hover:bg-[#5f3a0e] px-4 py-2 text-xs sm:text-sm font-semibold text-[#fff8ea] shadow-sm transition-colors"
+            className="inline-flex min-h-10 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl bg-[#7a4a12] hover:bg-[#5f3a0e] px-4 py-2 text-xs sm:text-sm font-semibold text-[#fff8ea] shadow-sm transition-colors"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-4 h-4 shrink-0" />
             Cadastrar Veículo
           </button>
         </div>
@@ -496,8 +495,7 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
             { id: 'parceiro', label: 'Parceiros', count: pillCounts.parceiro },
             { id: 'em_preparacao', label: 'Em preparação', count: pillCounts.em_preparacao },
             { id: 'reservado', label: 'Reservados', count: pillCounts.reservado },
-            { id: 'vendido', label: 'Vendidos', count: pillCounts.vendido },
-            { id: 'devolvido', label: 'Devolvidos', count: pillCounts.devolvido }
+            { id: 'vendido', label: 'Vendidos', count: pillCounts.vendido }
           ].map(f => (
             <button
               key={f.id}
