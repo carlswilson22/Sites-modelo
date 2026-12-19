@@ -45,7 +45,7 @@
 [data-merchant-panel] :is(input, textarea)::placeholder { color: #64748b; opacity: 1; }
 [data-merchant-panel] :is(input, select, textarea) { color-scheme: light; }
 [data-merchant-panel] [data-vehicle-form] [aria-invalid="true"] { border-color: #b91c1c; box-shadow: 0 0 0 1px #b91c1c; }
-[data-merchant-panel] :is(button, a):hover:not(.bg-blue-600, .bg-blue-500, .bg-emerald-500, .bg-emerald-600, .bg-amber-500, .bg-cyan-300, .bg-rose-600, [class*="from-purple-600"], [data-story-template] *) { color: var(--panel-accent); }
+[data-merchant-panel] :is(button, a):hover:not(.bg-blue-600, .bg-blue-500, .bg-emerald-500, .bg-emerald-600, .bg-amber-500, .bg-cyan-300, .bg-rose-600, .bg-\[\#7a4a12\], .bg-\[\#0f7a52\], .bg-\[\#b3261e\], [class*="from-purple-600"], [data-story-template] *) { color: var(--panel-accent); }
 [data-merchant-panel] :is(button, a):is(.hover\:bg-slate-700, .hover\:bg-slate-800, .hover\:bg-slate-800\/30, .hover\:bg-slate-800\/40, .hover\:bg-slate-800\/60, .hover\:bg-slate-900, .hover\:bg-slate-900\/80):hover:not(.bg-blue-600, .bg-blue-500, .bg-emerald-600, .bg-rose-600, [data-story-template] *) { background-color: var(--panel-muted); }
 [data-merchant-panel] :is(button, a):is(.hover\:bg-amber-900\/50):hover:not([data-story-template] *) { background-color: #fdecc8; }
 [data-merchant-panel] :is(button, a):is(.hover\:bg-rose-900\/50):hover:not([data-story-template] *) { background-color: #ffe4e6; }
@@ -82,3 +82,102 @@
 [data-store-theme] [data-comparison-panel] button.bg-cyan-400 :is(svg, span) { color: #fff; }
 [data-store-theme="editorial"] [data-comparison-panel] button[aria-label="Fechar comparação"] { background: var(--store-action); color: #fff; }
 [data-store-theme="editorial"] [data-comparison-panel] button[aria-label="Fechar comparação"] svg { color: #fff; }
+
+/* Modelos 1 (classic) e 2 (workspace) adaptam tokens quentes compartilhados nas telas para sua própria paleta. */
+[data-merchant-panel][data-merchant-theme="classic"] {
+  --panel-action-hover: #0e4494;
+  --panel-chart-alt: #4f86d6;
+}
+
+[data-merchant-panel][data-merchant-theme="workspace"] {
+  --panel-action-hover: #1e465d;
+  --panel-chart-alt: #5b89a3;
+}
+
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) div.space-y-6.bg-\[\#fdf6e7\]:not([data-story-template], [data-story-template] *) {
+  background-color: transparent;
+}
+
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.bg-\[\#fffaf0\], .bg-\[\#fffdf7\], .bg-\[\#fdf6e3\]):not([data-story-template], [data-story-template] *) {
+  background-color: var(--panel-surface);
+}
+
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.bg-\[\#fdf3df\], .bg-\[\#faf3e3\], .bg-\[\#f7edd8\], .bg-\[\#f7ecd6\], .bg-\[\#f4ead2\], .bg-\[\#f3ead6\], .bg-\[\#fdf3dd\], .bg-\[\#f2e6cc\], .bg-\[\#efe1c4\], .bg-\[\#eee4cf\], .bg-\[\#f6f1ec\], tr.bg-\[\#fdf6e7\], tfoot.bg-\[\#fdf6e7\]):not([data-story-template], [data-story-template] *) {
+  background-color: var(--panel-muted);
+}
+
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.bg-\[\#f7e7c6\], .bg-\[\#f6e7c1\]):not([data-story-template], [data-story-template] *) {
+  background-color: var(--store-feature);
+}
+
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) .bg-\[\#7a4a12\]:not([data-story-template], [data-story-template] *) {
+  background-color: var(--panel-action);
+  color: #fff;
+}
+
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) .bg-\[\#c9a227\]:not([data-story-template], [data-story-template] *) {
+  background-color: var(--panel-chart-alt);
+}
+
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) .hover\:bg-\[\#fffaf0\]:hover:not([data-story-template], [data-story-template] *) {
+  background-color: var(--panel-surface);
+}
+
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.hover\:bg-\[\#fdf3df\], .hover\:bg-\[\#faf3e3\], .hover\:bg-\[\#f7edd8\], .hover\:bg-\[\#f7e7c6\], .hover\:bg-\[\#f3e6c8\]):hover:not([data-story-template], [data-story-template] *) {
+  background-color: var(--panel-muted);
+}
+
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) .hover\:bg-\[\#5f3a0e\]:hover:not([data-story-template], [data-story-template] *) {
+  background-color: var(--panel-action-hover);
+  color: #fff;
+}
+
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.border-\[\#e8d5a8\], .border-\[\#d8bd85\], .border-\[\#e2cfa4\], .border-\[\#e0cba0\], .border-\[\#f0e2c4\], .border-\[\#efe1c4\], .border-\[\#f0dcc0\], .border-\[\#e8c98a\], .border-\[\#f2e6cc\], .border-\[\#e3cf9a\], .border-\[\#cfa862\], .border-\[\#f0e3c8\], .border-\[\#d8c9bd\]):not([aria-invalid="true"], [data-story-template], [data-story-template] *) {
+  border-color: var(--panel-border);
+}
+
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.border-\[\#7a4a12\], .border-\[\#c9a227\], .border-\[\#a9702a\]):not([aria-invalid="true"], [data-story-template], [data-story-template] *) {
+  border-color: var(--panel-action);
+}
+
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.hover\:border-\[\#c9a227\], .hover\:border-\[\#cfa862\]):hover:not([data-story-template], [data-story-template] *) {
+  border-color: var(--panel-accent);
+}
+
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.focus\:border-\[\#7a4a12\], .focus\:border-\[\#c9a227\], .focus\:border-\[\#a9702a\]):focus:not([aria-invalid="true"], [data-story-template], [data-story-template] *) {
+  border-color: var(--panel-accent);
+}
+
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.divide-\[\#f0e2c4\], .divide-\[\#f0dcc0\], .divide-\[\#efe1c4\]) > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--panel-border);
+}
+
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.ring-\[\#f3e2b8\], .ring-\[\#e8d5a8\], .ring-\[\#c9a227\]) {
+  --tw-ring-color: var(--panel-border);
+}
+
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.focus\:ring-\[\#f3e2b8\], .focus\:ring-\[\#e8d5a8\]):focus,
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) .focus-visible\:ring-\[\#c9a227\]:focus-visible {
+  --tw-ring-color: var(--panel-accent);
+}
+
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.text-\[\#4a3413\], .text-\[\#4a3218\], .text-\[\#3f2d10\], .text-\[\#5b3a12\]):not([data-story-template], [data-story-template] *) {
+  color: var(--panel-ink);
+}
+
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.text-\[\#7a5a2e\], .text-\[\#8a6a3a\], .text-\[\#a08655\], .text-\[\#b9a68a\], .text-\[\#7a5a4a\]):not([data-story-template], [data-story-template] *) {
+  color: var(--panel-copy);
+}
+
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.text-\[\#7a4a12\], .text-\[\#6b4310\], .text-\[\#a9702a\], .text-\[\#a86a12\], .text-\[\#c9a227\], .text-\[\#8a6a1a\]):not([data-story-template], [data-story-template] *) {
+  color: var(--panel-accent);
+}
+
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) .placeholder-\[\#8a6a3a\]::placeholder {
+  color: var(--panel-copy);
+}
+
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.bg-\[\#7a4a12\], .bg-\[\#0f7a52\], .bg-\[\#b3261e\], .text-\[\#fff8ea\], .text-\[\#fff8ec\]):not([data-story-template], [data-story-template] *),
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.bg-\[\#7a4a12\], .bg-\[\#0f7a52\], .bg-\[\#b3261e\]) :is(.text-white, span, svg):not([data-story-template], [data-story-template] *) {
+  color: #fff;
+}
