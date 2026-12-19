@@ -34,7 +34,6 @@ const variationTone = value => (value === null || !Number.isFinite(value) ? 'tex
 function Kpi({ title, value, hint, variation, tone = 'neutral', onClick, badge }) {
   const tones = {
     neutral: 'text-[#4a3413]',
-    amber: 'text-[#a86a12]',
     rose: 'text-[#b3261e]',
   };
   const Tag = onClick ? 'button' : 'div';
@@ -198,7 +197,7 @@ export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVeh
           <Kpi title={periodLabelFor(period, 'Faturamento')} value={brl(sales.revenue)} hint="valor vendido" variation={sales.variation} tone="neutral" onClick={go('financial_full')} />
           <Kpi title="Margem / Resultado DRE" value={brl(dre.netResult)} hint={`bruta ${brl(dre.gross)} · ${pct(dre.grossPct)}`} tone="neutral" onClick={go('financial_full')} />
           <Kpi title="Contatos novos / SLA vencido" value={`${num(leadStats.novo)} / ${num(alerts.sla)}`} hint={`meta ${summary.sla.targetMinutes} min`} tone="rose" onClick={go('leads')} />
-          <Kpi title="Carros em estoque" value={num(stock.total)} hint={`${stock.own} próprios · ${stock.consigned} consignados${stock.partner ? ` · ${stock.partner} parceiros` : ''}`} tone="amber" badge="Posição atual" onClick={go('inventory')} />
+          <Kpi title="Carros em estoque" value={num(stock.total)} hint={`${stock.own} próprios · ${stock.consigned} consignados${stock.partner ? ` · ${stock.partner} parceiros` : ''}`} tone="neutral" badge="Posição atual" onClick={go('inventory')} />
         </div>
         <div className="flex flex-wrap gap-3 text-xs text-[#7a5a2e]">
           <span>Tempo médio em estoque: <strong className="text-[#4a3413]">{stock.averageDays} dias</strong></span>
@@ -228,8 +227,8 @@ export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVeh
         <h2 className="text-sm font-bold text-[#4a3413]">Vendas e resultados</h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Kpi title="Ticket médio" value={brl(ticket)} hint={periodLabelFor(period, 'no período')} tone="neutral" />
-          <Kpi title="Capital imobilizado" value={brl(stock.ownCost)} hint="custo real do estoque próprio" tone="amber" badge="Posição atual" />
-          <Kpi title="Valor anunciado" value={brl(stock.retail)} hint={`próprio ${brl(stock.ownRetail)} · consignado ${brl(stock.consignedGmv)}${stock.partnerGmv ? ` · parceiro ${brl(stock.partnerGmv)}` : ''}`} tone="amber" badge="Posição atual" />
+          <Kpi title="Capital imobilizado" value={brl(stock.ownCost)} hint="custo real do estoque próprio" tone="neutral" badge="Posição atual" />
+          <Kpi title="Valor anunciado" value={brl(stock.retail)} hint={`próprio ${brl(stock.ownRetail)} · consignado ${brl(stock.consignedGmv)}${stock.partnerGmv ? ` · parceiro ${brl(stock.partnerGmv)}` : ''}`} tone="neutral" badge="Posição atual" />
           <div className={`${card} p-4`}>
             <span className={label}>Aging do pátio</span>
             <div className="mt-2 grid grid-cols-4 gap-1 text-center">
@@ -350,7 +349,7 @@ export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVeh
                     <div className="flex flex-wrap items-center gap-2">
                       <button type="button" onClick={go('leads')} className="text-sm font-semibold text-[#4a3413] hover:underline">{item.name}</button>
                       <span className="rounded-full border border-[#e0cba0] bg-[#fdf3df] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#7a4a12]">{contactTab === 'novos' ? 'Novo' : 'Em atendimento'}</span>
-                      {item.duplicate && <span className="rounded-full border border-[#e8c98a] bg-[#fdf3df] px-2 py-0.5 text-[10px] font-semibold text-[#a86a12]">possível duplicado</span>}
+                      {item.duplicate && <span className="rounded-full border border-[#e8c98a] bg-[#fdf3df] px-2 py-0.5 text-[10px] font-semibold text-[#7a4a12]">possível duplicado</span>}
                     </div>
                     <span className="block text-[11px] text-[#8a6a3a]">
                       {item.phone} · {item.origin} · {item.vehicle || 'veículo não informado'} · {item.seller || 'sem vendedor'}
