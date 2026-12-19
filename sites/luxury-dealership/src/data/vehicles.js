@@ -141,6 +141,7 @@ import { addDemoComparisonData } from '../../../../packages/merchant-core/src/ut
     potencia: "640 cv",
     aceleracao: "3,1s (0-100 km/h)",
     preco: 3680000,
+    ownership_type: "parceiro",
     blindado: false,
     destaque: true,
     tag: "Configuração Rara",

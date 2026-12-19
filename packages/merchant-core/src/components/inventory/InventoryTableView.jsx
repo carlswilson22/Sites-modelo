@@ -1,0 +1,121 @@
+import React from 'react';
+import { Edit2, Image as ImageIcon, Eye, EyeOff } from 'lucide-react';
+import { VehicleImage } from '../common/VehicleImage';
+import {
+  LIFECYCLE_STATUS_META,
+  OWNERSHIP_LABELS,
+  formatVehicleDisplayName
+} from '../../utils/inventoryLifecycle';
+import { vehicleLifecycleStatus, vehicleOwnershipType } from '../../utils/vehicles';
+
+const brl = value => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+
+export function InventoryTableView({
+  vehicles,
+  healthById,
+  onEdit,
+  onOpenPhotos,
+  onTogglePublish,
+  onOpenAction
+}) {
+  return (
+    <div className="rounded-2xl border border-[#e8d5a8] bg-white overflow-hidden shadow-sm">
+      <div role="region" aria-label="Tabela de auditoria do estoque" tabIndex={0} className="overflow-x-auto">
+        <table className="min-w-[1160px] w-full text-left text-xs text-[#4a3413]">
+          <thead className="bg-[#fdf3df] border-b border-[#e8d5a8] text-[11px] font-bold uppercase tracking-wider text-[#8a6a3a]">
+            <tr>
+              <th scope="col" className="px-4 py-3">Veículo</th>
+              <th scope="col" className="px-3 py-3">Placa / Código</th>
+              <th scope="col" className="px-3 py-3">Modalidade</th>
+              <th scope="col" className="px-3 py-3">Status</th>
+              <th scope="col" className="px-3 py-3">Dias</th>
+              <th scope="col" className="px-3 py-3">Anunciado</th>
+              <th scope="col" className="px-3 py-3">Custo / Margem est.</th>
+              <th scope="col" className="px-3 py-3">Fotos</th>
+              <th scope="col" className="px-3 py-3">Vitrine</th>
+              <th scope="col" className="px-3 py-3">OLX</th>
+              <th scope="col" className="px-3 py-3">Views / Leads</th>
+              <th scope="col" className="px-4 py-3 text-right">Ações</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#efe1c4]">
+            {vehicles.map(car => {
+              const h = healthById.get(car.id) || {};
+              const status = vehicleLifecycleStatus(car);
+              const ownership = vehicleOwnershipType(car);
+              const statusMeta = LIFECYCLE_STATUS_META[status] || LIFECYCLE_STATUS_META.disponivel;
+              const projectedMargin = h.totalCost > 0 ? Number(car.price || 0) - h.totalCost : null;
+              return (
+                <tr key={car.id} data-inventory-table-row={car.id} className="hover:bg-[#fffaf0]">
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <VehicleImage src={car.cover_photo || car.imagemPrincipal || '/images/placeholder-carro.jpg'} alt={car.title} className="h-11 w-16 rounded-lg object-cover shrink-0 border border-[#e8d5a8]" />
+                      <div>
+                        <div className="font-bold text-[#4a3413]">{formatVehicleDisplayName(car)}</div>
+                        <div className="text-[11px] text-[#7a5a2e]">{car.version} · {car.year}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-3 py-3 tabular-nums">
+                    <div className="font-semibold">{car.plate || 'Sem placa'}</div>
+                    <div className="text-[11px] text-[#8a6a3a]">{car.internal_code || `EST-${car.id}`}</div>
+                  </td>
+                  <td className="px-3 py-3 font-semibold">{OWNERSHIP_LABELS[ownership]}</td>
+                  <td className="px-3 py-3">
+                    <span className={`inline-block rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${statusMeta.badgeClass}`}>
+                      {statusMeta.label}
+                    </span>
+                  </td>
+                  <td className="px-3 py-3 tabular-nums font-semibold">
+                    {h.missingEntryDate ? <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-900">Sem data</span> : `${h.days} dias`}
+                  </td>
+                  <td className="px-3 py-3 tabular-nums font-bold">{brl(car.price)}</td>
+                  <td className="px-3 py-3 tabular-nums">
+                    {h.totalCost > 0 ? (
+                      <>
+                        <div>{brl(h.totalCost)}</div>
+                        <div className="text-[11px] text-[#0f7a52] font-semibold">+{brl(projectedMargin)}</div>
+                      </>
+                    ) : (
+                      <span className="text-[#a86a12] font-semibold">{ownership === 'proprio' ? 'Custo pendente' : 'Terceiros'}</span>
+                    )}
+                  </td>
+                  <td className="px-3 py-3">
+                    <button type="button" onClick={() => onOpenPhotos(car)} className={`rounded-lg border px-2 py-1 text-[11px] font-semibold ${h.belowMinPhotos ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-[#d8bd85] bg-[#fdf3df] text-[#6b4310]'}`}>
+                      Fotos ({h.photos})
+                    </button>
+                  </td>
+                  <td className="px-3 py-3">
+                    <button type="button" onClick={() => onTogglePublish(car.id)} className="inline-flex items-center gap-1 rounded-lg border border-[#d8bd85] bg-white px-2 py-1 text-[11px] font-semibold text-[#5b3a12]">
+                      {car.is_published ? <><Eye className="w-3 h-3 text-[#0f7a52]" /> Na vitrine</> : <><EyeOff className="w-3 h-3 text-rose-700" /> Oculto</>}
+                    </button>
+                  </td>
+                  <td className="px-3 py-3">
+                    <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                      h.olxStatus === 'publicado' ? 'bg-emerald-100 text-emerald-800'
+                        : h.olxStatus === 'desatualizado' ? 'bg-amber-100 text-amber-900'
+                          : 'bg-[#f4ead2] text-[#6b4310]'
+                    }`}>
+                      {h.olxStatus === 'publicado' ? 'Publicado' : h.olxStatus === 'desatualizado' ? 'Desatualizado' : h.olxStatus === 'pausado' ? 'Pausado' : 'Não publicado'}
+                    </span>
+                  </td>
+                  <td className="px-3 py-3 tabular-nums">{h.views} / {h.leadsCount}</td>
+                  <td className="px-4 py-3 text-right">
+                    <div className="inline-flex items-center gap-1.5">
+                      <button type="button" onClick={() => onEdit(car)} title="Editar Veículo" className="rounded-lg border border-[#d8bd85] bg-white p-1.5 text-[#6b4310] hover:bg-[#fdf3df]">
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </button>
+                      <button type="button" onClick={() => onOpenAction('vender', car)} className="rounded-lg bg-[#7a4a12] px-2 py-1 text-[11px] font-semibold text-[#fff8ea] hover:bg-[#5f3a0e]">
+                        Vender
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

@@ -120,6 +120,42 @@ export function pauseListing(hub, vehicle, now = new Date()) {
   };
 }
 
+export function syncVehicleChangeToOlx(storeKey, vehicle, action = 'updated', now = new Date(), storage = globalThis.localStorage) {
+  try {
+    const hub = readOlxHub(storeKey, storage);
+    const id = vehicleId(vehicle);
+    if (!id || !hub?.listings?.[id]) return null;
+    const listing = hub.listings[id];
+    if (action === 'pause' || ['vendido', 'devolvido', 'arquivado', 'em_preparacao'].includes(String(vehicle?.lifecycle_status || vehicle?.status || '').toLowerCase())) {
+      if (listing.status === 'pausado') return hub;
+      const next = {
+        ...hub,
+        lastSyncAt: now.toISOString(),
+        listings: { ...hub.listings, [id]: { ...listing, status: 'pausado', syncedAt: now.toISOString() } },
+        auditLog: log(hub, 'pausa', 'Anúncio pausado automaticamente pelo estoque', vehicleTitle(vehicle), now),
+      };
+      return saveOlxHub(storeKey, next, storage);
+    }
+    const priceChanged = Number(listing.price) !== vehiclePrice(vehicle);
+    const photosChanged = Number(listing.photoCount) !== vehiclePhotos(vehicle).length;
+    if (listing.status === 'publicado' && (priceChanged || photosChanged)) {
+      const next = {
+        ...hub,
+        lastSyncAt: now.toISOString(),
+        listings: {
+          ...hub.listings,
+          [id]: { ...listing, status: 'desatualizado', syncedAt: listing.syncedAt }
+        },
+        auditLog: log(hub, 'atualizacao', 'Anúncio marcado como desatualizado após alteração no estoque', vehicleTitle(vehicle), now),
+      };
+      return saveOlxHub(storeKey, next, storage);
+    }
+    return hub;
+  } catch {
+    return null;
+  }
+}
+
 export function setListingError(hub, vehicle, reason, now = new Date()) {
   const id = vehicleId(vehicle);
   const listing = hub.listings[id] || { adId: null, price: vehiclePrice(vehicle), photoCount: vehiclePhotos(vehicle).length, title: vehicleTitle(vehicle), publishedAt: null, views: 0 };

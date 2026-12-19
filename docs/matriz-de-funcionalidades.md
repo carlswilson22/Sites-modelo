@@ -35,7 +35,7 @@ acesso à rota no frontend, desde que a edição inclua o módulo.
 | Rota / módulo | Enterprise Basic | Enterprise Expert | Enterprise Premium | Perfis | Operação na demonstração |
 | --- | --- | --- | --- | --- | --- |
 | `dashboard` — Início e indicadores | Sim | Sim | Sim | T/G/P | Dados locais |
-| `inventory` — Estoque | Sim | Sim | Sim | T/G/P | Cadastro, edição, publicação e mídia locais |
+| `inventory` — Estoque | Sim | Sim | Sim | T/G/P (excluir/arquivar G/P) | Repositório único (`vehiclesRepository`), grade/tabela, CSV, galeria avançada, transições (`reservado`/`vendido`/`devolvido`/`arquivar`), data de entrada real (`America/Sao_Paulo`) e propagação para OLX/DRE/Funil |
 | Cadastro rápido por placa no estoque | Sim | Sim | Sim | T/G/P | Placas de demonstração; sem consulta oficial ou FIPE |
 | `leads` — Contatos e propostas | Sim | Sim | Sim | T/G/P | Situações, observações, histórico, conversa local e exclusão confirmada |
 | Scanner de avarias nas fotos | Não | Sim | Sim | T/G/P | IA de visão (Gemini) no servidor aponta amassados, riscos, pintura, vidros, faróis e rodas, com a área marcada na foto; exige o módulo de IA e conta na franquia. Na demonstração estática só verifica luz e tamanho |

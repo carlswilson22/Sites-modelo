@@ -141,3 +141,11 @@ Sem alterar o registro histórico acima, os mecanismos abaixo passaram a integra
   - `server/src/cli/restore-test.js` passou a validar também a contagem de `contracts` e a abertura de `snapshot_encrypted` pela `DATA_ENCRYPTION_KEY`.
 - **Orientação jurídica:** modelos e prazos exibidos no contrato (como `7` dias para transferência de propriedade e comunicação ao Detran) mantêm campo editável e exibem aviso explícito recomendando revisão jurídica prévia por advogado ou despachante.
 
+---
+
+## Atualização técnica (18/12/2026): Proteção de dados e ciclo de vida na Gestão de Estoque (Migração 014)
+
+- **Sigilo de anexos e dados internos (`internal_docs_encrypted`):** referências internas de documentos dos veículos (CRLV-e, laudo cautelar, nota fiscal/contrato de entrada e certificado de blindagem) são cifradas em repouso com `AES-256-GCM` na coluna `internal_docs_encrypted` da tabela `vehicles` e descriptografadas apenas para `proprietario` e `gerente` autenticados (`server/src/routes/inventoryRoutes.js`).
+- **Isolamento da vitrine pública:** `PUBLIC_COLUMNS` impede a saída de `plate`, `chassis`, `renavam`, `min_price`, `partner_data`, `consignment_summary`, `reservation_data`, `sale_data`, `internal_docs` e `days_in_stock` nas rotas públicas (`GET /api/vehicles` e `GET /api/vehicles/:idOuSlug`), e oculta veículos fora de exibição (`!is_published`, `em_preparacao`, `vendido`, `devolvido`, `arquivado`).
+- **Preservação de integridade e trilha auditável:** a exclusão definitiva (`DELETE /api/vehicles/:id`, restrita a `proprietario` e `gerente`) é bloqueada com status `409` quando existem lançamentos financeiros (`vehicle_expenses`), contatos (`leads`), contratos (`contracts`), consignações (`consignments`) ou venda concluída, direcionando para arquivamento com registro em `audit_logs`. Transições de status (`POST /api/vehicles/:id/transition`), exportação CSV e alterações de preço mantêm registro de auditoria sem exposição de dados sensíveis em logs.
+

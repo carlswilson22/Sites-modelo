@@ -351,4 +351,20 @@ Assinatura eletrônica, pagamento on-line, aplicativo móvel, integração diret
   - Rotas protegidas declaradas na política central: `GET /api/contracts/prefill`, `GET /api/contracts`, `GET /api/contracts/:id`, `POST /api/contracts/generate` e `POST /api/contracts/:id/cancel` (`roles: ['gerente']` + proprietário).
   - `atendente` pode pré-visualizar/emitir apenas `recibo_sinal` e `vistoria_simples` e consultar apenas seus próprios documentos (`403` em `compra_venda`, documentos de terceiros e cancelamento); `gerente` e `proprietario` operam todos os tipos, histórico completo e cancelamento auditado. Contas provisórias (`mustChangePassword`) continuam bloqueadas (`403`). Nenhuma rota pública foi criada e `sites/*` permaneceu intocado.
 
+---
+
+## 18. Atualização (18/12/2026): Reestruturação da Gestão de Estoque (Migração 014)
+
+- **Fonte única de dados e cálculo de idade (`vehiclesRepository` e `getDaysInStock`):**
+  - O estoque passou a operar sobre um repositório unificado (`packages/merchant-core/src/services/vehiclesRepository.js` + `storeSync.js` + `apiClient.js`), propagando cadastros, edições, fotos, reservas, vendas e devoluções em tempo real para Painel de Controle, DRE & Comissionamento, Financeiro por veículo, Central OLX (`syncVehicleChangeToOlx`), Funil de Vendas & Giro, Contatos e propostas, Agenda e Métricas do site.
+  - Os dias em estoque são calculados por uma função compartilhada (`getDaysInStock` em `packages/merchant-core/src/utils/vehicles.js`) no fuso `America/Sao_Paulo` usando `entry_date` (`data_entrada` obrigatória no cadastro); veículos legados sem `entry_date` exibem o selo `"Sem data"` em vez de `0 dias`.
+- **Separação entre Estoque Próprio, Consignado e Parceiro na DRE:**
+  - Helpers compartilhados (`isOwnStock`, `isConsignedStock`, `isPartnerStock`, `isActiveInventory`) garantem que apenas veículos `proprio` componham `ESTOQUE PRÓPRIO` e capital próprio na `DRE & Comissionamento` (`dreStatement.js` / `FullFinancialView.jsx`) e nos indicadores de varejo próprio (`DashboardView.jsx`), mantendo `consignado` e `parceiro` segregados em seus próprios blocos de GMV/operação sob gestão.
+- **Modelagem e migração (`014_vehicles_inventory_restructure.js`):**
+  - Estende `vehicles` preservando todas as chaves estrangeiras existentes com `entry_date`, `internal_code`, `plate`, `chassis`, `renavam`, `lifecycle_status` (`disponivel`, `em_preparacao`, `reservado`, `vendido`, `devolvido`, `arquivado`), `acquisition_origin`, `min_price`, `fipe_reference_month`, `armored`, `armored_data`, `inspection_checklist`, `partner_data`, `consignment_summary`, `internal_docs_encrypted` (`AES-256-GCM`), `reservation_data`, `sale_data`, `returned_at`, `return_reason`, `archived_at` e `archive_reason`.
+- **Rotas, integridade referencial e site público preservado (`server/src/policy.js` e `server/src/routes/inventoryRoutes.js`):**
+  - Novas rotas autenticadas declaradas na política central: `GET /api/vehicles/export` (CSV estruturado para a equipe) e `POST /api/vehicles/:id/transition` (transições guiadas `reservar`, `vender`, `devolver`, `arquivar`, `disponibilizar`, `preparar`).
+  - `DELETE /api/vehicles/:id` (restrito a `gerente`/`proprietario`) verifica histórico vinculado em `vehicle_expenses`, `leads`, `contracts`, `consignments` ou venda fechada, retornando `409` quando presente e orientando o uso de `arquivar` ou alteração de status.
+  - Endpoints públicos (`GET /api/vehicles` e `GET /api/vehicles/:idOuSlug`) continuam filtrados por `PUBLIC_COLUMNS` e ocultam veículos não publicados, `em_preparacao`, `vendido`, `devolvido` e `arquivado`, sem expor `min_price`, `plate`, `chassis`, `renavam`, `internal_docs`, `days_in_stock` ou modalidade de propriedade.
+
 

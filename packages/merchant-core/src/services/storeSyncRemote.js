@@ -141,6 +141,14 @@ export const remoteStoreSync = {
     return state.vehicles;
   },
 
+  async transitionVehicle(storeKey, vehicleId, payload) {
+    const response = await apiFetch(`/vehicles/${vehicleId}/transition`, { method: 'POST', body: payload });
+    const fresh = vehicleFromApi(await apiFetch(`/vehicles/${vehicleId}`), mediaUrl);
+    state.vehicles = state.vehicles.map(item => (sameId(item.id, vehicleId) ? fresh : item));
+    emit(storeKey, { type: 'VEHICLES_UPDATED', vehicles: state.vehicles });
+    return { vehicles: state.vehicles, result: response };
+  },
+
   // ---------- contatos ----------
   getLeads() { return state.leads; },
 

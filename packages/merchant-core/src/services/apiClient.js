@@ -204,6 +204,15 @@ export const apiClient = {
   // NÍVEL 3 (A1 a A8)
   // ==========================================
 
+  async transitionVehicle(id, payload) {
+    if (isRemote) return apiFetch(`/vehicles/${id}/transition`, jsonPost(payload));
+    return { ok: true };
+  },
+
+  getInventoryExportUrl() {
+    return `${API_BASE_URL}/vehicles/export`;
+  },
+
   // A1: Consignações
   async getConsignments(storeKey, vehicles = []) {
     return toolApi('/tier3/consignments', {}, async () => (await loadSamples()).consignments(storeKey, vehicles));

@@ -1193,9 +1193,10 @@ for (const [model, scenario] of scenarios) {
       await wait(() => !button('Salvar Veículo'));
       assert.equal(JSON.parse(window.localStorage.getItem(`store_vehicles_${storeKey}`)).find(car => car.id === created[0].id)?.title, 'Veículo editado', 'Edição não foi salva');
       assert.equal(document.querySelector(`[data-inventory-vehicle-id="${created[0].id}"] [data-inventory-status]`).textContent.trim(), 'Reservado');
-      button('Próprios').click();
+      const filterPillButton = prefix => buttons().find(item => item.textContent.trim().startsWith(prefix));
+      filterPillButton('Próprios').click();
       await wait(() => document.querySelector(`[data-inventory-vehicle-id="${created[0].id}"]`));
-      button('Todos').click();
+      filterPillButton('Todos').click();
       await wait(() => document.querySelector(`[data-inventory-vehicle-id="${initialAdId}"]`));
       document.querySelector(`[data-inventory-vehicle-id="${created[0].id}"] button[title="Editar Veículo"]`).click();
       await wait(() => button('Salvar Veículo'));
@@ -1203,10 +1204,10 @@ for (const [model, scenario] of scenarios) {
       button('Salvar Veículo').form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
       await wait(() => !button('Salvar Veículo'));
       assert.equal(document.querySelector(`[data-inventory-vehicle-id="${created[0].id}"] [data-inventory-ownership]`).textContent.trim(), 'Parceiro');
-      button('Parceiros').click();
+      filterPillButton('Parceiros').click();
       await wait(() => document.querySelector(`[data-inventory-vehicle-id="${created[0].id}"]`));
       assert([...document.querySelectorAll('[data-inventory-ownership]')].every(item => item.textContent.trim() === 'Parceiro'), 'Filtro de parceiros inclui veículos de outro tipo');
-      button('Todos').click();
+      filterPillButton('Todos').click();
       await wait(() => document.querySelector(`[data-inventory-vehicle-id="${initialAdId}"]`));
       const inventoryCard = document.querySelector(`[data-inventory-vehicle-id="${initialAdId}"]`);
       const visibility = inventoryCard.querySelector('button[aria-label="Ocultar veículo da vitrine"]');
