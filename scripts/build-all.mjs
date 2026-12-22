@@ -1,7 +1,8 @@
 import { execSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
+import { buildRobotsTxt, buildSitemap } from '../packages/merchant-core/src/utils/vehicleSeo.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -59,6 +60,26 @@ if (fs.existsSync(portalPath)) {
 // 3. Garantir arquivo .nojekyll na raiz do dist para o GitHub Pages
 fs.writeFileSync(path.join(outputDist, '.nojekyll'), '', 'utf8');
 
+/**
+ * Gera sitemap.xml e robots.txt do modelo a partir do catálogo de veículos publicado.
+ * Falha silenciosa: sem catálogo importável, o build continua e apenas avisa.
+ */
+async function writeSitemap(modelName, destDist, baseUrl) {
+  try {
+    const dataUrl = pathToFileURL(path.join(sitesDir, modelName, 'src', 'data', 'vehicles.js')).href;
+    const module = await import(dataUrl);
+    const vehicles = Array.isArray(module.vehiclesData) ? module.vehiclesData : [];
+    const published = vehicles.filter(vehicle => Number(vehicle.is_published ?? 1) === 1
+      && !['vendido', 'devolvido'].includes(String(vehicle.lifecycle_status || vehicle.status || 'disponivel')));
+    const lastmod = new Date().toISOString().slice(0, 10);
+    fs.writeFileSync(path.join(destDist, 'sitemap.xml'), buildSitemap(published, { baseUrl, lastmod }), 'utf8');
+    fs.writeFileSync(path.join(destDist, 'robots.txt'), buildRobotsTxt(baseUrl), 'utf8');
+    console.log(`🗺️  [${modelName}] sitemap.xml com ${published.length} veículo(s) e robots.txt gerados.`);
+  } catch (err) {
+    console.warn(`⚠️  [${modelName}] sitemap não gerado: ${err.message}`);
+  }
+}
+
 // 4. Compilar cada modelo de site (exceto portal)
 console.log('\n📦 2/2 Compilando modelos de sites em [sites/]...');
 const models = ['auto-dealership', 'luxury-dealership', 'popular-dealership'];
@@ -81,6 +102,7 @@ for (const modelName of models) {
       if (fs.existsSync(subDist)) {
         console.log(`📂 Copiando artefatos de [${modelName}] para dist/${modelName}...`);
         fs.cpSync(subDist, destDist, { recursive: true });
+        await writeSitemap(modelName, destDist, modelBase);
         removeIntermediateBuild(subDist);
         console.log(`✅ [${modelName}] integrado com sucesso!`);
       }

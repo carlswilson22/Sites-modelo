@@ -7,7 +7,7 @@ import { VehiclePhotoInspection } from '../common/VehiclePhotoInspection';
 import { VehicleImage } from '../common/VehicleImage';
 import { isRemote } from '../../services/remote';
 import { RECOMMENDED_PHOTO_ANGLES } from '../../utils/inventoryLifecycle';
-import { processVehiclePhotos, MAX_VEHICLE_PHOTOS } from '../../utils/vehiclePhotos';
+import { processVehiclePhotos, blurPlateRegion, MAX_VEHICLE_PHOTOS } from '../../utils/vehiclePhotos';
 
 export function VehiclePhotosModal({
   open,
@@ -29,6 +29,7 @@ export function VehiclePhotosModal({
 }) {
   const [dragIndex, setDragIndex] = useState(null);
   const [dropActive, setDropActive] = useState(false);
+  const [blurringIndex, setBlurringIndex] = useState(null);
   const [checkedAngles, setCheckedAngles] = useState(() => new Set(
     RECOMMENDED_PHOTO_ANGLES.slice(0, Math.min(photos.length, RECOMMENDED_PHOTO_ANGLES.length)).map(a => a.id)
   ));
@@ -73,8 +74,22 @@ export function VehiclePhotosModal({
     setPhotos([target, ...photos.filter((_, i) => i !== index)]);
   };
 
-  const movePhoto = (index, direction) => {
-    const newIndex = index + direction;
+  const blurPlate = async (index) => {
+    const source = photos[index];
+    if (!source || blurringIndex !== null) return;
+    setBlurringIndex(index);
+    try {
+      const blurred = await blurPlateRegion(source);
+      setPhotos(prev => prev.map((url, i) => (i === index ? blurred : url)));
+      setError?.('');
+    } catch (err) {
+      setError?.(err.message || 'Não foi possível aplicar o borrão de placa.');
+    } finally {
+      setBlurringIndex(null);
+    }
+  };
+
+  const movePhoto = (index, direction) => {    const newIndex = index + direction;
     if (newIndex < 0 || newIndex >= photos.length) return;
     const updated = [...photos];
     const [moved] = updated.splice(index, 1);
@@ -207,6 +222,17 @@ export function VehiclePhotosModal({
                               Definir como capa
                             </button>
                           )}
+                          <button
+                            type="button"
+                            data-photo-plate-blur
+                            onClick={() => blurPlate(index)}
+                            disabled={blurringIndex === index}
+                            aria-busy={blurringIndex === index || undefined}
+                            title="Aplica borrão na região da placa desta foto (configurável pela loja)"
+                            className="px-2 py-1 rounded border border-[#d8bd85] bg-white text-[#6b4310] text-[10px] font-semibold hover:bg-[#fdf3df] disabled:opacity-50"
+                          >
+                            {blurringIndex === index ? 'Aplicando...' : 'Borrão na placa'}
+                          </button>
                         </div>
                         <button type="button" onClick={() => setPhotos(prev => prev.filter((_, i) => i !== index))} className="px-2 py-1 rounded bg-rose-50 text-rose-700 text-[10px] font-semibold hover:bg-rose-100">
                           Remover

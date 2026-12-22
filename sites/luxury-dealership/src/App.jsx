@@ -1,4 +1,5 @@
 import { useSiteAnalytics } from '../../../packages/merchant-core/src/hooks/useSiteAnalytics';
+import { useVehicleSeo } from '../../../packages/merchant-core/src/hooks/useVehicleSeo';
 import { storeTier, allows, allowsPage } from './data/plan.js';
 import React, { useState } from 'react';
 import { Navbar } from './components/layout/Navbar';
@@ -75,6 +76,7 @@ function StoreApp() {
   const favoriteHandler = allows('favorites') ? toggleFavorite : undefined;
 
   useSiteAnalytics('drivenow', currentPage, selectedVehicleForModal);
+  useVehicleSeo(selectedVehicleForModal, { baseUrl: import.meta.env.BASE_URL || '/', storeName: dealershipInfo.nome, siteName: dealershipInfo.modelo });
 
   if (currentPage === 'login' || currentPage === 'redefinir-senha') return <LoginView staffOnly={false} initialMode={currentPage === 'redefinir-senha' ? 'reset' : 'login'} resetToken={resetToken} storeKey="drivenow" storeName={dealershipInfo.nome} modelName={dealershipInfo.modelo} onCancel={() => navigateTo('home')} onLoginSuccess={user => navigateTo(user.role === 'cliente' ? 'home' : 'painel-lojista')} />;
 
