@@ -433,22 +433,26 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
         </div>
 
         <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-          <button
-            type="button"
-            onClick={() => handleExport('csv')}
-            className="inline-flex min-h-10 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl border border-[#d8bd85] bg-[#fdf3df] px-3 py-2 text-xs font-semibold text-[#6b4310] hover:bg-[#f7e7c6]"
-          >
-            <Download className="w-4 h-4 shrink-0" />
-            Exportar Estoque (CSV)
-          </button>
-          <button
-            type="button"
-            onClick={() => handleExport('json')}
-            className="inline-flex min-h-10 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl border border-[#d8bd85] bg-white px-3 py-2 text-xs font-semibold text-[#6b4310] hover:bg-[#fdf3df]"
-          >
-            <Download className="w-4 h-4 shrink-0" />
-            Exportar Contábil (JSON)
-          </button>
+          {caps.canExportAccounting && (
+            <button
+              type="button"
+              onClick={() => handleExport('csv')}
+              className="inline-flex min-h-10 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl border border-[#d8bd85] bg-[#fdf3df] px-3 py-2 text-xs font-semibold text-[#6b4310] hover:bg-[#f7e7c6]"
+            >
+              <Download className="w-4 h-4 shrink-0" />
+              Exportar Estoque (CSV)
+            </button>
+          )}
+          {caps.canExportAccounting && (
+            <button
+              type="button"
+              onClick={() => handleExport('json')}
+              className="inline-flex min-h-10 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl border border-[#d8bd85] bg-white px-3 py-2 text-xs font-semibold text-[#6b4310] hover:bg-[#fdf3df]"
+            >
+              <Download className="w-4 h-4 shrink-0" />
+              Exportar Contábil (JSON)
+            </button>
+          )}
           {canManage && (
             <button
               type="button"

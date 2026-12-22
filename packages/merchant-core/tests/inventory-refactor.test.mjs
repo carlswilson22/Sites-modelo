@@ -24,6 +24,7 @@ function setupDom() {
     window: globalThis.window,
     document: globalThis.document,
     localStorage: globalThis.localStorage,
+    sessionStorage: globalThis.sessionStorage,
     HTMLElement: globalThis.HTMLElement,
     HTMLInputElement: globalThis.HTMLInputElement,
     HTMLSelectElement: globalThis.HTMLSelectElement,
@@ -35,6 +36,7 @@ function setupDom() {
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;
   globalThis.localStorage = dom.window.localStorage;
+  globalThis.sessionStorage = dom.window.sessionStorage;
   globalThis.HTMLElement = dom.window.HTMLElement;
   globalThis.HTMLInputElement = dom.window.HTMLInputElement;
   globalThis.HTMLSelectElement = dom.window.HTMLSelectElement;
@@ -148,8 +150,17 @@ test('Aceite 8: checklist de preparação alimenta pendência de anúncio', () =
   assert.equal(vehicleHealthSummary(full).checklistIncomplete, false);
 });
 
-async function renderInventory(tier) {
+async function renderInventory(tier, role = null) {
   const { dom, restore } = setupDom();
+  if (role) {
+    const index = ['proprietario', 'gerente', 'atendente'].indexOf(role) + 1;
+    dom.window.sessionStorage.setItem('store_access_drivenow', JSON.stringify({
+      storeKey: 'drivenow',
+      user: { id: index, name: role, email: `${role}@demo.invalid`, role, demo: true },
+      expiresAt: Date.now() + 60 * 60 * 1000,
+      lastSeenAt: Date.now()
+    }));
+  }
   const require = createRequire(import.meta.url);
   const React = require('react');
   const { act } = require('react');
@@ -205,13 +216,22 @@ async function renderInventory(tier) {
 }
 
 test('Aceite 6: Tier 1 oculta Consignados e OLX; Tier 2 libera ambos sem market_pricing', async () => {
-  const tier1 = await renderInventory(1);
+  const tier1 = await renderInventory(1, 'proprietario');
   assert.ok(tier1.text.includes('Gestão de Estoque'));
   assert.ok(!tier1.text.includes('Consignados ('), 'Tier 1 não pode exibir a pílula de consignados');
   assert.equal(tier1.olxBadges, 0, 'Tier 1 não pode exibir saúde de anúncio OLX no card');
-  assert.ok(tier1.text.includes('Exportar Contábil (JSON)'), 'exportação contábil deve existir');
+  assert.ok(tier1.text.includes('Exportar Contábil (JSON)'), 'exportação contábil deve existir para o gestor');
 
   const tier2 = await renderInventory(2);
   assert.ok(tier2.text.includes('Consignados ('), 'Tier 2 deve exibir a pílula de consignados');
   assert.ok(tier2.olxBadges > 0, 'Tier 2 deve exibir saúde de anúncio OLX');
+});
+
+test('Atendente consulta e cadastra, mas não exporta contábil nem acessa lote', async () => {
+  const atendente = await renderInventory(2, 'atendente');
+  assert.ok(atendente.text.includes('Gestão de Estoque'));
+  assert.ok(atendente.text.includes('Cadastrar Veículo'), 'atendente apoia o cadastro');
+  assert.ok(!atendente.text.includes('Exportar Contábil (JSON)'), 'atendente não exporta custo');
+  assert.ok(!atendente.text.includes('Exportar Estoque (CSV)'), 'atendente não exporta custo');
+  assert.ok(!atendente.text.includes('Importar / Ações em lote'), 'atendente não opera lote');
 });
