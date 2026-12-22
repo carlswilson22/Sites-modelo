@@ -11,7 +11,7 @@ import { storeSync } from './storeSync.js';
 import { isRemote } from './remote.js';
 import { syncVehicleChangeToOlx } from './olxHub.js';
 import { normalizeVehicle, toStoreIsoDate } from '../utils/vehicles.js';
-import { checkVehicleHistoryLinks, realPhotoCount } from '../utils/inventoryLifecycle.js';
+import { checkVehicleHistoryLinks, realPhotoCount, warrantyWindow } from '../utils/inventoryLifecycle.js';
 
 export const vehiclesRepository = {
   getAll(storeKey, defaultVehicles = []) {
@@ -137,6 +137,9 @@ export const vehiclesRepository = {
         seller_name: String(transition.seller_name || '').trim(),
         payment_method: String(transition.payment_method || '').trim()
       };
+      // Garantia legal de 90 dias (CDC): janela acompanhada e abatida da margem na DRE.
+      patch.warranty = warrantyWindow(patch.sold_at);
+      patch.warranty_claims = Array.isArray(vehicle.warranty_claims) ? vehicle.warranty_claims : [];
       if (transition.buyer_name && typeof window !== 'undefined') {
         try {
           const leads = storeSync.getLeads(storeKey);

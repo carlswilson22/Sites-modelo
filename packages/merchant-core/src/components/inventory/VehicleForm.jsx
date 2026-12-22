@@ -8,6 +8,7 @@ import { validateVehicleForm, normalizeVehicleForm } from '../../utils/vehicleFo
 import { MAX_VEHICLE_PHOTOS, processVehiclePhotos } from '../../utils/vehiclePhotos';
 import {
   ACQUISITION_ORIGINS,
+  PREPARATION_CHECKLIST,
   stripDuplicateBrandFromModel,
   normalizeChassis,
   normalizePlate,
@@ -116,6 +117,7 @@ export function VehicleForm({
     armored: Boolean(selectedVehicle.armored ?? selectedVehicle.blindado),
     armored_data: { level: '', company: '', year: '', cert_status: '', ...(selectedVehicle.armored_data || {}) },
     inspection_checklist: { ...(selectedVehicle.inspection_checklist || {}) },
+    preparation_checklist: { ...(selectedVehicle.preparation_checklist || {}) },
     partner_data: { partner_name: '', phone: '', split_model: 'comissao_fixa', payout_value: '', valid_until: '', ...(selectedVehicle.partner_data || {}) },
     consignment_summary: { owner_name: '', owner_contact: '', remuneration_mode: 'percentual', deadline: '', min_floor: '', media_authorized: true, ...(selectedVehicle.consignment_summary || {}) },
     internal_docs: Array.isArray(selectedVehicle.internal_docs) ? selectedVehicle.internal_docs : []
@@ -154,6 +156,7 @@ export function VehicleForm({
     armored: false,
     armored_data: { level: '', company: '', year: '', cert_status: '' },
     inspection_checklist: {},
+    preparation_checklist: {},
     partner_data: { partner_name: '', phone: '', split_model: 'comissao_fixa', payout_value: '', valid_until: '' },
     consignment_summary: { owner_name: '', owner_contact: '', remuneration_mode: 'percentual', deadline: '', min_floor: '', media_authorized: true },
     internal_docs: []
@@ -618,6 +621,44 @@ export function VehicleForm({
 
             {/* ABA 4: HISTÓRICO, VISTORIA & BLINDAGEM */}
             <div className={activeTab === 'vistoria' ? 'space-y-4' : 'hidden'}>
+              <div>
+                <span className={labelCls}><ClipboardCheck className="inline w-4 h-4 mr-1 text-[#7a4a12]" />Checklist de Preparação (Em preparação → pronto para anúncio)</span>
+                <div className="space-y-2 p-3 rounded-xl border border-[#e2cfa4] bg-white">
+                  {PREPARATION_CHECKLIST.map(item => {
+                    const entry = formData.preparation_checklist[item.id] || {};
+                    return (
+                      <div key={item.id} className="flex flex-wrap items-center gap-2">
+                        <label className="inline-flex flex-1 min-w-[180px] items-center gap-2 text-xs sm:text-sm text-[#4a3413] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(entry.done)}
+                            onChange={e => setFormData({
+                              ...formData,
+                              preparation_checklist: { ...formData.preparation_checklist, [item.id]: { ...entry, done: e.target.checked } }
+                            })}
+                          />
+                          <span>{item.label}</span>
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={entry.cost ?? ''}
+                          onChange={e => setFormData({
+                            ...formData,
+                            preparation_checklist: { ...formData.preparation_checklist, [item.id]: { ...entry, cost: e.target.value } }
+                          })}
+                          className="w-32 rounded-lg border border-[#e2cfa4] bg-white px-2 py-1 text-xs text-[#4a3413]"
+                          placeholder="Custo (R$)"
+                          aria-label={`Custo de ${item.label}`}
+                        />
+                      </div>
+                    );
+                  })}
+                  <p className="text-[11px] text-[#7a5a2e] pt-1 border-t border-[#efe1c4]">Cada custo informado é lançado no Financeiro por veículo ao salvar.</p>
+                </div>
+              </div>
+
               <div>
                 <span className={labelCls}><ClipboardCheck className="inline w-4 h-4 mr-1 text-[#7a4a12]" />Checklist de Histórico & Vistoria</span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-3 rounded-xl border border-[#e2cfa4] bg-white">

@@ -27,14 +27,59 @@ export const ACQUISITION_ORIGINS = [
   { id: 'troca', label: 'Entrada na Troca' }
 ];
 
+/**
+ * P6: apenas a cor de ação do modelo e o vermelho de urgência. Status usam neutros de alto
+ * contraste (WCAG AA sobre branco) com rótulo textual explícito, nunca azul/roxo/verde.
+ */
 export const LIFECYCLE_STATUS_META = {
-  disponivel: { label: 'Disponível', badgeClass: 'bg-blue-700 text-white' },
-  em_preparacao: { label: 'Em preparação', badgeClass: 'bg-amber-600 text-white' },
-  reservado: { label: 'Reservado', badgeClass: 'bg-purple-700 text-white' },
-  vendido: { label: 'Vendido', badgeClass: 'bg-emerald-700 text-white' },
-  devolvido: { label: 'Devolvido', badgeClass: 'bg-slate-600 text-white' },
-  arquivado: { label: 'Arquivado', badgeClass: 'bg-slate-700 text-white' }
+  disponivel: { label: 'Disponível', badgeClass: 'bg-[#4a3413] text-white', tone: 'neutral' },
+  em_preparacao: { label: 'Em preparação', badgeClass: 'bg-[#8a6a3a] text-white', tone: 'neutral' },
+  reservado: { label: 'Reservado', badgeClass: 'bg-[#2f2416] text-white', tone: 'neutral' },
+  vendido: { label: 'Vendido', badgeClass: 'bg-[#6b4310] text-white', tone: 'neutral' },
+  devolvido: { label: 'Devolvido', badgeClass: 'bg-[#7a5a2e] text-white', tone: 'neutral' },
+  arquivado: { label: 'Arquivado', badgeClass: 'bg-[#5b3a12] text-white', tone: 'neutral' }
 };
+
+/** Vermelho de urgência único do painel (P6). */
+export const URGENCY_COLOR = '#b3261e';
+
+/** Checklist operacional de preparação: cada item pode lançar custo no financeiro do veículo. */
+export const PREPARATION_CHECKLIST = [
+  { id: 'laudo_cautelar', label: 'Laudo cautelar', usageEvent: 'laudo_cautelar' },
+  { id: 'funilaria', label: 'Funilaria' },
+  { id: 'estetica', label: 'Estética / polimento' },
+  { id: 'higienizacao', label: 'Higienização interna' },
+  { id: 'pneus_oleo', label: 'Pneus / óleo' },
+  { id: 'fotos_minimas', label: 'Fotos mínimas' },
+  { id: 'aprovacao_anuncio', label: 'Aprovação para anúncio' }
+];
+
+/** Garantia legal de 90 dias (CDC) acompanhada após a venda. */
+export const WARRANTY_DAYS = 90;
+
+export function warrantyWindow(soldAt, days = WARRANTY_DAYS) {
+  const base = soldAt ? new Date(soldAt) : null;
+  if (!base || Number.isNaN(base.getTime())) return null;
+  const end = new Date(base.getTime() + days * 24 * 60 * 60 * 1000);
+  return { startsAt: base.toISOString(), endsAt: end.toISOString(), days };
+}
+
+export function warrantyStatus(vehicle, now = Date.now()) {
+  const soldAt = vehicle?.sold_at || vehicle?.soldAt || vehicle?.sale_data?.sold_at;
+  const window = warrantyWindow(soldAt);
+  if (!window) return null;
+  const endsMs = Date.parse(window.endsAt);
+  const remaining = Math.ceil((endsMs - now) / (24 * 60 * 60 * 1000));
+  return { ...window, remainingDays: remaining, expired: remaining < 0 };
+}
+
+/** URL pública do veículo com rastreio de pátio (utm_source=qr_patio). */
+export function vehiclePatioUrl(vehicle, baseUrl = '') {
+  const slug = String(vehicle?.slug || vehicle?.id || '').trim();
+  if (!slug) return '';
+  const root = String(baseUrl || '').replace(/\/+$/, '');
+  return `${root}/veiculo/${encodeURIComponent(slug)}?utm_source=qr_patio`;
+}
 
 export const OWNERSHIP_LABELS = {
   proprio: 'Próprio',
@@ -141,12 +186,15 @@ export function vehicleHealthSummary(
   const olxPending = active && olxStatus !== 'publicado';
   const hasAdPending = active && (belowMinPhotos || costPending || olxPending);
   const fipe = computeFipeComparison(vehicle, evaluations);
+  const checklist = vehicle?.inspection_checklist || {};
+  const checklistIncomplete = active && PREPARATION_CHECKLIST.some(item => !checklist[item.id]);
 
   return {
     days,
     missingEntryDate,
     isStale,
     isAttention,
+    checklistIncomplete,
     photos,
     minPhotos,
     belowMinPhotos,
@@ -274,6 +322,102 @@ export function buildInventoryCsv(vehicles = [], expenses = [], now = Date.now()
     ].map(csvSafeCell).join(';');
   });
   return '\uFEFF' + [header.map(csvSafeCell).join(';'), ...rows].join('\n');
+}
+
+const ACQUISITION_CATEGORIES = ['aquisicao', 'aquisicao_veiculo', 'compra'];
+
+function splitVehicleCosts(vehicle, expenses = []) {
+  const vid = String(vehicle?.id ?? '');
+  let acquisition = 0;
+  let preparation = 0;
+  for (const item of expenses || []) {
+    if (!item || String(item.vehicle_id) !== vid || item.status === 'cancelado') continue;
+    const amount = Number(item.amount) || 0;
+    if (!(amount > 0)) continue;
+    if (ACQUISITION_CATEGORIES.includes(String(item.category || '').toLowerCase())) acquisition += amount;
+    else preparation += amount;
+  }
+  return { acquisition, preparation, total: acquisition + preparation };
+}
+
+function exitDateOf(vehicle) {
+  const status = vehicleLifecycleStatus(vehicle);
+  if (status === 'vendido') return vehicle.sold_at || vehicle.soldAt || vehicle.sold_date || '';
+  if (status === 'devolvido') return vehicle.returned_at || vehicle.returnedAt || '';
+  if (status === 'arquivado') return vehicle.archived_at || vehicle.archivedAt || '';
+  return '';
+}
+
+/**
+ * Exportação contábil: pronta para o emissor fiscal de parceiro (NF-e/Renave), sem emissor próprio.
+ */
+export function buildInventoryExportRows(vehicles = [], expenses = [], now = Date.now()) {
+  const originMap = { pf: 'PF', pj: 'PJ', leilao: 'Leilão', troca: 'Troca' };
+  return vehicles.map(vehicle => {
+    const days = getDaysInStock(vehicle, now);
+    const costs = splitVehicleCosts(vehicle, expenses);
+    const status = vehicleLifecycleStatus(vehicle);
+    const ownership = vehicleOwnershipType(vehicle);
+    return {
+      codigo_interno: vehicle.internal_code || `EST-${String(vehicle.id || '').padStart(4, '0')}`,
+      veiculo: formatVehicleDisplayName(vehicle),
+      versao: vehicle.version || vehicle.versao || '',
+      ano: vehicle.year || vehicle.ano || '',
+      placa: vehicle.plate ? formatPlate(vehicle.plate) : '',
+      chassi: vehicle.chassis || '',
+      renavam: vehicle.renavam || '',
+      modalidade: OWNERSHIP_LABELS[ownership] || ownership,
+      origem_aquisicao: originMap[vehicle.acquisition_origin] || vehicle.acquisition_origin || '',
+      status: LIFECYCLE_STATUS_META[status]?.label || status,
+      vitrine: isPublishedVehicle(vehicle) ? 'Na vitrine' : 'Oculto',
+      data_entrada: vehicle.entry_date || vehicle.data_entrada || '',
+      dias_em_patio: days === null ? 'Sem data' : days,
+      data_saida: exitDateOf(vehicle),
+      custo_aquisicao: costs.acquisition,
+      custo_preparacao: costs.preparation,
+      custo_total: costs.total,
+      preco_varejo: Number(vehicle.price ?? vehicle.preco) || 0
+    };
+  });
+}
+
+const EXPORT_HEADERS = [
+  ['codigo_interno', 'Codigo Interno'],
+  ['veiculo', 'Veiculo'],
+  ['versao', 'Versao'],
+  ['ano', 'Ano'],
+  ['placa', 'Placa'],
+  ['chassi', 'Chassi'],
+  ['renavam', 'RENAVAM'],
+  ['modalidade', 'Modalidade'],
+  ['origem_aquisicao', 'Origem Aquisicao'],
+  ['status', 'Status'],
+  ['vitrine', 'Vitrine'],
+  ['data_entrada', 'Data Entrada'],
+  ['dias_em_patio', 'Dias em Patio'],
+  ['data_saida', 'Data Saida'],
+  ['custo_aquisicao', 'Custo Aquisicao (R$)'],
+  ['custo_preparacao', 'Custo Preparacao (R$)'],
+  ['custo_total', 'Custo Total (R$)'],
+  ['preco_varejo', 'Preco Varejo (R$)']
+];
+
+export function buildInventoryExportCsv(vehicles = [], expenses = [], now = Date.now()) {
+  const rows = buildInventoryExportRows(vehicles, expenses, now);
+  const money = ['custo_aquisicao', 'custo_preparacao', 'custo_total', 'preco_varejo'];
+  const body = rows.map(row => EXPORT_HEADERS.map(([key]) => {
+    const value = row[key];
+    return csvSafeCell(money.includes(key) ? Number(value || 0).toFixed(2) : value);
+  }).join(';'));
+  return '\uFEFF' + [EXPORT_HEADERS.map(([, label]) => csvSafeCell(label)).join(';'), ...body].join('\n');
+}
+
+export function buildInventoryExportJson(vehicles = [], expenses = [], now = Date.now()) {
+  return JSON.stringify({
+    generated_at: new Date(now).toISOString(),
+    time_zone: 'America/Sao_Paulo',
+    vehicles: buildInventoryExportRows(vehicles, expenses, now)
+  }, null, 2);
 }
 
 export function validateExtraVehicleFields(vehicle) {

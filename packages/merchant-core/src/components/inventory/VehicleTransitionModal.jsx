@@ -116,7 +116,7 @@ export function VehicleTransitionModal({ modal, onClose, onConfirmTransition, on
 
               {action === 'vender' && (
                 <>
-                  <p className="text-xs text-[#7a5a2e] flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-[#0f7a52]" /> O veículo sairá do estoque ativo, pausará automaticamente na Central OLX e alimentará a DRE e Contatos.</p>
+                  <p className="text-xs text-[#7a5a2e] flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-[#4a3413]" /> O veículo sairá do estoque ativo, pausará automaticamente na Central OLX e alimentará a DRE e Contatos. A garantia legal de 90 dias passa a ser acompanhada.</p>
                   <div className="grid grid-cols-2 gap-3">
                     <div><label className={labelCls}>Data da venda *<input type="date" required value={saleDate} onChange={e => setSaleDate(e.target.value)} className={inputCls} /></label></div>
                     <div><label className={labelCls}>Valor final fechado (R$) *<input type="number" required min="0.01" step="0.01" value={salePrice} onChange={e => setSalePrice(e.target.value)} className={inputCls} /></label></div>

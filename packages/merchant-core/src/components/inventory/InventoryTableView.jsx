@@ -67,36 +67,36 @@ export function InventoryTableView({
                     </span>
                   </td>
                   <td className="px-3 py-3 tabular-nums font-semibold">
-                    {h.missingEntryDate ? <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-900">Sem data</span> : `${h.days} dias`}
+                    {h.missingEntryDate ? <span className="rounded border border-[#d8bd85] bg-[#fdf3df] px-1.5 py-0.5 text-[#6b4310]">Sem data</span> : `${h.days} dias`}
                   </td>
                   <td className="px-3 py-3 tabular-nums font-bold">{brl(car.price)}</td>
                   <td className="px-3 py-3 tabular-nums">
                     {h.totalCost > 0 ? (
                       <>
                         <div>{brl(h.totalCost)}</div>
-                        <div className="text-[11px] text-[#0f7a52] font-semibold">+{brl(projectedMargin)}</div>
+                        <div className="text-[11px] font-semibold text-[#4a3413]">+{brl(projectedMargin)}</div>
                       </>
                     ) : (
-                      <span className="text-[#a86a12] font-semibold">{ownership === 'proprio' ? 'Custo pendente' : 'Terceiros'}</span>
+                      <span className="font-semibold" style={{ color: ownership === 'proprio' ? '#b3261e' : '#7a5a2e' }}>{ownership === 'proprio' ? 'Custo pendente' : 'Terceiros'}</span>
                     )}
                   </td>
                   <td className="px-3 py-3">
-                    <button type="button" onClick={() => onOpenPhotos(car)} className={`rounded-lg border px-2 py-1 text-[11px] font-semibold ${h.belowMinPhotos ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-[#d8bd85] bg-[#fdf3df] text-[#6b4310]'}`}>
+                    <button type="button" onClick={() => onOpenPhotos(car)} className={`rounded-lg border px-2 py-1 text-[11px] font-semibold ${h.belowMinPhotos ? 'border-[#b3261e] bg-[#fdf3df] text-[#b3261e]' : 'border-[#d8bd85] bg-[#fdf3df] text-[#6b4310]'}`}>
                       Fotos ({h.photos})
                     </button>
                   </td>
                   <td className="px-3 py-3">
                     <button type="button" onClick={() => onTogglePublish(car.id)} className="inline-flex items-center gap-1 rounded-lg border border-[#d8bd85] bg-white px-2 py-1 text-[11px] font-semibold text-[#5b3a12]">
-                      {car.is_published ? <><Eye className="w-3 h-3 text-[#0f7a52]" /> Na vitrine</> : <><EyeOff className="w-3 h-3 text-rose-700" /> Oculto</>}
+                      {car.is_published ? <><Eye className="w-3 h-3 text-[#4a3413]" /> Na vitrine</> : <><EyeOff className="w-3 h-3 text-[#b3261e]" /> Oculto</>}
                     </button>
                   </td>
                   <td className="px-3 py-3">
-                    <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-                      h.olxStatus === 'publicado' ? 'bg-emerald-100 text-emerald-800'
-                        : h.olxStatus === 'desatualizado' ? 'bg-amber-100 text-amber-900'
-                          : 'bg-[#f4ead2] text-[#6b4310]'
+                    <span className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
+                      h.olxStatus === 'desatualizado' || h.olxStatus === 'erro'
+                        ? 'border-[#b3261e] bg-[#fdf3df] text-[#b3261e]'
+                        : 'border-[#e8d5a8] bg-[#f4ead2] text-[#6b4310]'
                     }`}>
-                      {h.olxStatus === 'publicado' ? 'Publicado' : h.olxStatus === 'desatualizado' ? 'Desatualizado' : h.olxStatus === 'pausado' ? 'Pausado' : 'Não publicado'}
+                      {h.olxStatus === 'publicado' ? 'Publicado' : h.olxStatus === 'desatualizado' ? 'Desatualizado' : h.olxStatus === 'pausado' ? 'Pausado' : h.olxStatus === 'erro' ? 'Erro' : 'Não publicado'}
                     </span>
                   </td>
                   <td className="px-3 py-3 tabular-nums">{h.views} / {h.leadsCount}</td>

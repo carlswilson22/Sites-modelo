@@ -1,0 +1,217 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { buildSync } from 'esbuild';
+import { JSDOM } from 'jsdom';
+import { vehiclesData as luxuryVehicles } from '../../../sites/luxury-dealership/src/data/vehicles.js';
+import { getDaysInStock, normalizeVehicle } from '../src/utils/vehicles.js';
+import {
+  LIFECYCLE_STATUS_META,
+  PREPARATION_CHECKLIST,
+  URGENCY_COLOR,
+  WARRANTY_DAYS,
+  buildInventoryExportCsv,
+  buildInventoryExportJson,
+  vehicleHealthSummary,
+  vehiclePatioUrl,
+  warrantyStatus,
+  warrantyWindow
+} from '../src/utils/inventoryLifecycle.js';
+
+function setupDom() {
+  const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', { url: 'http://localhost/' });
+  const prev = {
+    window: globalThis.window,
+    document: globalThis.document,
+    localStorage: globalThis.localStorage,
+    HTMLElement: globalThis.HTMLElement,
+    HTMLInputElement: globalThis.HTMLInputElement,
+    HTMLSelectElement: globalThis.HTMLSelectElement,
+    Node: globalThis.Node,
+    CustomEvent: globalThis.CustomEvent,
+    Event: globalThis.Event,
+    IS_REACT_ACT_ENVIRONMENT: globalThis.IS_REACT_ACT_ENVIRONMENT
+  };
+  globalThis.window = dom.window;
+  globalThis.document = dom.window.document;
+  globalThis.localStorage = dom.window.localStorage;
+  globalThis.HTMLElement = dom.window.HTMLElement;
+  globalThis.HTMLInputElement = dom.window.HTMLInputElement;
+  globalThis.HTMLSelectElement = dom.window.HTMLSelectElement;
+  globalThis.Node = dom.window.Node;
+  globalThis.CustomEvent = dom.window.CustomEvent;
+  globalThis.Event = dom.window.Event;
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  return {
+    dom,
+    restore() {
+      dom.window.close();
+      Object.assign(globalThis, prev);
+    }
+  };
+}
+
+test('P6: badges de status usam apenas neutros de alto contraste, sem azul/roxo/verde/âmbar', () => {
+  const forbidden = ['blue-', 'purple-', 'emerald-', 'amber-', 'slate-', 'indigo-', 'cyan-'];
+  for (const [status, meta] of Object.entries(LIFECYCLE_STATUS_META)) {
+    for (const token of forbidden) {
+      assert.ok(!meta.badgeClass.includes(token), `${status} reintroduziu a cor proibida ${token}`);
+    }
+    assert.equal(meta.tone, 'neutral', `${status} deve ser neutro`);
+    assert.ok(meta.badgeClass.includes('text-white'), `${status} precisa de texto branco sobre badge escuro`);
+  }
+  assert.equal(URGENCY_COLOR, '#b3261e');
+});
+
+test('P6: nenhuma tela do estoque reintroduz o verde fixo #0f7a52', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const files = [
+    'packages/merchant-core/src/pages/InventoryView.jsx',
+    'packages/merchant-core/src/components/inventory/InventoryTableView.jsx',
+    'packages/merchant-core/src/components/inventory/VehicleTransitionModal.jsx',
+    'packages/merchant-core/src/utils/inventoryLifecycle.js'
+  ];
+  for (const file of files) {
+    const content = await readFile(file, 'utf8');
+    assert.ok(!content.includes('#0f7a52'), `${file} ainda usa o verde fixo #0f7a52`);
+  }
+});
+
+test('Aceite 2 (fuso): fronteira 21:00–23:59 BRT vs 00:00–02:59 UTC mantém 0 dias', () => {
+  const vehicle = normalizeVehicle({ id: 1, title: 'Fronteira', entry_date: '2026-12-01', status: 'disponivel' });
+  // 2026-12-02T01:30Z = 2026-12-01T22:30 em America/Sao_Paulo: ainda é o mesmo dia da entrada.
+  assert.equal(getDaysInStock(vehicle, Date.parse('2026-12-02T01:30:00Z')), 0);
+  // 2026-12-02T03:30Z = 2026-12-02T00:30 BRT: virou o dia, 1 dia em pátio.
+  assert.equal(getDaysInStock(vehicle, Date.parse('2026-12-02T03:30:00Z')), 1);
+  // 2026-12-02T02:59Z = 2026-12-01T23:59 BRT: ainda 0.
+  assert.equal(getDaysInStock(vehicle, Date.parse('2026-12-02T02:59:00Z')), 0);
+});
+
+test('Aceite 8: exportação contábil separa aquisição de preparação e inclui data de saída', () => {
+  const sold = normalizeVehicle({
+    id: 10,
+    title: 'BMW M4 Competition',
+    price: 890000,
+    status: 'vendido',
+    ownership_type: 'proprio',
+    entry_date: '2026-10-01',
+    sold_at: '2026-12-01T12:00:00-03:00',
+    acquisition_origin: 'pj'
+  });
+  const expenses = [
+    { vehicle_id: 10, category: 'aquisicao', amount: 750000, status: 'ativo' },
+    { vehicle_id: 10, category: 'funilaria', amount: 12000, status: 'ativo' },
+    { vehicle_id: 10, category: 'estetica', amount: 3000, status: 'cancelado' }
+  ];
+  const csv = buildInventoryExportCsv([sold], expenses);
+  assert.ok(csv.includes('Custo Aquisicao (R$)'), 'coluna de custo de aquisição ausente');
+  assert.ok(csv.includes('Custo Preparacao (R$)'), 'coluna de custo de preparação ausente');
+  assert.ok(csv.includes('Data Saida'), 'coluna de data de saída ausente');
+  assert.ok(csv.includes('"750000.00"'), 'custo de aquisição não separado');
+  assert.ok(csv.includes('"12000.00"'), 'custo de preparação não separado');
+  assert.ok(!csv.includes('"3000.00"'), 'lançamento cancelado não pode entrar na exportação');
+  assert.ok(csv.includes('"PJ"'), 'origem PF/PJ ausente');
+
+  const json = JSON.parse(buildInventoryExportJson([sold], expenses));
+  assert.equal(json.time_zone, 'America/Sao_Paulo');
+  assert.equal(json.vehicles[0].custo_aquisicao, 750000);
+  assert.equal(json.vehicles[0].custo_preparacao, 12000);
+  assert.equal(json.vehicles[0].custo_total, 762000);
+  assert.ok(json.vehicles[0].data_saida, 'data de saída ausente no JSON');
+});
+
+test('Aceite 8: venda abre garantia de 90 dias e QR de pátio carrega utm_source=qr_patio', () => {
+  assert.equal(WARRANTY_DAYS, 90);
+  const window = warrantyWindow('2026-12-01T12:00:00-03:00');
+  assert.ok(window);
+  const days = Math.round((Date.parse(window.endsAt) - Date.parse(window.startsAt)) / 86400000);
+  assert.equal(days, 90);
+
+  const status = warrantyStatus({ sold_at: '2026-12-01T12:00:00-03:00' }, Date.parse('2026-12-10T12:00:00-03:00'));
+  assert.equal(status.expired, false);
+  assert.ok(status.remainingDays > 80 && status.remainingDays <= 90);
+
+  const expired = warrantyStatus({ sold_at: '2026-01-01T12:00:00-03:00' }, Date.parse('2026-12-10T12:00:00-03:00'));
+  assert.equal(expired.expired, true);
+
+  assert.equal(vehiclePatioUrl({ id: 'abc' }, 'https://loja.example'), 'https://loja.example/veiculo/abc?utm_source=qr_patio');
+  assert.equal(vehiclePatioUrl({}, 'https://loja.example'), '');
+});
+
+test('Aceite 8: checklist de preparação alimenta pendência de anúncio', () => {
+  assert.ok(PREPARATION_CHECKLIST.length >= 6);
+  const car = normalizeVehicle({ id: 3, title: 'Porsche 911 GT3 RS', price: 2850000, status: 'disponivel', entry_date: '2026-12-01' });
+  const incomplete = vehicleHealthSummary(car);
+  assert.equal(incomplete.checklistIncomplete, true);
+
+  const full = { ...car, inspection_checklist: Object.fromEntries(PREPARATION_CHECKLIST.map(item => [item.id, true])) };
+  assert.equal(vehicleHealthSummary(full).checklistIncomplete, false);
+});
+
+async function renderInventory(tier) {
+  const { dom, restore } = setupDom();
+  const require = createRequire(import.meta.url);
+  const React = require('react');
+  const { act } = require('react');
+  const { createRoot } = require('react-dom/client');
+
+  const compiled = buildSync({
+    stdin: {
+      contents: `
+        export { AuthProvider } from './packages/merchant-core/src/context/AuthContext.jsx';
+        export { TierProvider } from './packages/merchant-core/src/context/TierContext.jsx';
+        export { InventoryView } from './packages/merchant-core/src/pages/InventoryView.jsx';
+      `,
+      resolveDir: process.cwd(),
+      loader: 'jsx'
+    },
+    bundle: true,
+    platform: 'node',
+    format: 'cjs',
+    write: false,
+    logLevel: 'silent',
+    loader: { '.css': 'empty', '.jpg': 'dataurl' },
+    external: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
+    define: {
+      'import.meta.env.VITE_MERCHANT_DEMO': JSON.stringify('true'),
+      'import.meta.env.BASE_URL': JSON.stringify('/')
+    }
+  });
+  const mod = { exports: {} };
+  new Function('require', 'module', 'exports', compiled.outputFiles[0].text)(require, mod, mod.exports);
+
+  const container = dom.window.document.getElementById('root');
+  const root = createRoot(container);
+  await act(async () => {
+    root.render(React.createElement(
+      mod.exports.AuthProvider,
+      { storeKey: 'drivenow' },
+      React.createElement(
+        mod.exports.TierProvider,
+        { initialTier: tier },
+        React.createElement(mod.exports.InventoryView, {
+          storeKey: 'drivenow',
+          defaultVehicles: luxuryVehicles,
+          tier
+        })
+      )
+    ));
+  });
+  const text = container.textContent;
+  const olxBadges = container.querySelectorAll('[data-inventory-olx]').length;
+  await act(async () => { root.unmount(); });
+  restore();
+  return { text, olxBadges };
+}
+
+test('Aceite 6: Tier 1 oculta Consignados e OLX; Tier 2 libera ambos sem market_pricing', async () => {
+  const tier1 = await renderInventory(1);
+  assert.ok(tier1.text.includes('Gestão de Estoque'));
+  assert.ok(!tier1.text.includes('Consignados ('), 'Tier 1 não pode exibir a pílula de consignados');
+  assert.equal(tier1.olxBadges, 0, 'Tier 1 não pode exibir saúde de anúncio OLX no card');
+  assert.ok(tier1.text.includes('Exportar Contábil (JSON)'), 'exportação contábil deve existir');
+
+  const tier2 = await renderInventory(2);
+  assert.ok(tier2.text.includes('Consignados ('), 'Tier 2 deve exibir a pílula de consignados');
+  assert.ok(tier2.olxBadges > 0, 'Tier 2 deve exibir saúde de anúncio OLX');
+});
