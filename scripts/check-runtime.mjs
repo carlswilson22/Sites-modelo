@@ -1111,7 +1111,7 @@ for (const [model, scenario] of scenarios) {
       createForm.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
       await wait(() => createForm.querySelector('[role="alert"]')?.textContent.includes('Informe marca'));
       assert(button('Salvar Veículo'), 'Cadastro incompleto foi salvo');
-      for (const [name, value] of Object.entries({ marca: 'Toyota', version: '2.0 XEi', category: 'sedan', year: '2023/2024', km: '0', transmission: 'Automático', fuel: 'Flex', color: 'Prata', doors: '4', engine: '2.0', power: '177 cv', price: '119900', ownership_type: 'proprio', status: 'disponivel' })) {
+      for (const [name, value] of Object.entries({ marca: 'Toyota', version: '2.0 XEi', category: 'sedan', year_manufacture: '2023', year_model: '2024', km: '0', transmission: 'Automático', fuel: 'Flex', color: 'Prata', doors: '4', engine: '2.0', power: '177 cv', price: '119900', ownership_type: 'proprio', status: 'disponivel' })) {
         await changeField(createForm.elements.namedItem(name), value);
       }
       await changeField(createForm.querySelector('input[placeholder="Ex: Chevrolet Tracker"]'), 'Veículo de teste do cadastro');

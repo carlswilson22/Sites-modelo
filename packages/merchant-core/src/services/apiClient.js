@@ -57,6 +57,24 @@ const loadSamples = async () => (await import('./demoTools.js')).demoTools;
 
 export const apiClient = {
   /**
+   * Consulta de veículo por placa (hook Senatran/Serpro).
+   * Sem credencial autorizada o servidor responde `nao_configurado`; a tela preenche à mão.
+   */
+  async lookupVehicleByPlate(plate) {
+    const normalized = String(plate ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (isDemoMode) {
+      return { status: 'nao_configurado', plate: normalized, provider: 'senatran', message: 'Consulta oficial (Senatran/Serpro) aguardando autorização (TAAD) e contrato. Preencha os dados manualmente.' };
+    }
+    try {
+      const response = await fetch(`${API_BASE_URL}/vehicles/lookup?plate=${encodeURIComponent(normalized)}`, { credentials: 'include' });
+      const payload = await response.json().catch(() => null);
+      if (payload && payload.status) return payload;
+      return { status: 'erro', plate: normalized, message: 'Não foi possível consultar a placa agora.' };
+    } catch {
+      return { status: 'erro', plate: normalized, message: 'Não foi possível consultar a placa agora.' };
+    }
+  },
+  /**
    * Scanner de avarias (IA de visão no servidor da loja). Na demonstração estática não há servidor nem IA:
    * responde 'demonstracao' e a tela explica, sem inventar resultado.
    */

@@ -4,7 +4,7 @@ import { QuickPlateRegistration } from '../common/QuickPlateRegistration';
 import { VehiclePhotoInspection } from '../common/VehiclePhotoInspection';
 import { isRemote } from '../../services/remote';
 import { toStoreIsoDate } from '../../utils/vehicles';
-import { validateVehicleForm, normalizeVehicleForm } from '../../utils/vehicleFormValidation';
+import { validateVehicleForm, normalizeVehicleForm, splitVehicleYear, syncVehicleYears } from '../../utils/vehicleFormValidation';
 import { MAX_VEHICLE_PHOTOS, processVehiclePhotos } from '../../utils/vehiclePhotos';
 import {
   ACQUISITION_ORIGINS,
@@ -93,6 +93,9 @@ export function VehicleForm({
     version: selectedVehicle.version || '',
     category: selectedVehicle.category || '',
     year: selectedVehicle.year || '',
+    ...splitVehicleYear(selectedVehicle.year),
+    seo_slug: selectedVehicle.seo_slug || '',
+    seo_short_description: selectedVehicle.seo_short_description || '',
     km: selectedVehicle.km ?? '',
     transmission: selectedVehicle.transmission || '',
     fuel: selectedVehicle.fuel || '',
@@ -132,6 +135,10 @@ export function VehicleForm({
     version: '',
     category: '',
     year: '',
+    year_manufacture: '',
+    year_model: '',
+    seo_slug: '',
+    seo_short_description: '',
     km: '',
     transmission: '',
     fuel: '',
@@ -353,8 +360,23 @@ export function VehicleForm({
                   <input id="vehicle-version" name="version" required maxLength={120} aria-invalid={!!formErrors.version} type="text" value={formData.version} onChange={(e) => setFormData({ ...formData, version: e.target.value })} className={fieldCls} placeholder="Ex: 1.2 Turbo Premier AT" />
                 </div>
                 <div>
-                  <label htmlFor="vehicle-year" className={labelCls}>Ano fab. / modelo *</label>
-                  <input id="vehicle-year" name="year" required maxLength={9} aria-invalid={!!formErrors.year} type="text" value={formData.year} onChange={(e) => setFormData({ ...formData, year: e.target.value })} className={fieldCls} placeholder="2023/2024" />
+                  <label htmlFor="vehicle-year-manufacture" className={labelCls}>Ano de fabricação *</label>
+                  <input
+                    id="vehicle-year-manufacture" name="year_manufacture" type="text" inputMode="numeric" maxLength={4}
+                    required aria-invalid={!!formErrors.year} value={formData.year_manufacture}
+                    onChange={e => setFormData({ ...formData, ...syncVehicleYears(formData, { year_manufacture: e.target.value.replace(/\D/g, '') }) })}
+                    className={fieldCls} placeholder="2023"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="vehicle-year-model" className={labelCls}>Ano do modelo *</label>
+                  <input
+                    id="vehicle-year-model" name="year_model" type="text" inputMode="numeric" maxLength={4}
+                    required aria-invalid={!!formErrors.year} value={formData.year_model}
+                    onChange={e => setFormData({ ...formData, ...syncVehicleYears(formData, { year_model: e.target.value.replace(/\D/g, '') }) })}
+                    className={fieldCls} placeholder="2024"
+                  />
+                  <span className="mt-1 block text-[11px] text-[#8a6a3a]">Exibido como {formData.year || 'AAAA/AAAA'} na vitrine.</span>
                 </div>
                 <div>
                   <label htmlFor="vehicle-color" className={labelCls}>Cor *</label>
@@ -409,6 +431,11 @@ export function VehicleForm({
                   <label htmlFor="vehicle-renavam" className={labelCls}>RENAVAM (11 dígitos)</label>
                   <input id="vehicle-renavam" name="renavam" type="text" maxLength={11} aria-invalid={!!formErrors.renavam} value={formData.renavam} onChange={e => setFormData({ ...formData, renavam: normalizeRenavam(e.target.value) })} placeholder="00639884962" className={fieldCls} />
                 </div>
+                <div>
+                  <label htmlFor="vehicle-internal-code" className={labelCls}>Código interno</label>
+                  <input id="vehicle-internal-code" name="internal_code" type="text" readOnly value={formData.internal_code || 'Gerado ao salvar (EST-0000)'} className={`${fieldCls} bg-[#f7edd8] text-[#7a5a2e]`} aria-describedby="vehicle-internal-code-hint" />
+                  <span id="vehicle-internal-code-hint" className="mt-1 block text-[11px] text-[#8a6a3a]">Gerado automaticamente pelo estoque; não é editável.</span>
+                </div>
               </div>
 
               {!selectedVehicle && (
@@ -447,6 +474,34 @@ export function VehicleForm({
                 <label htmlFor="vehicle-notes" className={labelCls}>Descrição Comercial do Anúncio (opcional)</label>
                 <textarea id="vehicle-notes" name="notes" maxLength={2000} aria-invalid={!!formErrors.notes} rows={3} value={formData.notes} onChange={(e) => setFormData({ ...formData, notes: e.target.value })} className={fieldCls} placeholder="Descreva destaques, histórico de revisões e diferenciais do veículo..." />
               </div>
+
+              <section aria-label="SEO da vitrine" data-vehicle-seo className="space-y-3 rounded-xl border border-[#e2cfa4] bg-white p-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-[#4a3413]">SEO da vitrine</h3>
+                  <p className="mt-1 text-xs text-[#7a5a2e]">Alimenta as meta tags Open Graph, o JSON-LD do veículo e o sitemap da vitrine. Em branco, o site usa o título e a descrição padrão do estoque.</p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="vehicle-seo-slug" className={labelCls}>Slug do anúncio (opcional)</label>
+                    <input
+                      id="vehicle-seo-slug" name="seo_slug" type="text" maxLength={80} value={formData.seo_slug}
+                      onChange={e => setFormData({ ...formData, seo_slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-') })}
+                      className={fieldCls} placeholder="bmw-m4-competition-2024"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="vehicle-seo-description" className={labelCls}>Descrição curta para busca (até 160)</label>
+                    <input
+                      id="vehicle-seo-description" name="seo_short_description" type="text" maxLength={160} value={formData.seo_short_description}
+                      onChange={e => setFormData({ ...formData, seo_short_description: e.target.value })}
+                      className={fieldCls} placeholder="BMW M4 Competition 2024, 1.850 km, blindado, único dono."
+                    />
+                  </div>
+                </div>
+                <p className="text-[11px] text-[#8a6a3a]">
+                  Prévia: <strong>{formData.seo_short_description || formData.notes?.slice(0, 160) || 'Sem descrição curta'}</strong>
+                </p>
+              </section>
 
               <div>
                 <span className={labelCls}>Opcionais & Itens de Série</span>

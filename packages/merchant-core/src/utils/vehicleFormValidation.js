@@ -59,8 +59,21 @@ export function validateVehicleForm(vehicle, currentYear = new Date().getFullYea
   return errors;
 }
 
-export function normalizeVehicleForm(vehicle) {
-  const result = { ...vehicle };
+/** Mantém `year` (AAAA/AAAA) em sincronia com os campos separados de fabricação e modelo. */
+export function syncVehicleYears(current, patch) {
+  const manufacture = String(patch.year_manufacture ?? current.year_manufacture ?? '').replace(/\D/g, '').slice(0, 4);
+  const model = String(patch.year_model ?? current.year_model ?? '').replace(/\D/g, '').slice(0, 4);
+  const year = manufacture && model ? `${manufacture}/${model}` : (manufacture || model || '');
+  return { year_manufacture: manufacture, year_model: model, year };
+}
+
+/** Separa um `year` legado (AAAA ou AAAA/AAAA) nos dois campos. */
+export function splitVehicleYear(year) {
+  const match = /^(\d{4})(?:\/(\d{4}))?$/.exec(String(year ?? '').trim());
+  return { year_manufacture: match?.[1] ?? '', year_model: match?.[2] ?? match?.[1] ?? '' };
+}
+
+export function normalizeVehicleForm(vehicle) {  const result = { ...vehicle };
   for (const field of [...Object.keys(REQUIRED_TEXT), 'year', 'notes']) result[field] = String(result[field] ?? '').trim();
   result.title = stripDuplicateBrandFromModel(result.marca, result.title);
   for (const field of ['price', 'km', 'doors']) result[field] = Number(result[field]);

@@ -1,13 +1,30 @@
 import React, { useId, useState } from 'react';
-import { Search, Sparkles } from 'lucide-react';
+import { Search, Sparkles, ShieldCheck } from 'lucide-react';
 import { applyPlateSample, findVehicleByPlate, isValidPlate, lookupDemoPlate, normalizePlate } from '../../utils/plateLookup';
+import { apiClient } from '../../services/apiClient';
 
 export function QuickPlateRegistration({ formData, setFormData, vehicles, isRemote }) {
   const inputId = useId();
   const [plate, setPlate] = useState('');
   const [sample, setSample] = useState(null);
   const [message, setMessage] = useState('');
+  const [official, setOfficial] = useState(null);
+  const [officialBusy, setOfficialBusy] = useState(false);
   const applied = sample && formData.plate === sample.plate;
+
+  const consultOfficial = async () => {
+    if (!isValidPlate(plate)) {
+      setOfficial({ status: 'invalida', message: 'Informe uma placa válida, como ABC1234 ou BRA2E19.' });
+      return;
+    }
+    setOfficialBusy(true);
+    try {
+      const result = await apiClient.lookupVehicleByPlate(plate);
+      setOfficial(result);
+    } finally {
+      setOfficialBusy(false);
+    }
+  };
 
   const consult = () => {
     setSample(null);
@@ -46,6 +63,23 @@ export function QuickPlateRegistration({ formData, setFormData, vehicles, isRemo
             <input id={inputId} value={plate} onChange={event => { setPlate(event.target.value.toUpperCase()); setSample(null); setMessage(''); }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); consult(); } }} maxLength={10} placeholder="ABC1234" autoComplete="off" className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
           <button type="button" onClick={consult} className="self-end inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"><Search className="h-4 w-4" aria-hidden="true" /> Consultar placa</button>
+        </div>
+        <div data-plate-official className="rounded-xl border border-slate-300 bg-white p-3 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-slate-700">Consulta na base oficial (Senatran/Serpro)</p>
+            <button type="button" onClick={consultOfficial} disabled={officialBusy} aria-busy={officialBusy || undefined} className="inline-flex items-center gap-2 rounded-lg border border-slate-400 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-60">
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> {officialBusy ? 'Consultando...' : 'Consultar na base oficial'}
+            </button>
+          </div>
+          {official && (
+            <p role="status" className={`text-xs ${official.status === 'ok' ? 'text-slate-800' : 'text-amber-800'}`}>
+              {official.status === 'nao_configurado'
+                ? 'Integração não configurada: a consulta oficial (Senatran/Serpro) aguarda autorização TAAD e contrato. Preencha os dados manualmente — nada foi simulado.'
+                : official.status === 'ok'
+                  ? `Consulta oficial concluída para ${official.plate}.`
+                  : official.message || 'Não foi possível consultar a placa agora.'}
+            </p>
+          )}
         </div>
         <p className="text-xs text-slate-600">Placas de demonstração: ABC1234 e BRA2E19.</p>
         {formData.plate && <p className="text-xs font-semibold text-slate-700">Placa vinculada ao cadastro: {normalizePlate(formData.plate)}</p>}
