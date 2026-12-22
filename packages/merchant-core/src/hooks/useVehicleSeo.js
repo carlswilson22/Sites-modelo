@@ -61,7 +61,8 @@ export function useVehicleSeo(vehicle, options = {}) {
       return undefined;
     }
 
-    const seo = buildVehicleSeo(vehicle, { baseUrl, storeName, siteName });
+    const origin = typeof window !== 'undefined' && window.location ? window.location.origin : '';
+    const seo = buildVehicleSeo(vehicle, { baseUrl, storeName, siteName, origin });
     document.title = seo.title;
     setMeta('name', 'description', seo.description);
     setLink('canonical', seo.canonical);

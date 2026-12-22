@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { buildRobotsTxt, buildSitemap } from '../packages/merchant-core/src/utils/vehicleSeo.js';
+import { normalizeVehicle } from '../packages/merchant-core/src/utils/vehicles.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -23,6 +24,8 @@ function removeIntermediateBuild(directory) {
 // Determina base path baseado no repositório GitHub Pages
 const repoName = process.env.GITHUB_REPOSITORY ? process.env.GITHUB_REPOSITORY.split('/')[1] : 'Sites-modelo';
 const baseRoot = `/${repoName}/`;
+const repoOwner = process.env.GITHUB_REPOSITORY_OWNER || (process.env.GITHUB_REPOSITORY ? process.env.GITHUB_REPOSITORY.split('/')[0] : '');
+const siteOrigin = process.env.SITE_ORIGIN || (repoOwner ? `https://${repoOwner.toLowerCase()}.github.io` : '');
 
 console.log(`🚀 [Build Monorepo] Iniciando pipeline multi-sites para [${repoName}] (base: ${baseRoot})...\n`);
 
@@ -68,12 +71,12 @@ async function writeSitemap(modelName, destDist, baseUrl) {
   try {
     const dataUrl = pathToFileURL(path.join(sitesDir, modelName, 'src', 'data', 'vehicles.js')).href;
     const module = await import(dataUrl);
-    const vehicles = Array.isArray(module.vehiclesData) ? module.vehiclesData : [];
+    const vehicles = Array.isArray(module.vehiclesData) ? module.vehiclesData.map(vehicle => normalizeVehicle(vehicle)) : [];
     const published = vehicles.filter(vehicle => Number(vehicle.is_published ?? 1) === 1
       && !['vendido', 'devolvido'].includes(String(vehicle.lifecycle_status || vehicle.status || 'disponivel')));
     const lastmod = new Date().toISOString().slice(0, 10);
-    fs.writeFileSync(path.join(destDist, 'sitemap.xml'), buildSitemap(published, { baseUrl, lastmod }), 'utf8');
-    fs.writeFileSync(path.join(destDist, 'robots.txt'), buildRobotsTxt(baseUrl), 'utf8');
+    fs.writeFileSync(path.join(destDist, 'sitemap.xml'), buildSitemap(published, { baseUrl, lastmod, origin: siteOrigin }), 'utf8');
+    fs.writeFileSync(path.join(destDist, 'robots.txt'), buildRobotsTxt(baseUrl, { origin: siteOrigin }), 'utf8');
     console.log(`🗺️  [${modelName}] sitemap.xml com ${published.length} veículo(s) e robots.txt gerados.`);
   } catch (err) {
     console.warn(`⚠️  [${modelName}] sitemap não gerado: ${err.message}`);
