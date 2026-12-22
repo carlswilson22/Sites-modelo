@@ -4,7 +4,8 @@ import { VehicleImage } from '../common/VehicleImage';
 import {
   LIFECYCLE_STATUS_META,
   OWNERSHIP_LABELS,
-  formatVehicleDisplayName
+  formatVehicleDisplayName,
+  warrantyStatus
 } from '../../utils/inventoryLifecycle';
 import { vehicleLifecycleStatus, vehicleOwnershipType } from '../../utils/vehicles';
 
@@ -65,6 +66,23 @@ export function InventoryTableView({
                     <span className={`inline-block rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${statusMeta.badgeClass}`}>
                       {statusMeta.label}
                     </span>
+                    {status === 'vendido' && (() => {
+                      const warranty = warrantyStatus(car);
+                      if (!warranty) return null;
+                      return (
+                        <span
+                          data-inventory-warranty
+                          data-warranty-state={warranty.expired ? 'encerrada' : 'ativa'}
+                          className={`mt-1 block rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
+                            warranty.expired
+                              ? 'border-[#d8bd85] bg-[#fdf3df] text-[#6b4310]'
+                              : 'border-[#4a3413] bg-white text-[#4a3413]'
+                          }`}
+                        >
+                          Garantia: {warranty.expired ? 'encerrada' : `${warranty.remainingDays} dias`}
+                        </span>
+                      );
+                    })()}
                   </td>
                   <td className="px-3 py-3 tabular-nums font-semibold">
                     {h.missingEntryDate ? <span className="rounded border border-[#d8bd85] bg-[#fdf3df] px-1.5 py-0.5 text-[#6b4310]">Sem data</span> : `${h.days} dias`}

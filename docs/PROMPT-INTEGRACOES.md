@@ -204,7 +204,7 @@ Mantêm o texto do rascunho original (seções 3.2, 3.3 e 4), com estas adaptaç
 - O webhook `POST /api/webhooks/meta` é por instalação (cada loja tem sua API e seu endereço de webhook).
 - Tokens da Meta cifrados com `DATA_ENCRYPTION_KEY` em `store_settings`/`integrations`, nunca enviados ao front.
 - Contratos: o fluxo `rascunho → emitido → enviado_para_assinatura → assinado → arquivado | cancelado`, o número
-  sequencial, o hash SHA-256 e o upload do PDF assinado são acréscimos sobre `contracts` e `contracts_adv` atuais.
+  sequencial, o hash SHA-256 e o upload do PDF assinado são acréscimos sobre `contracts` atuais.
 - **[GATE HUMANO]** Verificação do negócio e App Review na Meta; contrato com agregador de financiamento; revisão
   dos modelos de contrato por advogado.
 

@@ -23,6 +23,7 @@ import { useAuth } from '../context/AuthContext';
 import { VehicleImage } from '../components/common/VehicleImage';
 import { VehicleForm } from '../components/inventory/VehicleForm';
 import { VehiclePhotosModal } from '../components/inventory/VehiclePhotosModal';
+import { VehicleQrModal } from '../components/inventory/VehicleQrModal';
 import { VehicleTransitionModal } from '../components/inventory/VehicleTransitionModal';
 import { InventoryTableView } from '../components/inventory/InventoryTableView';
 import {
@@ -49,6 +50,9 @@ import {
 } from '../utils/inventoryLifecycle';
 import { apiClient } from '../services/apiClient';
 import { inventoryCapabilities } from '../utils/inventoryPermissions';
+import { encodeQr, qrSvgMarkup } from '../utils/qrCode';
+import { buildVehicleQrCardHtml, buildVehicleSpecSheetHtml } from '../utils/vehicleSpecSheet';
+import { printDocument } from '../utils/printDocument';
 
 const brl = value => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
 const selectCls = 'rounded-xl border border-[#e2cfa4] bg-white px-3 py-2 text-xs font-medium text-[#4a3413] focus:border-[#7a4a12] focus:outline-none';
@@ -64,6 +68,7 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
   const caps = inventoryCapabilities(tier, hasRole('proprietario') ? 'proprietario' : hasRole('gerente') ? 'gerente' : 'atendente');
   const canManage = caps.canBatch;
   const canSeeCosts = caps.canSeeCosts;
+  const storeName = dealership?.name || dealership?.store_name || dealership?.title || 'Loja';
   const [vehicles, setVehicles] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [leads, setLeads] = useState([]);
@@ -84,6 +89,7 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
   const [isPhotosModalOpen, setIsPhotosModalOpen] = useState(false);
   const [isBatchModalOpen, setIsBatchModalOpen] = useState(false);
   const [transitionModal, setTransitionModal] = useState(null);
+  const [qrVehicle, setQrVehicle] = useState(null);
   const [openMenuId, setOpenMenuId] = useState(null);
   const [selectedVehicle, setSelectedVehicle] = useState(null);
   const [feedback, setFeedback] = useState('');
@@ -378,22 +384,48 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
       setError('Este veículo ainda não tem slug público para gerar o QR Code de pátio.');
       return;
     }
-    setFeedback(`QR Code de pátio gerado: ${url}`);
+    setError('');
+    setQrVehicle({ vehicle: car, url });
+  };
+
+  const handlePrintQrCard = () => {
+    if (!qrVehicle) return;
+    try {
+      const qrSvg = qrSvgMarkup(encodeQr(qrVehicle.url), {
+        size: 132,
+        title: `QR Code de pátio de ${formatVehicleDisplayName(qrVehicle.vehicle)}`
+      });
+      printDocument(
+        buildVehicleQrCardHtml(qrVehicle.vehicle, { storeName, publicUrl: qrVehicle.url, qrSvg }),
+        { title: 'QR Code de pátio', onError: setError }
+      );
+      setFeedback('Cartão de QR Code enviado para impressão.');
+    } catch (failure) {
+      setError(failure.message || 'Não foi possível imprimir o cartão de QR Code.');
+    }
   };
 
   const handleOpenSpecSheet = (car) => {
     setOpenMenuId(null);
     const h = healthById.get(car.id) || {};
-    const lines = [
-      formatVehicleDisplayName(car),
-      `Versão: ${car.version || '—'}`,
-      `Ano: ${car.year || '—'} · Cor: ${car.color || '—'} · Câmbio: ${car.transmission || '—'}`,
-      `Quilometragem: ${Number(car.km || 0).toLocaleString('pt-BR')} km`,
-      `Preço: ${brl(car.price)}`,
-      `Placa: ${car.plate || '—'}`,
-      `Dias em pátio: ${h.missingEntryDate ? 'Sem data' : `${h.days} dias`}`
-    ];
-    setFeedback(`Ficha técnica pronta para impressão (${lines.length} linhas, sem dados internos).`);
+    const url = vehiclePatioUrl(car, typeof window !== 'undefined' ? window.location.origin : '');
+    try {
+      const qrSvg = url
+        ? qrSvgMarkup(encodeQr(url), { size: 132, title: `QR Code da ficha de ${formatVehicleDisplayName(car)}` })
+        : '';
+      printDocument(
+        buildVehicleSpecSheetHtml(car, {
+          storeName,
+          publicUrl: url,
+          qrSvg,
+          daysInStock: h.missingEntryDate ? null : h.days
+        }),
+        { title: 'Ficha técnica', onError: setError }
+      );
+      setFeedback('Ficha técnica enviada para impressão (sem dados internos de custo).');
+    } catch (failure) {
+      setError(failure.message || 'Não foi possível gerar a ficha técnica.');
+    }
   };
 
   const handleBatchPublish = async (publishState) => {
@@ -730,6 +762,25 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
                       <span className="rounded-md bg-[#fffaf0] border border-[#e8d5a8] px-2 py-0.5 text-[#5b3a12] font-medium tabular-nums">
                         {h.views} views / {h.leadsCount} leads
                       </span>
+
+                      {status === 'vendido' && (() => {
+                        const warranty = warrantyStatus(car);
+                        if (!warranty) return null;
+                        return (
+                          <span
+                            data-inventory-warranty
+                            data-warranty-state={warranty.expired ? 'encerrada' : 'ativa'}
+                            className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-semibold ${
+                              warranty.expired
+                                ? 'border-[#d8bd85] bg-[#fdf3df] text-[#6b4310]'
+                                : 'border-[#4a3413] bg-white text-[#4a3413]'
+                            }`}
+                          >
+                            <ShieldCheck className="w-3 h-3" aria-hidden="true" />
+                            Garantia: {warranty.expired ? 'encerrada' : `${warranty.remainingDays} dias`}
+                          </span>
+                        );
+                      })()}
                     </div>
                   </div>
                 </div>
@@ -917,6 +968,14 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
         setError={setError}
         onClose={closePhotos}
         onSave={handleSavePhotos}
+      />
+
+      <VehicleQrModal
+        open={Boolean(qrVehicle)}
+        vehicle={qrVehicle?.vehicle}
+        url={qrVehicle?.url || ''}
+        onClose={() => setQrVehicle(null)}
+        onPrint={handlePrintQrCard}
       />
 
       <VehicleTransitionModal

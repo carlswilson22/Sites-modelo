@@ -150,8 +150,9 @@ test('Aceite 8: checklist de preparação alimenta pendência de anúncio', () =
   assert.equal(vehicleHealthSummary(full).checklistIncomplete, false);
 });
 
-async function renderInventory(tier, role = null) {
+async function renderInventory(tier, role = null, inspect = null, seedVehicles = null) {
   const { dom, restore } = setupDom();
+  if (seedVehicles) dom.window.localStorage.setItem('store_vehicles_drivenow', JSON.stringify(seedVehicles));
   if (role) {
     const index = ['proprietario', 'gerente', 'atendente'].indexOf(role) + 1;
     dom.window.sessionStorage.setItem('store_access_drivenow', JSON.stringify({
@@ -210,9 +211,10 @@ async function renderInventory(tier, role = null) {
   });
   const text = container.textContent;
   const olxBadges = container.querySelectorAll('[data-inventory-olx]').length;
+  const inspected = inspect ? await inspect(container, { act, dom }) : null;
   await act(async () => { root.unmount(); });
   restore();
-  return { text, olxBadges };
+  return { text, olxBadges, inspected };
 }
 
 test('Aceite 6: Tier 1 oculta Consignados e OLX; Tier 2 libera ambos sem market_pricing', async () => {
@@ -234,4 +236,58 @@ test('Atendente consulta e cadastra, mas não exporta contábil nem acessa lote'
   assert.ok(!atendente.text.includes('Exportar Contábil (JSON)'), 'atendente não exporta custo');
   assert.ok(!atendente.text.includes('Exportar Estoque (CSV)'), 'atendente não exporta custo');
   assert.ok(!atendente.text.includes('Importar / Ações em lote'), 'atendente não opera lote');
+});
+
+test('QR de pátio abre modal com SVG desenhado e URL rastreável', async () => {
+  const { inspected } = await renderInventory(2, 'proprietario', async (container, { act, dom }) => {
+    const click = async element => {
+      await act(async () => {
+        element.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+      });
+    };
+    const menuButton = container.querySelector('[data-inventory-vehicle-id] button[aria-label^="Ações para"]');
+    assert.ok(menuButton, 'menu de ações do card deve existir');
+    await click(menuButton);
+    const qrItem = Array.from(container.querySelectorAll('[role="menu"] button'))
+      .find(button => button.textContent.includes('QR Code de pátio'));
+    assert.ok(qrItem, 'item QR Code de pátio deve existir no menu');
+    await click(qrItem);
+    const modal = container.querySelector('[data-vehicle-qr-modal]');
+    return {
+      hasModal: Boolean(modal),
+      rects: modal ? modal.querySelectorAll('[data-vehicle-qr-image] svg rect').length : 0,
+      url: modal?.querySelector('[data-vehicle-qr-url]')?.textContent || ''
+    };
+  });
+  assert.equal(inspected.hasModal, true, 'modal do QR deve abrir');
+  assert.ok(inspected.rects > 100, 'QR deve renderizar módulos escuros no SVG');
+  assert.match(inspected.url, /utm_source=qr_patio/);
+});
+
+test('veículo vendido exibe selo de garantia de 90 dias no card', async () => {
+  const sold = {
+    id: 901,
+    title: '911 GT3 RS',
+    marca: 'Porsche',
+    version: '4.0 Flat-Six PDK',
+    year: '2024/2024',
+    color: 'Branco',
+    transmission: 'Automático',
+    fuel: 'Gasolina',
+    engine: '4.0',
+    power: '525 cv',
+    doors: 2,
+    km: 1200,
+    price: 2850000,
+    category: 'esportivo',
+    status: 'vendido',
+    lifecycle_status: 'vendido',
+    ownership_type: 'proprio',
+    entry_date: '2026-11-01',
+    sold_at: new Date(Date.now() - 10 * 86400000).toISOString(),
+    photos: ['/images/placeholder-carro.jpg']
+  };
+  const { text } = await renderInventory(2, 'proprietario', null, [sold]);
+  assert.ok(text.includes('Garantia:'), 'selo de garantia ausente no card de vendido');
+  assert.ok(!text.includes('Garantia: encerrada'), 'garantia recente não pode aparecer encerrada');
 });
