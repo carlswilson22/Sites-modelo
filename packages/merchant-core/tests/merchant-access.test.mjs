@@ -14,6 +14,15 @@ test('contratos e termos estão disponíveis aos três perfis em todas as ediç�
   assert.equal(canAccessMerchantRoute('contracts', 3, 'desconhecido'), false);
 });
 
+test('consignação acompanha o Tier 2 e contratos avançados não existem mais', () => {
+  for (const tier of [2, 3]) {
+    assert.equal(canAccessMerchantRoute('consignments', tier, 'gerente'), true);
+    assert.equal(canAccessMerchantRoute('consignments', tier, 'proprietario'), true);
+  }
+  assert.equal(canAccessMerchantRoute('consignments', 1, 'proprietario'), false);
+  for (const tier of [1, 2, 3]) for (const role of ['atendente', 'gerente', 'proprietario']) assert.equal(canAccessMerchantRoute('contracts_adv', tier, role), false);
+});
+
 test('ferramentas de atendimento mantêm as restrições financeiras e administrativas', () => {
   for (const tier of [1, 2, 3]) {
     assert.equal(canAccessMerchantRoute('audit_lgpd', tier, 'proprietario'), true);

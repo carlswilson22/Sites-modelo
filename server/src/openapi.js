@@ -70,7 +70,6 @@ export const OPERATIONS = [
   ['GET', '/api/contracts/{id}', 'Contratos', 'Consultar detalhes e conteúdo completo do contrato'],
   ['POST', '/api/contracts/generate', 'Contratos', 'Validar e emitir contrato, recibo de sinal ou vistoria'],
   ['POST', '/api/contracts/{id}/cancel', 'Contratos', 'Cancelar contrato emitido mantendo registro e auditoria'],
-  ['POST', '/api/tier3/contracts/advanced', 'Contratos', 'Emitir contrato avançado/aditivo'],
   ['GET', '/api/tier3/consignments', 'Consignação', 'Listar consignações'],
   ['GET', '/api/tier3/consignments/prefill', 'Consignação', 'Pré-carregar dados cadastrais da loja para consignação'],
   ['GET', '/api/tier3/consignments/{id}', 'Consignação', 'Consultar detalhes e minuta completa da consignação'],

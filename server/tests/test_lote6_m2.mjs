@@ -115,7 +115,8 @@ test('Pacotes: Basic, Expert e Premium têm conteúdo fixo e a IA não está em 
   assert.ok(!TIER_MODULES[3].includes('viewer360'), '360° retirado em 04/12/2026');
   assert.ok(!TIER_MODULES[1].includes('favorites') && TIER_MODULES[2].includes('favorites'), 'Favoritos começa no Expert');
   assert.ok(TIER_MODULES[2].includes('compare') && TIER_MODULES[2].includes('tco') && TIER_MODULES[2].includes('price_alert'), 'Comparador, TCO e alerta no Expert desde 04/12/2026');
-  assert.ok(!TIER_MODULES[2].includes('consignments') && TIER_MODULES[3].includes('consignments'));
+  assert.ok(!TIER_MODULES[2].includes('contracts_adv') && !TIER_MODULES[3].includes('contracts_adv'), 'contratos avançados foram retirados dos modelos');
+  assert.ok(TIER_MODULES[2].includes('consignments') && TIER_MODULES[3].includes('consignments'), 'Consignação começa no Expert');
 });
 
 test('Avulsos: o pacote define o padrão, a empresa vende módulos extras e a loja não libera nada sozinha', async () => {

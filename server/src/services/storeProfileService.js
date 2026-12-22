@@ -50,7 +50,6 @@ export const MODULE_LABELS = {
   price_alert: 'Alerta de Preço',
   virtual_consultant: 'Consultor Virtual',
   consignments: 'Consignação',
-  contracts_adv: 'Contratos Avançados e Aditivos',
   financial_full: 'DRE & Comissões',
   market_pricing: 'Precificador de Mercado e Leilão',
   stories: 'Estúdio de Stories 1080p',

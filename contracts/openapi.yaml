@@ -1143,28 +1143,6 @@ paths:
           description: "Perfil sem permissão."
         "404":
           description: "Não encontrado ou módulo não contratado."
-  "/api/tier3/contracts/advanced":
-    post:
-      tags:
-        - "Contratos"
-      summary: "Emitir contrato avançado/aditivo"
-      description: "Equipe autenticada: proprietário, gerente. Exige o módulo `contracts_adv`."
-      x-access: "staff"
-      x-roles:
-        - "proprietario"
-        - "gerente"
-      x-module: "contracts_adv"
-      security:
-        - staffSession: []
-      responses:
-        "200":
-          description: "Sucesso."
-        "401":
-          description: "Sem sessão válida."
-        "403":
-          description: "Perfil sem permissão."
-        "404":
-          description: "Não encontrado ou módulo não contratado."
   "/api/tier3/consignments":
     get:
       tags:

@@ -168,32 +168,14 @@ test('Venda grava preço e data; financeiro usa o valor vendido, sem inventar ma
   assert.ok(!JSON.stringify(await (await call('GET', '/api/settings/public')).json()).includes('ratePercent'), 'comissão não é pública');
 });
 
-test('Contratos avançados: dados reais da loja, validações e aditivo vinculado', async () => {
+test('Contratos avançados foram retirados: a rota não é mais atendida em nenhum perfil', async () => {
   const db = getDb();
   const client = db.prepare('SELECT id FROM clients LIMIT 1').get();
   const vehicle = db.prepare('SELECT id FROM vehicles LIMIT 1').get();
-  const base0 = { vehicle_id: vehicle.id, client_id: client.id };
-
-  assert.strictEqual((await call('POST', '/api/tier3/contracts/advanced', { ...base0, type: 'qualquer' }, manager)).status, 400);
-  assert.strictEqual((await call('POST', '/api/tier3/contracts/advanced', { ...base0, type: 'consignacao' }, manager)).status, 409, 'sem CNPJ cadastrado não emite');
-
-  await call('PUT', '/api/settings', { store: { name: 'Loja Teste Ltda', cnpj: '11.222.333/0001-81', address: 'Rua A, 10 - Brasília/DF' } }, owner);
-  const res = await call('POST', '/api/tier3/contracts/advanced', { ...base0, type: 'consignacao', terms: { remunerationType: 'percentual', remunerationValue: 5 } }, manager);
-  assert.strictEqual(res.status, 201);
-  const first = await res.json();
-  assert.ok(first.html.includes('11.222.333/0001-81') && first.html.includes('Loja Teste Ltda'));
-  assert.ok(!first.html.includes('00.123.456') && !first.html.includes('Auto-Dealership'), 'sem dados fictícios');
-
-  assert.strictEqual((await call('POST', '/api/tier3/contracts/advanced', { ...base0, type: 'termo_aditivo' }, manager)).status, 400, 'aditivo exige contrato original');
-  assert.strictEqual((await call('POST', '/api/tier3/contracts/advanced', { ...base0, type: 'termo_aditivo', parent_contract_id: first.id }, manager)).status, 400, 'aditivo exige a alteração');
-  const addendum = await call('POST', '/api/tier3/contracts/advanced', { ...base0, type: 'termo_aditivo', parent_contract_id: first.id, terms: { amendmentReason: 'Prorrogação por 30 dias.' } }, manager);
-  assert.strictEqual(addendum.status, 201);
-  const second = await addendum.json();
-  assert.notStrictEqual(second.code, first.code);
-  assert.ok(second.html.includes(first.code));
-
-  const injected = await (await call('POST', '/api/tier3/contracts/advanced', { ...base0, type: 'termo_aditivo', parent_contract_id: first.id, terms: { amendmentReason: '<script>alert(1)</script>' } }, manager)).json();
-  assert.ok(!injected.html.includes('<script>alert'), 'texto do usuário é escapado');
+  const payload = { vehicle_id: vehicle.id, client_id: client.id, type: 'consignacao' };
+  for (const role of [manager, owner]) {
+    assert.strictEqual((await call('POST', '/api/tier3/contracts/advanced', payload, role)).status, 404);
+  }
 });
 
 test('Mercado, funil e exportação', async () => {
