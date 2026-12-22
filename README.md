@@ -7,7 +7,6 @@ O servidor Node/SQLite existente no repositório não é executado pelo GitHub P
 A implantação de uma loja com dados reais precisa ter seu escopo definido.
 
 - [Documentação organizada](docs/README.md)
-- [Descrição detalhada do projeto](docs/PROMPT-PROJETO.md)
 - [Base técnica para o futuro contrato](docs/base-para-contratacao.md)
 - [Funcionalidades atuais de cada modelo](docs/funcionalidades-dos-modelos.md)
 - [Módulos do painel e Gestão de Estoque](docs/painel-modulos.md)

@@ -1,7 +1,7 @@
 # Documentação do projeto
 
-Atualização: **21/12/2026**. Referência de implementação desta revisão:
-[`ff29ff8`](https://github.com/carlswilson22/Sites-modelo/commit/ff29ff8ee251a4ea1fc83bbbfbac3a41468bd228).
+Atualização: **19/12/2026**. Referência de implementação desta revisão:
+[`d86800a`](https://github.com/carlswilson22/Sites-modelo/commit/d86800abfbfa0ff5d8bf244730e73a7e3f7b7b0b).
 As alterações desta revisão são documentais.
 
 ## Preparação do contrato
@@ -20,7 +20,6 @@ Estes arquivos registram o produto demonstrado; não formalizam uma contrataçã
 | [Segurança e privacidade](politica-de-seguranca-lgpd.md) | Separar mecanismos existentes de requisitos para operação real |
 | [Integrações](manuais-de-integracao.md) | Identificar dependências e trabalhos necessários para ativar serviços externos |
 | [Prompt mestre de integrações](PROMPT-INTEGRACOES.md) | Rascunho: back-end único, APIs externas, ordem de execução e decisões pendentes |
-| [Prompt mestre do projeto](PROMPT-PROJETO.md) | Descrição detalhada do produto, arquitetura, painel, estoque, verificações e decisões |
 | [Contrato da API](../contracts/openapi.yaml) | OpenAPI gerado da política central (`npm run openapi`) |
 
 Ao preparar o contrato, registre a versão/commit dos anexos selecionados.
