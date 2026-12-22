@@ -15,6 +15,7 @@ import {
 } from '../services/olxHub';
 import { filterListings, vehicleId, vehicleTitle, vehiclePrice } from '../utils/olxListings.js';
 import { isOfficialMode } from '../services/olxAdapter.js';
+import { useOptionalAuth } from '../context/AuthContext';
 import { OlxConnectionCard, OlxEnvironmentBanner } from '../components/olx/OlxConnectionCard';
 import { OlxListingsTab } from '../components/olx/OlxListingsTab';
 import { OlxInboxTab } from '../components/olx/OlxInboxTab';
@@ -23,6 +24,9 @@ import { OlxSettingsModal } from '../components/olx/OlxSettingsModal';
 import { olxPrimary, olxTabActive, olxTabIdle } from '../components/olx/olxTheme.js';
 
 export function OlxHubView({ storeKey = 'autoelite', vehicles = [], tier = 1, dealership = {}, onNavigateTo }) {
+  const auth = useOptionalAuth();
+  // Atendente opera anúncios, mas não desconecta a conta da loja.
+  const canDisconnect = auth?.hasRole ? auth.hasRole('proprietario', 'gerente') : true;
   const [hub, setHub] = useState(null);
   const [tab, setTab] = useState('anuncios');
   const [selectedId, setSelectedId] = useState(null);
@@ -199,6 +203,7 @@ export function OlxHubView({ storeKey = 'autoelite', vehicles = [], tier = 1, de
       onConnect={() => run(() => connectOlx(hub, dealership.nome), 'Conta OLX conectada (simulação).')}
       onSync={() => run(() => syncHub(hub), 'Sincronização concluída.')}
       onSettings={() => setSettingsOpen(true)}
+      canDisconnect={canDisconnect}
       onDisconnect={() => setDisconnectOpen(true)} />
 
     {hub.connected && <>

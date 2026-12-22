@@ -77,6 +77,7 @@ export function VehicleForm({
   tier,
   error,
   olxPublished = false,
+  canSeeInternal = true,
   onNavigateTo,
   onClose,
   onSave
@@ -594,10 +595,12 @@ export function VehicleForm({
                   <label htmlFor="vehicle-price" className={labelCls}>Preço Anunciado na Vitrine (R$) *</label>
                   <input id="vehicle-price" name="price" aria-invalid={!!formErrors.price} type="number" required min="0.01" step="0.01" value={formData.price} onChange={(e) => setFormData({ ...formData, price: e.target.value })} className={fieldCls} placeholder="890000" />
                 </div>
-                <div>
-                  <label htmlFor="vehicle-min-price" className={labelCls}>Piso Mínimo de Negociação (interno — oculto no site)</label>
-                  <input id="vehicle-min-price" name="min_price" type="number" min="0.01" step="0.01" aria-invalid={!!formErrors.min_price} value={formData.min_price} onChange={(e) => setFormData({ ...formData, min_price: e.target.value })} className={fieldCls} placeholder="840000" />
-                </div>
+                {canSeeInternal && (
+                  <div>
+                    <label htmlFor="vehicle-min-price" className={labelCls}>Piso Mínimo de Negociação (interno — oculto no site)</label>
+                    <input id="vehicle-min-price" name="min_price" type="number" min="0.01" step="0.01" aria-invalid={!!formErrors.min_price} value={formData.min_price} onChange={(e) => setFormData({ ...formData, min_price: e.target.value })} className={fieldCls} placeholder="840000" />
+                  </div>
+                )}
                 <div>
                   <label htmlFor="vehicle-fipe-price" className={labelCls}>Preço de Referência FIPE (R$)</label>
                   <input id="vehicle-fipe-price" name="fipe_reference_price" type="number" min="0" step="0.01" value={formData.fipe_reference_price} onChange={(e) => setFormData({ ...formData, fipe_reference_price: e.target.value })} className={fieldCls} placeholder="850000" />

@@ -184,3 +184,8 @@ export function useAuth() {
   if (!context) throw new Error('useAuth deve ser utilizado dentro de um AuthProvider.');
   return context;
 }
+
+/** Variante tolerante para telas montadas isoladamente (testes e harness de runtime). */
+export function useOptionalAuth() {
+  return useContext(AuthContext);
+}

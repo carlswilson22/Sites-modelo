@@ -22,7 +22,7 @@ const healthStyle = {
   erro: 'border-rose-300 bg-rose-50 text-rose-800',
 };
 
-export function OlxConnectionCard({ hub, listedCount, unread, health, onConnect, onSync, onSettings, onDisconnect }) {
+export function OlxConnectionCard({ hub, listedCount, unread, health, onConnect, onSync, onSettings, onDisconnect, canDisconnect = true }) {
   const quota = Number(hub.settings?.adQuota) || 0;
   return <div data-olx-connection className={`${olxCard} flex flex-wrap items-center gap-4`}>
     <span className={`flex h-12 w-12 items-center justify-center rounded-xl ${hub.connected ? 'bg-emerald-100 text-emerald-700' : 'bg-[#f4ead2] text-[#8a6a3a]'}`}>
@@ -46,7 +46,7 @@ export function OlxConnectionCard({ hub, listedCount, unread, health, onConnect,
       {hub.connected ? <>
         <button type="button" onClick={onSync} className={olxSecondary}><RefreshCw aria-hidden="true" className="h-4 w-4" />Sincronizar agora</button>
         <button type="button" onClick={onSettings} className={olxSecondary}><Settings aria-hidden="true" className="h-4 w-4" />Configurações e Logs</button>
-        <button type="button" onClick={onDisconnect} className={olxSecondary}><Unplug aria-hidden="true" className="h-4 w-4" />Desconectar</button>
+        {canDisconnect && <button type="button" onClick={onDisconnect} className={olxSecondary}><Unplug aria-hidden="true" className="h-4 w-4" />Desconectar</button>}
       </> : <button type="button" onClick={onConnect} className={olxPrimary}><Link2 aria-hidden="true" className="h-4 w-4" />Conectar conta profissional OLX</button>}
     </div>
     {hub.connected && health !== 'conectado' && <p className="flex w-full items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950">

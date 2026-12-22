@@ -48,6 +48,7 @@ import {
   warrantyStatus
 } from '../utils/inventoryLifecycle';
 import { apiClient } from '../services/apiClient';
+import { inventoryCapabilities } from '../utils/inventoryPermissions';
 
 const brl = value => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
 const selectCls = 'rounded-xl border border-[#e2cfa4] bg-white px-3 py-2 text-xs font-medium text-[#4a3413] focus:border-[#7a4a12] focus:outline-none';
@@ -60,8 +61,9 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
   const fipeEnabled = tier >= 2;
   const marketPricingEnabled = tier >= 3;
   const financialEnabled = tier >= 2;
-  const canManage = hasRole('proprietario', 'gerente');
-  const canSeeCosts = tier >= 2 && hasRole('proprietario', 'gerente');
+  const caps = inventoryCapabilities(tier, hasRole('proprietario') ? 'proprietario' : hasRole('gerente') ? 'gerente' : 'atendente');
+  const canManage = caps.canBatch;
+  const canSeeCosts = caps.canSeeCosts;
   const [vehicles, setVehicles] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [leads, setLeads] = useState([]);
@@ -812,10 +814,12 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
                           <Copy className="w-3.5 h-3.5 text-[#7a4a12]" /> Duplicar anúncio
                         </button>
                         <div className="my-1 border-t border-[#efe1c4]" />
-                        <button type="button" onClick={() => { setOpenMenuId(null); setTransitionModal({ action: 'arquivar', vehicle: car }); }} className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#fdf3df] flex items-center gap-2">
-                          <Archive className="w-3.5 h-3.5 text-[#6b4310]" /> Arquivar / Inativar
-                        </button>
-                        {hasRole('proprietario', 'gerente') && (
+                        {caps.canArchive && (
+                          <button type="button" onClick={() => { setOpenMenuId(null); setTransitionModal({ action: 'arquivar', vehicle: car }); }} className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#fdf3df] flex items-center gap-2">
+                            <Archive className="w-3.5 h-3.5 text-[#6b4310]" /> Arquivar / Inativar
+                          </button>
+                        )}
+                        {caps.canDelete && (
                           <button type="button" onClick={() => handleAttemptDelete(car)} className="w-full text-left px-3 py-2 rounded-lg hover:bg-rose-50 text-rose-700 flex items-center gap-2 font-semibold">
                             <Trash2 className="w-3.5 h-3.5" /> Excluir veículo
                           </button>
@@ -885,6 +889,7 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
           tier={tier}
           error={error}
           olxPublished={selectedVehicle ? healthById.get(selectedVehicle.id)?.olxStatus === 'publicado' : false}
+          canSeeInternal={canSeeCosts}
           onNavigateTo={onNavigateTo}
           onClose={() => setIsModalOpen(false)}
           onSave={saveVehicle}
