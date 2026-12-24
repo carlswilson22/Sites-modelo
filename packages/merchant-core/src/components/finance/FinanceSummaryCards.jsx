@@ -31,7 +31,7 @@ export function FinanceSummaryCards({ vehicle, summary, budget = null, onLaunchA
   return <section className={finCard} data-finance-summary="proprio">
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
       <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-[#8a6a3a]"><Wallet className="h-4 w-4" />Resultado do veículo</h2>
-      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800">
+      <span className="inline-flex items-center gap-1 rounded-full border border-[#d8bd85] bg-[#fdf3df] px-2.5 py-1 text-xs font-bold text-[#6b4310]">
         <BadgeCheck className="h-3.5 w-3.5" />{summary.hasConfirmedSale ? 'Resultado Realizado (base: preço efetivo de venda)' : 'Resultado Projetado (base: preço anunciado)'}
       </span>
     </div>
@@ -49,7 +49,7 @@ export function FinanceSummaryCards({ vehicle, summary, budget = null, onLaunchA
         <span className={summary.cmvPrep > budget ? finNegative : finPositive}>Realizada {formatBrl(summary.cmvPrep)}</span>
       </div>
       <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#efe1c4]">
-        <div className={`h-full rounded-full ${summary.cmvPrep > budget ? 'bg-rose-500' : 'bg-emerald-500'}`} style={{ width: `${Math.min(100, budget > 0 ? summary.cmvPrep / budget * 100 : 0)}%` }} />
+        <div className={`h-full rounded-full ${summary.cmvPrep > budget ? 'bg-[#b3261e]' : 'bg-[#7a4a12]'}`} style={{ width: `${Math.min(100, budget > 0 ? summary.cmvPrep / budget * 100 : 0)}%` }} />
       </div>
       <p className="mt-1 text-xs text-[#8a6a3a]">{summary.cmvPrep > budget ? `Estouro de orçamento: ${formatBrl(summary.cmvPrep - budget)} acima do previsto.` : 'Dentro do orçamento previsto na avaliação.'}</p>
     </div>}

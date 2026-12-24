@@ -25,6 +25,8 @@ import {
   X
 } from 'lucide-react';
 import { MerchantModalTransition } from '../common/MerchantModalTransition';
+import { FormDraftBanner } from '../common/FormDraftBanner';
+import { useFormDraft } from '../../hooks/useFormDraft';
 import { ContractPreviewPane } from './ContractPreviewPane';
 import { STORE_UFS } from '../../utils/storeProfile';
 import {
@@ -80,6 +82,7 @@ function parseMoneyFieldToCents(raw) {
 
 export function ContractFormWizard({
   open,
+  storeKey = 'autoelite',
   form,
   setForm,
   isDirty,
@@ -101,6 +104,17 @@ export function ContractFormWizard({
   const [localErrors, setLocalErrors] = useState({});
   const [validationBanner, setValidationBanner] = useState('');
   const [normalizedForPreview, setNormalizedForPreview] = useState(null);
+  const [baselineSnapshot] = useState(() => form);
+
+  const { hasDraft, quotaWarning, clearDraft, confirmDiscard } = useFormDraft({
+    storeKey,
+    formId: 'contract_wizard',
+    recordId: form?.documentType || 'contrato',
+    value: form,
+    baseline: baselineSnapshot,
+    enabled: Boolean(open),
+    onRestore: restored => setForm(prev => ({ ...prev, ...restored }))
+  });
 
   useEffect(() => {
     if (open) {
@@ -289,7 +303,8 @@ export function ContractFormWizard({
       setValidationBanner(clauseCheck.error);
       return;
     }
-    await onConfirmEmit(form);
+    const ok = await onConfirmEmit(form);
+    if (ok !== false) clearDraft();
   };
 
   const statusUpdateHint = docType === 'recibo_sinal'
@@ -335,6 +350,11 @@ export function ContractFormWizard({
             </div>
 
             <div className="p-4 sm:p-6 overflow-y-auto flex-1 bg-slate-950 space-y-5">
+              <FormDraftBanner
+                hasDraft={hasDraft}
+                quotaWarning={quotaWarning}
+                onDiscard={() => confirmDiscard(() => { setForm(baselineSnapshot); setLocalErrors({}); setValidationBanner(''); })}
+              />
               {(validationBanner || serverError) && (
                 <div role="alert" className="rounded-xl border border-rose-700/60 bg-rose-950/40 p-3 text-xs sm:text-sm text-rose-300 flex items-start gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />

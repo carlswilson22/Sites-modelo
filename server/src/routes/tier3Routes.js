@@ -8,7 +8,7 @@ import { getDb } from '../database/db.js';
 import { authenticate } from '../middlewares/authMiddleware.js';
 import { assertTier } from '../middlewares/tierGate.js';
 import { config } from '../config.js';
-import { readSetting } from '../modules.js';
+import { enabledModules, readSetting } from '../modules.js';
 import { clientIp } from '../security/http.js';
 import { encryptSensitive, decryptSensitive, maskCPF } from '../security/crypto.js';
 import { calculateConsignmentSettlement } from '../services/consignmentsCalculator.js';
@@ -370,7 +370,31 @@ export async function handleTier3Routes(req, res, pathname, body) {
     // Tudo que o sistema guarda sobre a pessoa, localizado pelo telefone ou e-mail cadastrados
     const contacts = db.prepare('SELECT id, name, phone, email, source, status, message, created_at FROM leads WHERE phone = ? OR (email IS NOT NULL AND email != \'\' AND email = ?)').all(client.phone, client.email || '');
     const account = client.email ? db.prepare('SELECT id, name, email, phone, created_at FROM customers WHERE email = ?').get(client.email) : null;
-    const contracts = db.prepare('SELECT id, code, type, status, created_at FROM contracts WHERE client_id = ?').all(clientId);
+    const contracts = db.prepare('SELECT id, code, type, vehicle_id, vehicle_title, status, created_at FROM contracts WHERE client_id = ?').all(clientId);
+    const linkedVehicles = db.prepare(`
+      SELECT DISTINCT v.id, v.title, v.plate, COALESCE(v.lifecycle_status, v.status) AS status
+      FROM vehicles v
+      WHERE v.id IN (
+        SELECT vehicle_id FROM contracts WHERE client_id = ? AND vehicle_id IS NOT NULL
+        UNION
+        SELECT vehicle_id FROM leads WHERE (phone = ? OR (email IS NOT NULL AND email != '' AND email = ?)) AND vehicle_id IS NOT NULL
+      )
+    `).all(clientId, client.phone, client.email || '');
+    const consignments = enabledModules().includes('consignments')
+      ? db.prepare(`
+        SELECT c.id, c.contract_code, v.title AS vehicle_title, c.status, c.created_at
+        FROM consignments c
+        LEFT JOIN vehicles v ON v.id = c.vehicle_id
+        WHERE c.owner_name = ?
+        ORDER BY c.id DESC LIMIT 20
+      `).all(client.name)
+      : [];
+    const auditRows = db.prepare(`
+      SELECT id, user_name, user_role, action, entity, entity_id, created_at
+      FROM audit_logs
+      WHERE (entity = 'clients' AND entity_id = ?) OR (entity = 'contracts' AND entity_id IN (SELECT id FROM contracts WHERE client_id = ?))
+      ORDER BY id DESC LIMIT 30
+    `).all(clientId, clientId);
     audit(auth.user, 'LGPD_EXPORTACAO_TITULAR', 'clients', clientId, { clientName: client.name }, ip());
     return sendJson(res, 200, {
       titular: {
@@ -383,8 +407,11 @@ export async function handleTier3Routes(req, res, pathname, body) {
       },
       contatos_comerciais: contacts,
       conta_no_site: account,
+      veiculos_vinculados: linkedVehicles,
+      ...(enabledModules().includes('consignments') ? { consignacoes_vinculadas: consignments } : {}),
       contratos_vinculados: contracts,
-      observacao: 'Exportação para atendimento de solicitação do titular (art. 18 da LGPD). A base legal de cada tratamento é definida pela loja, como controladora. Esta exportação não inclui dados de consignação, onde o titular figura como proprietário do veículo; consulte a loja.'
+      trilha_auditoria: auditRows,
+      observacao: 'Exportação para atendimento de solicitação do titular (art. 18 da LGPD). A base legal de cada tratamento é definida pela loja, como controladora.'
     });
   }
 

@@ -21,6 +21,11 @@ import {
   buildStoreMetrics, DASHBOARD_PERIODS, CHART_METRICS, readGoals, saveGoals,
   periodLabelFor, brl, num, pct, formatVariation, dashboardCsv, originLabel,
 } from '../utils/storeMetrics';
+import { PortalModal } from '../components/common/PortalModal';
+import { buildDashboardPdfBlob } from '../utils/pdfReport';
+import { buildExportFilename, resolveStoreDisplayName, storeDateBr } from '../utils/exportNaming';
+import { getStoreCapabilities } from '../utils/storeCapabilities';
+import { downloadBlob } from '../utils/storyArt';
 
 const EMPTY = [];
 const card = 'rounded-2xl border border-[#e8d5a8] bg-white';
@@ -68,9 +73,12 @@ function AlertRow({ icon: Icon, text, count, onClick }) {
   );
 }
 
-export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVehicles = EMPTY }) {
+export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVehicles = EMPTY, dealership = {} }) {
   const { tier } = useTier();
-  const { hasRole } = useAuth();
+  const { hasRole, user } = useAuth();
+  const canSeeMargin = tier >= 3 && hasRole(['proprietario']);
+  const storeName = resolveStoreDisplayName(dealership, storeKey);
+  const storeCaps = getStoreCapabilities(storeKey);
   const [raw, setRaw] = useState({ vehicles: [], leads: [], expenses: [], consignments: [], reminders: [] });
   const [syncKey, setSyncKey] = useState(0);
   const [periodId, setPeriodId] = useState('mes');
@@ -80,6 +88,7 @@ export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVeh
   const [goals, setGoals] = useState(() => readGoals(storeKey));
   const [goalsOpen, setGoalsOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [exportFeedback, setExportFeedback] = useState('');
 
   useEffect(() => {
     let alive = true;
@@ -100,35 +109,67 @@ export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVeh
     return () => { alive = false; unsub?.(); };
   }, [storeKey, syncKey, defaultVehicles]);
 
+  const effectiveChartMetric = !canSeeMargin && chartMetric === 'margem' ? 'qtd' : chartMetric;
+  const visibleChartMetrics = useMemo(
+    () => CHART_METRICS.filter(item => item.id !== 'margem' || canSeeMargin),
+    [canSeeMargin]
+  );
+
   const summary = useMemo(() => {
     const base = {
       storeKey, vehicles: raw.vehicles, leads: raw.leads, expenses: raw.expenses,
-      consignments: raw.consignments, reminders: raw.reminders, chartMetric, demo: !isRemote,
+      consignments: raw.consignments, reminders: raw.reminders, chartMetric: effectiveChartMetric, demo: !isRemote,
     };
     try {
       return buildStoreMetrics({ ...base, periodId, custom });
     } catch {
       return buildStoreMetrics({ ...base, periodId: 'mes' });
     }
-  }, [raw, storeKey, periodId, custom, chartMetric]);
+  }, [raw, storeKey, periodId, custom, effectiveChartMetric]);
 
   const { period, stock, leads: leadStats, sales, dre, site, alerts } = summary;
   const ticket = sales.current.length ? sales.revenue / sales.current.length : 0;
-  const peak = Math.max(1, ...summary.buckets.map(bucket => bucket[chartMetric === 'qtd' ? 'count' : chartMetric === 'receita' ? 'revenue' : 'margin']));
+  const metricKey = effectiveChartMetric === 'qtd' ? 'count' : effectiveChartMetric === 'receita' ? 'revenue' : 'margin';
+  const peak = Math.max(1, ...summary.buckets.map(bucket => Number(bucket[metricKey]) || 0));
   const novos = leadStats.awaiting;
   const emAtendimento = raw.leads.filter(lead => String(lead.status || '') === 'em_atendimento');
   const contacts = contactTab === 'novos' ? novos : emAtendimento;
   const go = view => () => onNavigateTo?.(view);
 
   const exportCsv = () => {
-    const blob = new Blob([`\uFEFF${dashboardCsv(summary)}`], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `resumo-${period.id}-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    const content = dashboardCsv(summary, { dealership, storeKey, tier, canSeeMargin });
+    const filename = buildExportFilename({
+      dealership,
+      storeKey,
+      docType: 'painel-resumo',
+      periodLabel: period.id,
+      ext: 'csv'
+    });
+    downloadBlob(new Blob([`\uFEFF${content}`], { type: 'text/csv;charset=utf-8;' }), filename);
     setExportOpen(false);
+    setExportFeedback(`Planilha estruturada (${filename}) gerada.`);
+  };
+
+  const exportPdf = () => {
+    const blob = buildDashboardPdfBlob({
+      summary,
+      storeName,
+      themeVariant: storeCaps.variant,
+      tier,
+      canSeeMargin,
+      actorName: user?.name || user?.email || 'Equipe',
+      chartMetric: effectiveChartMetric
+    });
+    const filename = buildExportFilename({
+      dealership,
+      storeKey,
+      docType: 'painel-executivo',
+      periodLabel: period.id,
+      ext: 'pdf'
+    });
+    downloadBlob(blob, filename);
+    setExportOpen(false);
+    setExportFeedback(`Relatório executivo em PDF (${filename}) gerado.`);
   };
 
   return (
@@ -136,7 +177,7 @@ export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVeh
       <div className="flex flex-col gap-3 border-b border-[#e8d5a8] pb-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="text-xl font-extrabold tracking-tight text-[#4a3413] sm:text-2xl">Painel de Controle</h1>
-          <p className={muted}>Indicadores gerais da loja · {period.label} · posição de {new Date().toLocaleDateString('pt-BR')}</p>
+          <p className={muted}>{storeName} · Indicadores gerais · {period.label} · posição de {storeDateBr(new Date())}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex flex-wrap gap-1 rounded-xl border border-[#e0cba0] bg-[#fffaf0] p-1" role="group" aria-label="Período do painel">
@@ -170,14 +211,21 @@ export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVeh
           <div className="relative">
             <button type="button" className={primary} onClick={() => setExportOpen(open => !open)}><Download className="h-3.5 w-3.5" />Exportar resumo</button>
             {exportOpen && (
-              <div className="absolute right-0 z-20 mt-1 w-44 rounded-xl border border-[#e8d5a8] bg-white p-1 shadow-lg">
-                <button type="button" onClick={exportCsv} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-[#7a4a12] hover:bg-[#f7edd8]">CSV do período</button>
-                <button type="button" onClick={() => { setExportOpen(false); window.print(); }} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-[#7a4a12] hover:bg-[#f7edd8]">PDF (imprimir)</button>
+              <div className="absolute right-0 z-20 mt-1 w-52 rounded-xl border border-[#e8d5a8] bg-white p-1 shadow-lg">
+                <button type="button" onClick={exportCsv} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-[#7a4a12] hover:bg-[#f7edd8]">Planilha estruturada (CSV)</button>
+                <button type="button" onClick={exportPdf} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-[#7a4a12] hover:bg-[#f7edd8]">Relatório Executivo (PDF)</button>
               </div>
             )}
           </div>
         </div>
       </div>
+
+      {exportFeedback && (
+        <p role="status" className="rounded-xl border border-[#e0cba0] bg-[#fffaf0] px-3 py-2 text-xs font-semibold text-[#4a3413] flex items-center justify-between gap-2">
+          <span>{exportFeedback}</span>
+          <button type="button" onClick={() => setExportFeedback('')} className="underline">Fechar</button>
+        </p>
+      )}
 
       {(!isRemote || dre.estimated) && (
         <div className="rounded-xl border border-[#e8c98a] bg-[#fdf3df] px-3 py-2 text-xs text-[#7a4a12]">
@@ -250,19 +298,34 @@ export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVeh
                 <p className={muted}>{periodLabelFor(period, 'Vendas')} por {period.id === 'hoje' ? 'faixa de hora' : period.id === 'semana' ? 'dia' : period.id === 'mes' ? 'semana' : 'mês'}</p>
               </div>
               <div className="flex gap-1 rounded-lg border border-[#e0cba0] bg-[#fffaf0] p-1">
-                {CHART_METRICS.map(item => (
-                  <button key={item.id} type="button" aria-pressed={chartMetric === item.id} onClick={() => setChartMetric(item.id)} className={`rounded px-2 py-1 text-[11px] font-semibold ${chartMetric === item.id ? 'bg-[#7a4a12] text-white' : 'text-[#7a4a12] hover:bg-[#f7edd8]'}`}>{item.label}</button>
+                {visibleChartMetrics.map(item => (
+                  <button key={item.id} type="button" aria-pressed={effectiveChartMetric === item.id} onClick={() => setChartMetric(item.id)} className={`rounded px-2 py-1 text-[11px] font-semibold ${effectiveChartMetric === item.id ? 'bg-[#7a4a12] text-white' : 'text-[#7a4a12] hover:bg-[#f7edd8]'}`}>{item.label}</button>
                 ))}
               </div>
             </div>
-            <div className="mt-4 flex h-36 items-end gap-2" role="img" aria-label={`Evolução de vendas: ${summary.buckets.map(bucket => `${bucket.label} ${bucket.count}`).join(', ')}`}>
+            <div data-sales-evolution-chart className="mt-4 flex items-end gap-2" role="img" aria-label={`Evolução de vendas: ${summary.buckets.map(bucket => `${bucket.label} ${bucket.count}`).join(', ')}`}>
               {summary.buckets.map(bucket => {
-                const value = chartMetric === 'qtd' ? bucket.count : chartMetric === 'receita' ? bucket.revenue : bucket.margin;
-                const height = value === 0 ? '0px' : `${Math.max(6, (value / peak) * 100)}%`;
+                const value = Number(bucket[metricKey]) || 0;
+                const barHeightPx = value <= 0 ? 0 : Math.max(8, Math.round((value / peak) * 96));
+                const vehiclesTooltip = Array.isArray(bucket.sales) && bucket.sales.length
+                  ? ` — ${bucket.sales.map(s => s.model).join(', ')}`
+                  : '';
                 return (
-                  <div key={`${bucket.label}-${bucket.start}`} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-                    <span className="text-[10px] font-semibold tabular-nums text-[#4a3413]">{chartMetric === 'qtd' ? value : value ? brl(value) : '—'}</span>
-                    <div className="w-full rounded-t bg-[#7a4a12]" style={{ height }} title={`${bucket.label}: ${bucket.count} venda(s) · ${brl(bucket.revenue)} · margem ${brl(bucket.margin)}`} />
+                  <div key={`${bucket.label}-${bucket.start}`} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1">
+                    <span className="text-[10px] font-semibold tabular-nums text-[#4a3413]">
+                      {effectiveChartMetric === 'qtd' ? value : value ? brl(value) : '0'}
+                    </span>
+                    <div className="flex h-24 w-full items-end justify-center border-b border-[#e8d5a8]">
+                      <div
+                        data-chart-bar
+                        className="w-full max-w-[44px] rounded-t transition-all"
+                        style={{
+                          height: `${barHeightPx}px`,
+                          backgroundColor: barHeightPx > 0 ? storeCaps.chartAltColor : 'transparent'
+                        }}
+                        title={`${bucket.label}: ${bucket.count} venda(s) · ${brl(bucket.revenue)}${canSeeMargin ? ` · margem ${brl(bucket.margin)}` : ''}${vehiclesTooltip}`}
+                      />
+                    </div>
                     <span className="text-center text-[10px] text-[#8a6a3a]">{bucket.label}</span>
                   </div>
                 );
@@ -357,7 +420,12 @@ export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVeh
                     </span>
                   </div>
                   <div className="flex gap-2">
-                    <a href={whatsappHref(item.phone, `Olá ${item.name}, sou da loja e recebi seu contato!`)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[#0f7a52] px-2.5 text-[11px] font-semibold text-white hover:bg-[#0b5f40]">
+                    <a
+                      href={whatsappHref(item.phone, `Olá ${item.name}, sou da loja e recebi seu contato!`)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 px-2.5 text-[11px] font-semibold text-white"
+                    >
                       <PhoneCall className="h-3.5 w-3.5" />Abrir WhatsApp
                     </a>
                     {String(item.origin).toUpperCase() === 'OLX' && (
@@ -430,41 +498,39 @@ export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVeh
         </details>
       )}
 
-      {goalsOpen && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-[#e8d5a8] bg-[#fffaf0] p-5">
-            <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-sm font-bold text-[#4a3413]"><Target className="h-4 w-4" />Configurar metas</h2>
-              <button type="button" aria-label="Fechar metas" onClick={() => setGoalsOpen(false)} className="rounded-lg p-1.5 text-[#6b4310] hover:bg-[#f7e7c6]"><X className="h-4 w-4" /></button>
-            </div>
-            <p className={`${muted} mt-1`}>Sem valores travados no código: as metas ficam salvas nesta loja.</p>
-            <div className="mt-3 grid grid-cols-2 gap-3">
-              {[
-                { key: 'unitsMonth', title: 'Unidades / mês' },
-                { key: 'revenueMonth', title: 'Faturamento / mês (R$)' },
-                { key: 'netMarginMonth', title: 'Margem líquida / mês (R$)' },
-                { key: 'slaMinutes', title: 'SLA de resposta (min)' },
-                { key: 'staleDays', title: 'Parado a partir de (dias)' },
-              ].map(field => (
-                <label key={field.key} className="text-[11px] font-semibold text-[#7a5a2e]">
-                  {field.title}
-                  <input
-                    type="number"
-                    min="0"
-                    value={goals[field.key]}
-                    onChange={event => setGoals(prev => ({ ...prev, [field.key]: Number(event.target.value) || 0 }))}
-                    className="mt-1 w-full rounded-lg border border-[#e0cba0] bg-white px-2 py-1.5 text-sm text-[#4a3413]"
-                  />
-                </label>
-              ))}
-            </div>
-            <div className="mt-4 flex justify-end gap-2">
-              <button type="button" className={ghost} onClick={() => setGoalsOpen(false)}>Cancelar</button>
-              <button type="button" className={primary} onClick={() => { setGoals(saveGoals(storeKey, goals)); setGoalsOpen(false); }}>Salvar metas</button>
-            </div>
+      <PortalModal open={goalsOpen} onClose={() => setGoalsOpen(false)} ariaLabel="Configurar metas" maxWidthClass="max-w-md">
+        <div className="w-full rounded-2xl border border-[#e8d5a8] bg-[#fffaf0] p-5">
+          <div className="flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-[#4a3413]"><Target className="h-4 w-4" />Configurar metas</h2>
+            <button type="button" aria-label="Fechar metas" onClick={() => setGoalsOpen(false)} className="rounded-lg p-1.5 text-[#6b4310] hover:bg-[#f7e7c6]"><X className="h-4 w-4" /></button>
+          </div>
+          <p className={`${muted} mt-1`}>Sem valores travados no código: as metas ficam salvas nesta loja.</p>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            {[
+              { key: 'unitsMonth', title: 'Unidades / mês' },
+              { key: 'revenueMonth', title: 'Faturamento / mês (R$)' },
+              { key: 'netMarginMonth', title: 'Margem líquida / mês (R$)' },
+              { key: 'slaMinutes', title: 'SLA de resposta (min)' },
+              { key: 'staleDays', title: 'Parado a partir de (dias)' },
+            ].map(field => (
+              <label key={field.key} className="text-[11px] font-semibold text-[#7a5a2e]">
+                {field.title}
+                <input
+                  type="number"
+                  min="0"
+                  value={goals[field.key]}
+                  onChange={event => setGoals(prev => ({ ...prev, [field.key]: Number(event.target.value) || 0 }))}
+                  className="mt-1 w-full rounded-lg border border-[#e0cba0] bg-white px-2 py-1.5 text-sm text-[#4a3413]"
+                />
+              </label>
+            ))}
+          </div>
+          <div className="mt-4 flex justify-end gap-2">
+            <button type="button" className={ghost} onClick={() => setGoalsOpen(false)}>Cancelar</button>
+            <button type="button" className={primary} onClick={() => { setGoals(saveGoals(storeKey, goals)); setGoalsOpen(false); }}>Salvar metas</button>
           </div>
         </div>
-      )}
+      </PortalModal>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import {
   PERIOD_PRESETS, CHANNEL_LABELS, INTENTION_LABELS, DEFAULT_THRESHOLDS,
   resolvePeriod, previousPeriod, summarizeMetrics, formatBrl, formatPct, formatNumber, formatVariation,
 } from '../utils/siteMetrics.js';
+import { buildExportFilename, resolveStoreDisplayName } from '../utils/exportNaming.js';
 
 const card = 'bg-white border border-[#e8d5a8] rounded-2xl';
 const label = 'text-[11px] font-semibold uppercase tracking-wide text-[#8a6a3a]';
@@ -41,9 +42,10 @@ function TrendChart({ trend }) {
   </div>;
 }
 
-export function AnalyticsView({ storeKey = 'autoelite', vehicles = [] }) {
+export function AnalyticsView({ storeKey = 'autoelite', vehicles = [], dealership = {} }) {
   const { hasRole } = useAuth();
   const allowed = hasRole(['gerente']);
+  const storeName = resolveStoreDisplayName(dealership, storeKey);
   const [events, setEvents] = useState([]);
   const [preset, setPreset] = useState('30d');
   const [custom, setCustom] = useState({ start: '', end: '' });
@@ -101,11 +103,11 @@ export function AnalyticsView({ storeKey = 'autoelite', vehicles = [] }) {
   const exportCsv = () => {
     const header = ['veiculo', 'placa', 'status', 'dias_patio', 'views', 'views_unicas', 'whatsapp', 'outras_acoes', 'conversao_pct', 'origem', 'diagnostico'];
     const lines = rows.map(item => [item.title, item.plate, item.status, item.days, item.views, item.uniqueViews, item.whatsapp, item.otherTotal, item.conversion === null ? '' : item.conversion.toFixed(1).replace('.', ','), item.topChannel ? CHANNEL_LABELS[item.topChannel] : '', item.diagnosis.label]);
-    download(`metricas_${storeKey}_${preset}.csv`, [header, ...lines].map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(';')).join('\n'));
+    download(buildExportFilename({ dealership, storeKey, docType: 'metricas', periodLabel: preset, ext: 'csv' }), [header, ...lines].map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(';')).join('\n'));
   };
   const exportPdf = () => {
-    const html = `<!doctype html><meta charset="utf-8"><title>Resumo de métricas</title><style>body{font-family:system-ui;padding:32px;color:#4a3218}h1{font-size:20px}table{width:100%;border-collapse:collapse;font-size:12px}td,th{border-bottom:1px solid #e8d5a8;padding:6px;text-align:left}</style><h1>Resumo de métricas — ${period.label}</h1><p>Páginas ${formatNumber(summary.kpis.pageViews.total)} · Anúncios ${formatNumber(summary.kpis.vehicleViews.total)} · WhatsApp ${formatNumber(summary.kpis.whatsapp.total)} · Conversão ${formatPct(summary.kpis.conversion.value)}</p><table><tr><th>Veículo</th><th>Views</th><th>WhatsApp</th><th>Conversão</th><th>Diagnóstico</th></tr>${rows.map(item => `<tr><td>${item.title}</td><td>${item.views}</td><td>${item.whatsapp}</td><td>${formatPct(item.conversion)}</td><td>${item.diagnosis.label}</td></tr>`).join('')}</table>`;
-    download(`resumo_metricas_${storeKey}.html`, html, 'text/html;charset=utf-8');
+    const html = `<!doctype html><meta charset="utf-8"><title>${storeName} — Resumo de métricas</title><style>body{font-family:system-ui;padding:32px;color:#4a3218}h1{font-size:20px}table{width:100%;border-collapse:collapse;font-size:12px}td,th{border-bottom:1px solid #e8d5a8;padding:6px;text-align:left}</style><h1>${storeName} · Resumo de métricas (${period.label})</h1><p>Páginas ${formatNumber(summary.kpis.pageViews.total)} · Anúncios ${formatNumber(summary.kpis.vehicleViews.total)} · WhatsApp ${formatNumber(summary.kpis.whatsapp.total)} · Conversão ${formatPct(summary.kpis.conversion.value)}</p><table><tr><th>Veículo</th><th>Views</th><th>WhatsApp</th><th>Conversão</th><th>Diagnóstico</th></tr>${rows.map(item => `<tr><td>${item.title}</td><td>${item.views}</td><td>${item.whatsapp}</td><td>${formatPct(item.conversion)}</td><td>${item.diagnosis.label}</td></tr>`).join('')}</table>`;
+    download(buildExportFilename({ dealership, storeKey, docType: 'resumo-metricas', periodLabel: preset, ext: 'html' }), html, 'text/html;charset=utf-8');
   };
   const copyUtm = async item => {
     const link = `${typeof window !== 'undefined' ? window.location.origin : ''}/?utm_source=instagram&utm_medium=social&utm_campaign=estoque&veiculo=${item.id}`;
@@ -141,7 +143,7 @@ export function AnalyticsView({ storeKey = 'autoelite', vehicles = [] }) {
       </div>
       <div className="flex flex-wrap gap-2">
         <button type="button" className={btn} onClick={() => { analyticsAdapter.saveSettings(storeKey, { thresholds }); setNotice('Limiares salvos.'); }}>Salvar limiares</button>
-        <button type="button" className={btnGhost} onClick={() => { download(`backup_metricas_${storeKey}.csv`, analyticsAdapter.exportCsv(storeKey)); }}>Exportar eventos</button>
+        <button type="button" className={btnGhost} onClick={() => { download(buildExportFilename({ dealership, storeKey, docType: 'backup-metricas', ext: 'csv' }), analyticsAdapter.exportCsv(storeKey)); }}>Exportar eventos</button>
         <button type="button" className={btnGhost} onClick={() => { analyticsAdapter.clear(storeKey); setEvents([]); setNotice('Eventos locais limpos.'); }}>Limpar eventos</button>
       </div>
       <p className="text-xs text-[#8a6a3a]">Links rastreáveis: use <code>?utm_source=instagram&amp;utm_medium=social&amp;utm_campaign=estoque</code> nas campanhas e QR Codes do pátio.</p>

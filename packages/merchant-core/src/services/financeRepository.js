@@ -56,7 +56,10 @@ export const financeRepository = {
 
   async save(storeKey, scope, record) {
     if (storeSync.isRemote) {
-      if (record.id) throw new Error('A edição de lançamentos ainda não está disponível no servidor da loja.');
+      if (record.id) {
+        await apiClient.updateVehicleExpense(record.id, { ...record, vehicle_id: Number(record.vehicle_id) });
+        return [];
+      }
       await apiClient.createVehicleExpense({ ...record, vehicle_id: Number(record.vehicle_id) });
       return [];
     }

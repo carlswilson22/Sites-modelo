@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Copy, Download, FileText, Pencil, Trash2, Wallet } from 'lucide-react';
+import { Copy, Download, FileText, MessageSquareText, Pencil, Trash2, Wallet } from 'lucide-react';
 import {
   ENTRY_STATUS_STYLE, FINANCE_CATEGORIES, FINANCE_GROUPS, formatBrl, formatCount
 } from '../../utils/financeLedger.js';
@@ -20,10 +20,11 @@ const STATUS_FILTERS = [
 
 const displayDate = value => (/^\d{4}-\d{2}-\d{2}$/.test(String(value || '')) ? String(value).split('-').reverse().join('/') : '—');
 
-export function FinanceLedgerTable({ entries = [], scope = 'vehicle', onEdit, onPay, onDuplicate, onDelete, onExport }) {
+export function FinanceLedgerTable({ entries = [], scope = 'vehicle', onEdit, onPay, onDuplicate, onDelete, onExport, showInternalNotes = true }) {
   const [type, setType] = useState('todos');
   const [status, setStatus] = useState('todos');
   const [search, setSearch] = useState('');
+  const [expandedNotes, setExpandedNotes] = useState({});
 
   const filtered = useMemo(() => entries.filter(item => {
     const meta = FINANCE_CATEGORIES[item.category];
@@ -34,8 +35,8 @@ export function FinanceLedgerTable({ entries = [], scope = 'vehicle', onEdit, on
     if (status !== 'todos' && item.status !== status) return false;
     const term = search.trim().toLowerCase();
     if (!term) return true;
-    return `${item.description} ${item.vendor}`.toLowerCase().includes(term);
-  }), [entries, type, status, search]);
+    return `${item.description} ${item.vendor} ${showInternalNotes ? (item.notes || '') : ''}`.toLowerCase().includes(term);
+  }), [entries, type, status, search, showInternalNotes]);
 
   const total = predicate => filtered.filter(predicate).reduce((sum, item) => sum + Number(item.amount || 0), 0);
   const paid = total(item => item.status === 'pago' && FINANCE_CATEGORIES[item.category]?.group !== 'receita');
@@ -47,7 +48,7 @@ export function FinanceLedgerTable({ entries = [], scope = 'vehicle', onEdit, on
       <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-[#8a6a3a]"><Wallet className="h-4 w-4" />{scope === 'store' ? 'Lançamentos da loja' : 'Lançamentos do veículo'}</h2>
       <div className="flex items-center gap-2">
         <span className={`text-sm ${finMuted}`}>{formatCount(filtered.length, 'registro', 'registros')}</span>
-        <button type="button" onClick={onExport} className={finSecondary}><Download className="h-4 w-4" />Exportar {scope === 'store' ? 'CSV' : 'Dossiê (CSV)'}</button>
+        <button type="button" onClick={onExport} className={finSecondary}><Download className="h-4 w-4" />Exportar Planilha (CSV)</button>
       </div>
     </div>
     <div className="mt-3 flex flex-wrap items-end gap-2">
@@ -78,13 +79,36 @@ export function FinanceLedgerTable({ entries = [], scope = 'vehicle', onEdit, on
             {filtered.map(item => {
               const meta = FINANCE_CATEGORIES[item.category];
               const isRevenue = meta?.group === 'receita';
+              const hasNotes = showInternalNotes && Boolean(String(item.notes || '').trim());
+              const noteExpanded = Boolean(expandedNotes[item.id]);
               return <tr key={item.id} data-finance-entry={item.id}>
                 <td className="px-3 py-2 text-xs text-[#6b4310]">{displayDate(item.competence_date)}<br /><span className={finMuted}>{item.status === 'pago' ? displayDate(item.payment_date) : displayDate(item.due_date)}</span></td>
                 <td className="px-3 py-2 text-xs"><span className="font-semibold text-[#4a3413]">{meta?.label || item.category}</span><br /><span className={finMuted}>{FINANCE_GROUPS[meta?.group] || '—'}</span></td>
-                <td className="px-3 py-2"><span className="font-medium text-[#4a3413]">{item.description}</span>{item.vendor && <><br /><span className={`text-xs ${finMuted}`}>{item.vendor}</span></>}{item.auto && <span className="ml-2 rounded-full bg-[#eee4cf] px-2 py-0.5 text-[10px] font-bold text-[#6b4310]">Automático</span>}</td>
+                <td className="px-3 py-2">
+                  <span className="font-medium text-[#4a3413]">{item.description}</span>
+                  {item.vendor && <><br /><span className={`text-xs ${finMuted}`}>{item.vendor}</span></>}
+                  {item.auto && <span className="ml-2 rounded-full bg-[#eee4cf] px-2 py-0.5 text-[10px] font-bold text-[#6b4310]">Automático</span>}
+                  {hasNotes && (
+                    <div className="mt-1">
+                      <button
+                        type="button"
+                        onClick={() => setExpandedNotes(prev => ({ ...prev, [item.id]: !prev[item.id] }))}
+                        aria-expanded={noteExpanded}
+                        data-finance-internal-note-badge
+                        className="inline-flex items-center gap-1 rounded-full border border-[#d8bd85] bg-[#fdf3df] px-2 py-0.5 text-[11px] font-semibold text-[#6b4310]"
+                      >
+                        <MessageSquareText className="h-3 w-3" aria-hidden="true" />
+                        Comentário interno
+                      </button>
+                      <p data-finance-internal-note className={`mt-1 text-xs text-[#5b3a12] ${noteExpanded ? '' : 'line-clamp-2'}`}>
+                        {item.notes}
+                      </p>
+                    </div>
+                  )}
+                </td>
                 {scope === 'vehicle' && <td className="px-3 py-2 text-xs">{item.responsibility === 'repasse' ? 'Abater do repasse' : 'Loja'}</td>}
                 <td className="px-3 py-2"><span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${ENTRY_STATUS_STYLE[item.status] || ''}`}>{item.status === 'a_pagar' ? 'A pagar' : item.status === 'cancelado' ? 'Estornado' : 'Pago'}</span></td>
-                <td className="px-3 py-2">{item.receipt ? <a href={item.receipt.data} target="_blank" rel="noreferrer" aria-label={`Comprovante de ${item.description}`} className="inline-flex text-[#0f7a52]"><FileText className="h-4 w-4" /></a> : <span className={finMuted}>—</span>}</td>
+                <td className="px-3 py-2">{item.receipt ? <a href={item.receipt.data} target="_blank" rel="noreferrer" aria-label={`Comprovante de ${item.description}`} className="inline-flex text-[#7a4a12]"><FileText className="h-4 w-4" /></a> : <span className={finMuted}>—</span>}</td>
                 <td className={`px-3 py-2 text-right font-semibold ${isRevenue ? finPositive : finNegative}`}>{formatBrl(item.amount)}</td>
                 <td className="px-3 py-2"><div className="flex flex-wrap gap-1">
                   <button type="button" onClick={() => onEdit(item)} aria-label={`Editar ${item.description}`} className={finGhost}><Pencil className="h-3.5 w-3.5" /></button>

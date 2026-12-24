@@ -10,6 +10,7 @@ import {
   writeAgendaSettings,
 } from '../utils/agendaCrm.js';
 import { appendHistory, formatPhoneBR, markFirstResponse } from '../utils/leadsCrm.js';
+import { buildExportFilename } from '../utils/exportNaming.js';
 import {
   BookingForm, CancelSheet, CompleteSheet, NextActionForm, ReminderForm, RescheduleSheet, SettingsForm,
   field, ghost, label, primary, secondary,
@@ -260,7 +261,12 @@ export function AgendaView({ storeKey, vehicles = [], dealership = {} }) {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `agenda-${item.id}.ics`;
+    anchor.download = buildExportFilename({
+      dealership,
+      storeKey,
+      docType: `agenda-${item.id}`,
+      ext: 'ics'
+    });
     anchor.click();
     URL.revokeObjectURL(url);
   };
@@ -466,8 +472,8 @@ export function AgendaView({ storeKey, vehicles = [], dealership = {} }) {
       </li>)}</ul>}
     </section>
 
-    <ReminderForm open={Boolean(reminderForm)} initial={reminderForm || emptyReminder()} leads={leads} vehicles={vehicles} sellers={sellers} onClose={() => setReminderForm(null)} onSave={saveReminder} busy={busy} />
-    <BookingForm open={Boolean(bookingForm)} initial={bookingForm || emptyBooking()} leads={leads} vehicles={vehicles} sellers={sellers} settings={settings} conflicts={pendingConflicts} onClose={() => setBookingForm(null)} onSave={saveBooking} busy={busy} />
+    <ReminderForm open={Boolean(reminderForm)} storeKey={storeKey} initial={reminderForm || emptyReminder()} leads={leads} vehicles={vehicles} sellers={sellers} onClose={() => setReminderForm(null)} onSave={saveReminder} busy={busy} />
+    <BookingForm open={Boolean(bookingForm)} storeKey={storeKey} initial={bookingForm || emptyBooking()} leads={leads} vehicles={vehicles} sellers={sellers} settings={settings} conflicts={pendingConflicts} onClose={() => setBookingForm(null)} onSave={saveBooking} busy={busy} />
     <SettingsForm open={settingsOpen} settings={settings} onClose={() => setSettingsOpen(false)} onSave={value => { setSettings(writeAgendaSettings(storeKey, value)); setSettingsOpen(false); setFeedback('Configurações da agenda salvas.'); }} />
     <CompleteSheet open={Boolean(completeTarget)} item={completeTarget} onClose={() => setCompleteTarget(null)} onComplete={payload => completeItem(completeTarget, payload)} busy={busy} />
     <RescheduleSheet open={Boolean(rescheduleTarget)} item={rescheduleTarget} onClose={() => setRescheduleTarget(null)} onSave={payload => rescheduleItem(rescheduleTarget, payload)} busy={busy} />

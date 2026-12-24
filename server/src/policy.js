@@ -97,6 +97,7 @@ export const POLICY = [
   ['DELETE', /^\/api\/fipe\/references\/\d+$/, { access: 'staff', roles: GP, module: 'fipe' }],
   ['GET', /^\/api\/financial\/vehicles\/\d+$/, { access: 'staff', roles: OWNER, module: 'financial' }],
   ['POST', /^\/api\/financial\/expenses$/, { access: 'staff', roles: OWNER, module: 'financial' }],
+  ['PUT', /^\/api\/financial\/expenses\/\d+$/, { access: 'staff', roles: OWNER, module: 'financial' }],
   ['GET', /^\/api\/dashboard\/analytics$/, { access: 'staff', roles: GP, module: 'analytics' }],
 
   // Gestão completa (pacote 3)

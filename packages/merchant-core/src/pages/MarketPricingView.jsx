@@ -1,7 +1,9 @@
-﻿import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Calculator, Plus, Trash2, Save, Car } from 'lucide-react';
 import { apiClient } from '../services/apiClient';
 import { parseRealInput } from '../utils/realInput';
+import { useFormDraft } from '../hooks/useFormDraft';
+import { FormDraftBanner } from '../components/common/FormDraftBanner';
 
 const money = value => Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const percentText = value => `${Number(value).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
@@ -69,6 +71,56 @@ export function MarketPricingView({ storeKey = 'loja', vehicles = [] }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const draftBaseline = useMemo(() => ({
+    vehicle: emptyVehicle(),
+    fipePrice: '',
+    fipeMonth: '',
+    askingPrice: '',
+    expectedDaysInStock: '',
+    saleBase: 'median',
+    costs: emptyCosts(),
+    passage: emptyPassage(),
+    purchase: emptyPurchase(),
+    references: []
+  }), []);
+  const draftState = useMemo(() => ({
+    vehicle, fipePrice, fipeMonth, askingPrice, expectedDaysInStock, saleBase, costs, passage, purchase, references
+  }), [vehicle, fipePrice, fipeMonth, askingPrice, expectedDaysInStock, saleBase, costs, passage, purchase, references]);
+
+  const { hasDraft, quotaWarning, confirmDiscard } = useFormDraft({
+    storeKey,
+    formId: 'market_pricing',
+    recordId: 'novo',
+    value: draftState,
+    baseline: draftBaseline,
+    onRestore: restored => {
+      if (restored.vehicle) setVehicle({ ...emptyVehicle(), ...restored.vehicle });
+      if (restored.fipePrice !== undefined) setFipePrice(restored.fipePrice);
+      if (restored.fipeMonth !== undefined) setFipeMonth(restored.fipeMonth);
+      if (restored.askingPrice !== undefined) setAskingPrice(restored.askingPrice);
+      if (restored.expectedDaysInStock !== undefined) setExpectedDaysInStock(restored.expectedDaysInStock);
+      if (restored.saleBase) setSaleBase(restored.saleBase);
+      if (restored.costs) setCosts({ ...emptyCosts(), ...restored.costs });
+      if (restored.passage) setPassage({ ...emptyPassage(), ...restored.passage });
+      if (restored.purchase) setPurchase({ ...emptyPurchase(), ...restored.purchase });
+      if (Array.isArray(restored.references)) setReferences(restored.references);
+    }
+  });
+
+  const discardMarketDraft = () => confirmDiscard(() => {
+    setVehicle(emptyVehicle());
+    setFipePrice('');
+    setFipeMonth('');
+    setAskingPrice('');
+    setExpectedDaysInStock('');
+    setSaleBase('median');
+    setCosts(emptyCosts());
+    setPassage(emptyPassage());
+    setPurchase(emptyPurchase());
+    setReferences([]);
+    setResult(null);
+  });
 
   useEffect(() => {
     const handoffKey = `market_pricing_handoff_${storeKey}`;
@@ -203,6 +255,7 @@ export function MarketPricingView({ storeKey = 'loja', vehicles = [] }) {
       <h1 className="text-2xl font-bold">Precificador de mercado e leilão</h1>
       <p className="mt-1 text-sm text-[#7a5a2e]">Referências informadas manualmente pela loja. Nenhuma consulta externa é feita e nenhum valor vem preenchido.</p>
     </div>
+    <FormDraftBanner hasDraft={hasDraft} quotaWarning={quotaWarning} onDiscard={discardMarketDraft} />
     <form onSubmit={calculate} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.75fr)]">
       <div className="space-y-5">
         <section className={card}>

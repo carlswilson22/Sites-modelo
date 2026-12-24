@@ -6,7 +6,6 @@ import { Search, RotateCcw, Crown, Heart, Scale } from 'lucide-react';
 export function InventoryPage({ vehicles, onSelectVehicle, isFavorite, onToggleFavorite, isComparing, onToggleCompare, onNavigate, favoritesCount = 0, comparedCount = 0 }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedBrand, setSelectedBrand] = useState('todas');
-  const [selectedBlindado, setSelectedBlindado] = useState('todos'); // 'todos' | 'sim' | 'nao'
   const [sortBy, setSortBy] = useState('preco-desc');
 
   const brands = useMemo(() => {
@@ -22,24 +21,19 @@ export function InventoryPage({ vehicles, onSelectVehicle, isFavorite, onToggleF
         v.marca.toLowerCase().includes(searchTerm.toLowerCase());
 
       const matchBrand = selectedBrand === 'todas' || v.marca === selectedBrand;
-      const matchBlindado = 
-        selectedBlindado === 'todos' ||
-        (selectedBlindado === 'sim' && v.blindado) ||
-        (selectedBlindado === 'nao' && !v.blindado);
 
-      return matchText && matchBrand && matchBlindado;
+      return matchText && matchBrand;
     }).sort((a, b) => {
       if (sortBy === 'preco-desc') return b.preco - a.preco;
       if (sortBy === 'preco-asc') return a.preco - b.preco;
       if (sortBy === 'ano-desc') return String(b.ano ?? '').localeCompare(String(a.ano ?? ''));
       return 0;
     });
-  }, [vehicles, searchTerm, selectedBrand, selectedBlindado, sortBy]);
+  }, [vehicles, searchTerm, selectedBrand, sortBy]);
 
   const clearFilters = () => {
     setSearchTerm('');
     setSelectedBrand('todas');
-    setSelectedBlindado('todos');
     setSortBy('preco-desc');
   };
 
@@ -66,7 +60,7 @@ export function InventoryPage({ vehicles, onSelectVehicle, isFavorite, onToggleF
         <div className="p-6 rounded-3xl bg-[#0a0b12] border border-white/10 space-y-4 shadow-xl">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4">
             {/* Campo de Busca */}
-            <div className="lg:col-span-4 relative">
+            <div className="lg:col-span-6 relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
@@ -93,22 +87,8 @@ export function InventoryPage({ vehicles, onSelectVehicle, isFavorite, onToggleF
               </select>
             </div>
 
-            {/* Filtro Blindagem */}
-            <div className="lg:col-span-3">
-              <select
-                aria-label="Filtrar por blindagem"
-                value={selectedBlindado}
-                onChange={(e) => setSelectedBlindado(e.target.value)}
-                className="editorial-inventory-control w-full px-3.5 py-2.5 rounded-xl border text-sm"
-              >
-                <option value="todos">Blindagem (Todos)</option>
-                <option value="sim">Apenas Blindados Nível III-A</option>
-                <option value="nao">Sem Blindagem</option>
-              </select>
-            </div>
-
             {/* Ordenação */}
-            <div className="lg:col-span-2">
+            <div className="lg:col-span-3">
               <select
                 aria-label="Ordenar veículos"
                 value={sortBy}
@@ -128,7 +108,7 @@ export function InventoryPage({ vehicles, onSelectVehicle, isFavorite, onToggleF
               {allowsPage('favoritos') && <button type="button" onClick={() => onNavigate('favoritos')} className="min-h-11 inline-flex items-center gap-2 rounded-xl border border-amber-500/30 px-3 text-amber-300 hover:bg-amber-500/10 font-semibold"><Heart aria-hidden="true" className="w-4 h-4" />Meus favoritos<span className="ml-1">{favoritesCount}</span></button>}
               {allowsPage('comparador') && <button type="button" onClick={() => onNavigate('comparador')} className="min-h-11 inline-flex items-center gap-2 rounded-xl border border-amber-500/30 px-3 text-amber-300 hover:bg-amber-500/10 font-semibold"><Scale aria-hidden="true" className="w-4 h-4" />Comparar escolhas<span className="ml-1">{comparedCount}</span></button>}
             </div>}
-            {(searchTerm || selectedBrand !== 'todas' || selectedBlindado !== 'todos') && (
+            {(searchTerm || selectedBrand !== 'todas') && (
               <button
                 onClick={clearFilters}
                 className="flex items-center gap-1 text-amber-400 hover:text-amber-300 font-semibold"

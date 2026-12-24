@@ -5,9 +5,24 @@
  */
 
 export const EVALUATION_MODES = [
-  { id: 'captacao', label: 'Nova captação / Troca (Compra)' },
-  { id: 'consignacao', label: 'Consignação' },
-  { id: 'estoque', label: 'Reavaliar carro do estoque' }
+  {
+    id: 'captacao',
+    label: 'Nova captação / Troca (Compra)',
+    badge: 'Compra direta ou troca',
+    guidance: 'Calcula teto máximo de compra, margem alvo e proposta inicial para adquirir ou receber o veículo na troca.'
+  },
+  {
+    id: 'consignacao',
+    label: 'Consignação',
+    badge: 'Intermediação sem capital imobilizado',
+    guidance: 'Sem desembolso de compra nem custo de capital parado: calcula comissão da loja e repasse líquido ao proprietário.'
+  },
+  {
+    id: 'estoque',
+    label: 'Reavaliar carro do estoque',
+    badge: 'Reprecificação e giro de pátio',
+    guidance: 'Reavalia preço de anúncio, desconto de giro e ponto de equilíbrio sobre um veículo já existente no estoque.'
+  }
 ];
 
 export const EVALUATION_STATUSES = [
@@ -55,7 +70,11 @@ export const AUCTION_ALERT = 'Passagem por leilão ou sinistro marcado: valide o
 
 export const PROPOSAL_CONDITION = 'Sujeito à aprovação em vistoria cautelar e conferência documental.';
 
-export const INTERNAL_ONLY_FIELDS = ['targetProfit', 'minProfit', 'targetMarginPct', 'minMarginPct', 'roiPercent', 'breakEven', 'maxPurchasePrice', 'maxPurchaseAtMinMargin', 'initialProposal', 'totalCosts', 'purchaseToFipePct', 'profitAtAsking'];
+export const INTERNAL_ONLY_FIELDS = [
+  'targetProfit', 'minProfit', 'targetMarginPct', 'minMarginPct', 'roiPercent', 'breakEven',
+  'maxPurchasePrice', 'maxPurchaseAtMinMargin', 'initialProposal', 'totalCosts', 'purchaseToFipePct',
+  'profitAtAsking', 'internalNotes', 'investedCost', 'consignmentCommission', 'ownerPayout'
+];
 
 const round2 = value => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
 const round1 = value => Math.round((Number(value) + Number.EPSILON) * 10) / 10;
@@ -115,6 +134,7 @@ export function emptyCosts() {
 export function emptyEvaluation() {
   return {
     mode: 'captacao',
+    stockVehicleId: '',
     vehicle: { brand: '', model: '', version: '', yearManufacture: '', yearModel: '', color: '', transmission: '', fuel: '', plate: '', km: '' },
     owner: { name: '', phone: '', appraiser: '' },
     askingPrice: '',
@@ -122,6 +142,15 @@ export function emptyEvaluation() {
     fipeMonth: '',
     fipeCode: '',
     salePrice: '',
+    investedCost: '',
+    giroDiscountPct: '',
+    consignmentFeePct: '',
+    consignmentFloor: '',
+    paymentCondition: 'À vista (PIX / TED)',
+    installmentSummary: '',
+    tradeInSummary: '',
+    clientNotes: '',
+    internalNotes: '',
     adjustments: {},
     costs: emptyCosts(),
     targetMarginPct: '',
@@ -175,20 +204,23 @@ function requirePercent(value, label, { optional = false, max = 100 } = {}) {
  * que só existem no momento da venda.
  */
 export function evaluateFipeProposal(input = {}) {
+  const mode = EVALUATION_MODES.some(item => item.id === input.mode) ? input.mode : 'captacao';
   const fipePrice = requirePositive(input.fipePrice, 'o valor FIPE');
   const salePrice = requirePositive(input.salePrice ?? input.fipePrice, 'o preço sugerido de venda');
   const targetMarginPct = requirePercent(input.targetMarginPct, 'a margem alvo sobre a venda');
   const minMarginPct = requirePercent(input.minMarginPct, 'a margem mínima', { optional: true });
   const slackPct = requirePercent(input.negotiationSlackPct, 'a folga de negociação', { optional: true, max: 90 });
   const taxesPercent = requirePercent(input.costs?.taxesPercent, 'os impostos sobre a venda', { optional: true });
-  const capitalRate = requirePercent(input.costs?.capitalMonthlyRatePercent, 'o custo mensal de capital', { optional: true, max: 100 });
+  const capitalRate = mode === 'consignacao'
+    ? null
+    : requirePercent(input.costs?.capitalMonthlyRatePercent, 'o custo mensal de capital', { optional: true, max: 100 });
 
   const preparation = nonNegative(input.costs?.preparation) ?? 0;
   const documentation = nonNegative(input.costs?.documentation) ?? 0;
   const warrantyMarketing = nonNegative(input.costs?.warrantyMarketing) ?? 0;
   const otherCosts = nonNegative(input.costs?.otherCosts) ?? 0;
   const debts = nonNegative(input.debts) ?? 0;
-  const days = nonNegative(input.costs?.expectedDaysInStock) ?? 0;
+  const days = mode === 'consignacao' ? 0 : (nonNegative(input.costs?.expectedDaysInStock) ?? 0);
 
   const commissionMode = input.costs?.sellerCommissionMode === 'brl' ? 'brl' : 'percent';
   const commissionRaw = nonNegative(input.costs?.sellerCommissionValue) ?? 0;
@@ -217,9 +249,46 @@ export function evaluateFipeProposal(input = {}) {
   const askingDifference = askingPrice === null ? null : round2(askingPrice - maxPurchasePrice);
   const profitAtAsking = askingPrice === null ? null : round2(salePrice - askingPrice - totalCosts);
 
-  const netProposal = Math.max(0, round2(fipePrice - preparation - debts));
+  const consignmentFeePct = requirePercent(input.consignmentFeePct, 'a taxa de consignação', { optional: true }) ?? targetMarginPct;
+  const consignmentFloor = nonNegative(input.consignmentFloor);
+  const consignmentCommission = round2(salePrice * (consignmentFeePct / 100));
+  const ownerPayout = Math.max(0, round2(salePrice - consignmentCommission - directCosts - debts));
+  const storeConsignmentNet = round2(consignmentCommission - commission - taxes - warrantyMarketing);
+
+  const giroDiscountPct = requirePercent(input.giroDiscountPct, 'o desconto de giro', { optional: true, max: 60 }) ?? 0;
+  const suggestedReprice = round2(salePrice * (1 - giroDiscountPct / 100));
+  const investedCost = nonNegative(input.investedCost) ?? 0;
+  const stockProjectedMargin = round2(suggestedReprice - investedCost - totalCosts);
+  const stockBreakEven = round2(investedCost + totalCosts);
+
+  let netProposal = Math.max(0, round2(fipePrice - preparation - debts));
+  let modeRecommendation = 'Proposta calculada com base na margem alvo e custos da loja.';
+  if (mode === 'captacao') {
+    if (askingPrice !== null) {
+      if (askingPrice <= maxPurchasePrice) modeRecommendation = 'Compra recomendada: pedido do cliente dentro do teto alvo da loja.';
+      else if (askingPrice <= maxPurchaseAtMinMargin) modeRecommendation = 'Negociável: pedido entre o teto alvo e o teto mínimo de margem.';
+      else modeRecommendation = 'Acima do teto máximo: contra-oferta obrigatória para preservar a margem mínima.';
+    }
+  } else if (mode === 'consignacao') {
+    netProposal = ownerPayout;
+    if (consignmentFloor !== null && ownerPayout < consignmentFloor) {
+      modeRecommendation = `Atenção ao piso: repasse líquido (${formatBrl(ownerPayout)}) está abaixo do piso do proprietário (${formatBrl(consignmentFloor)}).`;
+    } else {
+      modeRecommendation = `Consignação viável: comissão da loja de ${formatPercent(consignmentFeePct)} (${formatBrl(consignmentCommission)}) sem imobilizar capital.`;
+    }
+  } else if (mode === 'estoque') {
+    netProposal = suggestedReprice;
+    if (investedCost > 0 && suggestedReprice < stockBreakEven) {
+      modeRecommendation = `Alerta de prejuízo: preço reavaliado (${formatBrl(suggestedReprice)}) fica abaixo do equilíbrio (${formatBrl(stockBreakEven)}).`;
+    } else if (giroDiscountPct > 0) {
+      modeRecommendation = `Reprecificação de giro: novo anúncio de ${formatBrl(suggestedReprice)} (${formatPercent(giroDiscountPct)} de ajuste).`;
+    } else {
+      modeRecommendation = `Preço mantido em ${formatBrl(suggestedReprice)} com equilíbrio em ${formatBrl(stockBreakEven)}.`;
+    }
+  }
 
   return {
+    mode,
     fipePrice,
     salePrice,
     targetMarginPct,
@@ -251,6 +320,17 @@ export function evaluateFipeProposal(input = {}) {
     askingPrice,
     askingDifference,
     profitAtAsking,
+    consignmentFeePct,
+    consignmentFloor,
+    consignmentCommission,
+    ownerPayout,
+    storeConsignmentNet,
+    giroDiscountPct,
+    suggestedReprice,
+    investedCost,
+    stockProjectedMargin,
+    stockBreakEven,
+    modeRecommendation,
     netProposal,
     netProposalPercent: fipePrice > 0 ? round2((netProposal / fipePrice) * 100) : 0
   };
@@ -279,16 +359,24 @@ export function buildCalculationMemory(result) {
 /** Payload da Visão Cliente: whitelist explícita, sem nenhum campo interno. */
 export function buildClientProposal(evaluation, result, options = {}) {
   const vehicle = evaluation?.vehicle || {};
+  const modeMeta = EVALUATION_MODES.find(item => item.id === (evaluation?.mode || result?.mode)) || EVALUATION_MODES[0];
   const issuedAt = options.issuedAt ? new Date(options.issuedAt) : new Date();
   const validityDays = Math.max(1, Number(toNumber(evaluation?.validityDays) ?? 7));
   const expiresAt = new Date(issuedAt.getTime() + validityDays * 86400000);
-  const deductions = [
-    { label: 'Preparação, estética e mecânica', value: result.preparation },
-    { label: 'Débitos pendentes a quitar', value: result.debts }
-  ].filter(item => item.value > 0);
+  const deductions = modeMeta.id === 'estoque'
+    ? []
+    : [
+        { label: 'Preparação, estética e mecânica', value: result.preparation },
+        { label: 'Débitos pendentes a quitar', value: result.debts }
+      ].filter(item => item.value > 0);
 
-  return {
-    title: 'Proposta de avaliação de veículo',
+  return assertClientSafe({
+    title: modeMeta.id === 'consignacao'
+      ? 'Proposta de consignação de veículo'
+      : modeMeta.id === 'estoque'
+        ? 'Proposta comercial de venda'
+        : 'Proposta de avaliação de veículo',
+    modeLabel: modeMeta.label,
     vehicle: {
       description: [vehicle.brand, vehicle.model, vehicle.version].filter(Boolean).join(' '),
       years: [vehicle.yearManufacture, vehicle.yearModel].filter(Boolean).join('/'),
@@ -298,16 +386,21 @@ export function buildClientProposal(evaluation, result, options = {}) {
     },
     fipe: { value: result.fipePrice, month: evaluation?.fipeMonth || '', code: evaluation?.fipeCode || '' },
     deductions,
+    paymentCondition: String(evaluation?.paymentCondition || 'À vista (PIX / TED)').trim(),
+    installmentSummary: String(evaluation?.installmentSummary || '').trim(),
+    tradeInSummary: String(evaluation?.tradeInSummary || '').trim(),
+    approvedNotes: String(evaluation?.clientNotes || '').trim(),
     netProposal: result.netProposal,
     issuedAt: issuedAt.toISOString(),
     expiresAt: expiresAt.toISOString(),
     validityDays,
     condition: PROPOSAL_CONDITION,
     storeName: options.storeName || ''
-  };
+  });
 }
 
 export function clientProposalText(proposal) {
+  assertClientSafe(proposal);
   const lines = [
     proposal.storeName ? `*${proposal.storeName}*` : '*Avaliação de veículo*',
     '',
@@ -316,11 +409,17 @@ export function clientProposalText(proposal) {
     proposal.vehicle.km ? `Quilometragem: ${proposal.vehicle.km}` : '',
     proposal.vehicle.plate ? `Placa: ${proposal.vehicle.plate}` : '',
     '',
-    `Referência FIPE: ${formatBrl(proposal.fipe.value)}${proposal.fipe.month ? ` (${proposal.fipe.month})` : ''}`
+    `Referência FIPE: ${formatBrl(proposal.fipe.value)}${proposal.fipe.month ? ` (${proposal.fipe.month})` : ''}`,
+    proposal.paymentCondition ? `Condição de pagamento: ${proposal.paymentCondition}` : '',
+    proposal.installmentSummary ? `Entrada / Parcelas: ${proposal.installmentSummary}` : '',
+    proposal.tradeInSummary ? `Avaliação da troca: ${proposal.tradeInSummary}` : ''
   ].filter(line => line !== '');
   if (proposal.deductions.length) {
     lines.push('', 'Deduções:');
     proposal.deductions.forEach(item => lines.push(`- ${item.label}: ${formatBrl(item.value)}`));
+  }
+  if (proposal.approvedNotes) {
+    lines.push('', `Observações: ${proposal.approvedNotes}`);
   }
   lines.push('', `*Valor líquido da proposta: ${formatBrl(proposal.netProposal)}*`, '');
   lines.push(`Emitida em ${new Date(proposal.issuedAt).toLocaleDateString('pt-BR')} · válida por ${proposal.validityDays} dias (até ${new Date(proposal.expiresAt).toLocaleDateString('pt-BR')}).`);

@@ -100,6 +100,14 @@ export const RECOMMENDED_PHOTO_ANGLES = [
   { id: 'documentos_chaves', label: 'Manual / Chaves / Blindagem' }
 ];
 
+export function recommendedPhotoAngles({ supportsArmoring = true } = {}) {
+  return RECOMMENDED_PHOTO_ANGLES.map(item => (
+    item.id === 'documentos_chaves' && !supportsArmoring
+      ? { ...item, label: 'Manual / Chaves' }
+      : item
+  ));
+}
+
 export function stripDuplicateBrandFromModel(brand, title) {
   const b = String(brand || '').trim();
   const t = String(title || '').trim();
@@ -420,7 +428,8 @@ export function buildInventoryExportJson(vehicles = [], expenses = [], now = Dat
   }, null, 2);
 }
 
-export function validateExtraVehicleFields(vehicle) {
+export function validateExtraVehicleFields(vehicle = {}, options = {}) {
+  const { supportsArmoring = true } = options;
   const errors = {};
   if (vehicle.plate && !isValidPlate(vehicle.plate)) {
     errors.plate = 'Informe uma placa válida (ex.: ABC-1234 ou ABC1D23).';
@@ -448,7 +457,7 @@ export function validateExtraVehicleFields(vehicle) {
       errors.partner_payout = 'Informe o valor de repasse ao parceiro maior que zero.';
     }
   }
-  if (vehicle.blindado || vehicle.armored) {
+  if (supportsArmoring && (vehicle.blindado || vehicle.armored)) {
     const arm = vehicle.armored_data || {};
     if (!String(arm.level || '').trim()) errors.armored_level = 'Informe o nível da blindagem (ex.: III-A).';
     if (!String(arm.company || '').trim()) errors.armored_company = 'Informe a blindadora responsável.';

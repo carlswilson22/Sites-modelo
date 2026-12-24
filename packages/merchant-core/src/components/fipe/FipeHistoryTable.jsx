@@ -5,12 +5,12 @@ import { card, field, secondary } from './fipeTheme';
 
 const statusStyle = {
   rascunho: 'border-[#d8bd85] bg-[#fdf3df] text-[#6b4310]',
-  apresentada: 'border-[#b9cfe3] bg-[#eef5fb] text-[#1f4e7a]',
-  em_negociacao: 'border-[#e3cf9a] bg-[#fdf6e3] text-[#8a6a1a]',
-  aceita: 'border-[#bcd9c4] bg-[#f0f8f2] text-[#1f7a3d]',
-  recusada: 'border-[#e3b7a8] bg-[#fdf0ec] text-[#a8321f]',
+  apresentada: 'border-[#d8bd85] bg-[#fffaf0] text-[#4a3413]',
+  em_negociacao: 'border-[#e8c98a] bg-[#fdf3df] text-[#7a4a12]',
+  aceita: 'border-[#7a4a12] bg-[#fdf3df] text-[#7a4a12]',
+  recusada: 'border-[#b3261e] bg-[#fdeceb] text-[#b3261e]',
   expirada: 'border-[#d8c9bd] bg-[#f6f1ec] text-[#7a5a4a]',
-  convertida: 'border-[#c3b8e3] bg-[#f3f0fb] text-[#4a3a8a]'
+  convertida: 'border-[#7a4a12] bg-[#fffaf0] text-[#7a4a12]'
 };
 
 const modeLabel = { captacao: 'Compra', consignacao: 'Consignação', estoque: 'Estoque' };

@@ -1,7 +1,7 @@
 import { useStoreAccess } from '../../../../../packages/merchant-core/src/context/StoreAccessContext';
 import { siteAnalytics } from '../../../../../packages/merchant-core/src/services/siteAnalytics.js';
 import React, { useRef, useState } from 'react';
-import { Shield, Send, CheckCircle2 } from 'lucide-react';
+import { Send, CheckCircle2 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { buildTradeInWhatsappLink } from '../../utils/whatsapp';
 import { submitTradeInLead } from '../../../../../packages/merchant-core/src/services/tradeInLead';
@@ -17,7 +17,6 @@ export function TradeInEvaluation({ vehicles = [] }) {
     modelo: '',
     ano: '2022',
     km: '',
-    blindado: false,
     interesse: '',
     observacoes: '', consent: false
   });
@@ -58,7 +57,7 @@ export function TradeInEvaluation({ vehicles = [] }) {
       <div className="max-w-3xl mx-auto space-y-6 text-center sm:text-left">
         <div>
           <h2 className="font-heading text-2xl sm:text-3xl font-extrabold text-white">
-            Avalie seu Superesportivo ou Blindado na Troca
+            Avalie seu Superesportivo na Troca
           </h2>
           <p className="text-slate-400 text-xs sm:text-sm mt-1">
             Envie os dados do veículo para que a loja entre em contato sobre a avaliação da troca.
@@ -140,20 +139,6 @@ export function TradeInEvaluation({ vehicles = [] }) {
             Observações
             <textarea name="observacoes" rows={3} value={formData.observacoes} onChange={handleChange} className="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-white/10 text-sm text-white" />
           </label>
-          <div className="sm:col-span-2 flex items-center gap-3 p-3 rounded-xl bg-slate-800 border border-white/10">
-            <input
-              type="checkbox"
-              id="blindado-check"
-              name="blindado"
-              checked={formData.blindado}
-              onChange={handleChange}
-              className="w-4 h-4 accent-amber-500 rounded cursor-pointer"
-            />
-            <label htmlFor="blindado-check" className="text-xs text-slate-300 cursor-pointer flex items-center gap-1.5">
-              <Shield className="w-3.5 h-3.5 text-amber-400" />
-              <span>O veículo possui blindagem balística certificada (Nível III-A)</span>
-            </label>
-          </div>
 
           <label className="sm:col-span-2 flex items-start gap-2 text-sm text-slate-300"><input type="checkbox" name="consent" required checked={formData.consent} onChange={handleChange} className="mt-1" />Autorizo a loja a entrar em contato sobre a avaliação.</label>
           {error && <p role="alert" className="sm:col-span-2 text-sm text-rose-300">{error}</p>}

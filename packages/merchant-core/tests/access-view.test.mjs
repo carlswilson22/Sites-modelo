@@ -237,7 +237,9 @@ test('AccessView em modo demonstração respeita visibilidade por perfil, sideba
         )
       );
     });
-    await wait(() => container.querySelector('[data-testid="users-capacity-counter"]'), 'contador de usuários');
+    await wait(() => container.textContent.includes('Usuários do painel'), 'seção de usuários');
+    assert.equal(container.querySelector('[data-testid="users-capacity-counter"]'), null);
+    assert.equal(container.textContent.includes('Capacidade da loja'), false);
     assert.ok(container.textContent.includes('Histórico de acessos e eventos de segurança'));
     assert.ok(container.textContent.includes('Matriz de permissões por perfil'));
 

@@ -1461,6 +1461,33 @@ paths:
           description: "Perfil sem permissão."
         "404":
           description: "Não encontrado ou módulo não contratado."
+  "/api/financial/expenses/{id}":
+    put:
+      tags:
+        - "Financeiro"
+      summary: "Atualizar despesa"
+      description: "Equipe autenticada: proprietário. Exige o módulo `financial`."
+      x-access: "staff"
+      x-roles:
+        - "proprietario"
+      x-module: "financial"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      security:
+        - staffSession: []
+      responses:
+        "200":
+          description: "Sucesso."
+        "401":
+          description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
+        "404":
+          description: "Não encontrado ou módulo não contratado."
   "/api/tier3/financial/full":
     get:
       tags:

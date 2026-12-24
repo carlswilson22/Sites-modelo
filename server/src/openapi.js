@@ -86,6 +86,7 @@ export const OPERATIONS = [
 
   ['GET', '/api/financial/vehicles/{id}', 'Financeiro', 'Resultado por veículo'],
   ['POST', '/api/financial/expenses', 'Financeiro', 'Lançar despesa'],
+  ['PUT', '/api/financial/expenses/{id}', 'Financeiro', 'Atualizar despesa'],
   ['GET', '/api/tier3/financial/full', 'Financeiro', 'DRE e comissões'],
   ['GET', '/api/dashboard/analytics', 'Métricas', 'Métricas do site'],
   ['GET', '/api/dashboard/funnel', 'Métricas', 'Funil de vendas'],

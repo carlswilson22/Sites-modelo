@@ -1,5 +1,6 @@
 import { resolvePeriod } from './siteMetrics.js';
 import { getDaysInStock, isActiveInventory, isConsignedStock, vehicleOwnershipType } from './vehicles.js';
+import { formatVehicleDisplayName, OWNERSHIP_LABELS } from './inventoryLifecycle.js';
 
 export const FUNNEL_STAGES = [
   { id: 'novo', label: 'Novos / Sem atendimento' },
@@ -245,53 +246,92 @@ export function simulateDiscount(price, discountPct, { costRatio = DEFAULT_GIRO_
 
 export function staleAlerts(vehicles, options = {}) {
   const {
-    params = DEFAULT_GIRO_PARAMS, olxListings = [], metrics = null, band = 'todos', now = Date.now(),
+    params = DEFAULT_GIRO_PARAMS, olxListings = [], metrics = null, band = 'todos', now = Date.now(), staleDays
   } = options;
+  const resolvedStaleDays = Number.isFinite(Number(staleDays)) && Number(staleDays) > 0 ? Number(staleDays) : null;
   const listingById = new Map(olxListings.map(item => [String(item.vehicleId ?? item.id), item]));
   const viewsById = new Map((metrics?.vehicles || []).map(item => [String(item.id), item]));
-  const rows = vehicles
-    .filter(isActiveInventory)
-    .map(vehicle => {
-      const days = getDaysInStock(vehicle, now) ?? 0;
-      const price = Number(vehicle.price ?? vehicle.preco) || 0;
-      const category = categoryOf(price);
-      const bands = params.byCategory?.[category] || params.bands;
-      const listing = listingById.get(String(vehicle.id));
-      const published = Boolean(listing && ['publicado', 'sincronizando'].includes(String(listing.status)));
-      const views = viewsById.get(String(vehicle.id))?.views ?? 0;
-      const contacts = viewsById.get(String(vehicle.id))?.whatsapp ?? 0;
-      const consigned = isConsignedStock(vehicle);
-      let priority = { id: 'ok', label: 'Sem alerta', tone: 'neutral' };
-      if (!published || views < params.bands.attention) priority = { id: 'exposicao', label: 'Prioridade: ampliar exposição', tone: 'warn' };
-      else if (views >= 100 && contacts === 0) priority = { id: 'preco', label: 'Prioridade: revisar preço ou negociação', tone: 'warn' };
-      else if (days >= bands.critical) priority = { id: 'revisar', label: 'Prioridade: revisar preço ou negociação', tone: 'warn' };
-      const suggestedPct = Math.min(params.reviewMaxPct, params.reviewMinPct + Math.floor(Math.max(0, days - bands.attention) / Math.max(1, params.reviewStepDays)) * (params.reviewMaxPct - params.reviewMinPct));
-      const simulation = simulateDiscount(price, suggestedPct, { costRatio: params.costRatio, commissionRatePct: params.commissionRatePct, days, capitalRateMonthlyPct: params.capitalRateMonthlyPct, minMarginPct: params.minMarginPct });
-      return {
+  let missingEntryCount = 0;
+  const missingEntryVehicles = [];
+  const allRows = [];
+
+  for (const vehicle of (vehicles || [])) {
+    if (!isActiveInventory(vehicle)) continue;
+    const rawDays = getDaysInStock(vehicle, now);
+    if (rawDays === null) {
+      missingEntryCount += 1;
+      missingEntryVehicles.push({
         id: vehicle.id,
-        title: vehicle.title || vehicle.nome || `Veículo ${vehicle.id}`,
+        title: formatVehicleDisplayName(vehicle) || vehicle.title || vehicle.nome || `Veículo ${vehicle.id}`,
         plate: vehicle.plate || vehicle.placa || '',
-        year: vehicle.year || vehicle.ano || '',
-        price,
-        days,
-        band: bandOf(days, bands),
-        category,
-        consigned,
-        published,
-        views,
-        contacts,
-        priority,
-        costPerDay: costPerDay(price, params),
-        simulation,
-        canApplyPrice: !consigned,
-      };
-    })
-    .filter(item => item.band !== 'ok')
+        internalCode: vehicle.internal_code || '',
+        ownershipLabel: OWNERSHIP_LABELS[vehicleOwnershipType(vehicle)] || 'Próprio'
+      });
+      continue;
+    }
+    const days = rawDays;
+    const price = Number(vehicle.price ?? vehicle.preco) || 0;
+    const category = categoryOf(price);
+    const bands = params.byCategory?.[category] || params.bands;
+    const baseBand = bandOf(days, bands);
+    const aboveGoal = resolvedStaleDays !== null ? days > resolvedStaleDays : days >= bands.critical;
+    const resolvedBand = baseBand === 'ok' && resolvedStaleDays !== null && days >= resolvedStaleDays ? 'atencao' : baseBand;
+    const listing = listingById.get(String(vehicle.id));
+    const published = Boolean(listing && ['publicado', 'sincronizando'].includes(String(listing.status)));
+    const views = viewsById.get(String(vehicle.id))?.views ?? 0;
+    const contacts = viewsById.get(String(vehicle.id))?.whatsapp ?? 0;
+    const ownership = vehicleOwnershipType(vehicle);
+    const consigned = isConsignedStock(vehicle);
+    let priority = { id: 'ok', label: 'Sem alerta', tone: 'neutral' };
+    if (!published || views < params.bands.attention) priority = { id: 'exposicao', label: 'Prioridade: ampliar exposição', tone: 'warn' };
+    else if (views >= 100 && contacts === 0) priority = { id: 'preco', label: 'Prioridade: revisar preço ou negociação', tone: 'warn' };
+    else if (days >= bands.critical || aboveGoal) priority = { id: 'revisar', label: 'Prioridade: revisar preço ou negociação', tone: 'warn' };
+    const suggestedPct = Math.min(params.reviewMaxPct, params.reviewMinPct + Math.floor(Math.max(0, days - bands.attention) / Math.max(1, params.reviewStepDays)) * (params.reviewMaxPct - params.reviewMinPct));
+    const simulation = simulateDiscount(price, suggestedPct, { costRatio: params.costRatio, commissionRatePct: params.commissionRatePct, days, capitalRateMonthlyPct: params.capitalRateMonthlyPct, minMarginPct: params.minMarginPct });
+    allRows.push({
+      id: vehicle.id,
+      title: formatVehicleDisplayName(vehicle) || vehicle.title || vehicle.nome || `Veículo ${vehicle.id}`,
+      plate: vehicle.plate || vehicle.placa || '',
+      internalCode: vehicle.internal_code || '',
+      year: vehicle.year || vehicle.ano || '',
+      price,
+      days,
+      band: resolvedBand,
+      aboveGoal,
+      category,
+      ownership,
+      ownershipLabel: OWNERSHIP_LABELS[ownership] || 'Próprio',
+      consigned,
+      published,
+      views,
+      contacts,
+      priority,
+      costPerDay: costPerDay(price, params),
+      simulation,
+      canApplyPrice: !consigned,
+    });
+  }
+
+  const rows = allRows
+    .filter(item => item.band !== 'ok' || item.aboveGoal)
     .filter(item => band === 'todos' || item.band === band)
+    .sort((first, second) => second.days - first.days);
+  const aboveGoalRows = allRows
+    .filter(item => item.aboveGoal)
     .sort((first, second) => second.days - first.days);
   const capital = rows.reduce((sum, item) => sum + item.price * params.costRatio, 0);
   const monthly = rows.reduce((sum, item) => sum + item.costPerDay * 30, 0);
-  return { rows, total: rows.length, capital, monthly };
+  return {
+    rows,
+    total: rows.length,
+    aboveGoalTotal: aboveGoalRows.length,
+    aboveGoalRows,
+    staleDays: resolvedStaleDays ?? params.bands.critical,
+    missingEntryCount,
+    missingEntryVehicles,
+    capital,
+    monthly
+  };
 }
 
 export function formatBrl(value) {

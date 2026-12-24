@@ -2,10 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Car, X, Upload, Shield, FileText, DollarSign, Layers, ClipboardCheck } from 'lucide-react';
 import { QuickPlateRegistration } from '../common/QuickPlateRegistration';
 import { VehiclePhotoInspection } from '../common/VehiclePhotoInspection';
+import { FormDraftBanner } from '../common/FormDraftBanner';
+import { useFormDraft } from '../../hooks/useFormDraft';
 import { isRemote } from '../../services/remote';
 import { toStoreIsoDate } from '../../utils/vehicles';
 import { validateVehicleForm, normalizeVehicleForm, splitVehicleYear, syncVehicleYears } from '../../utils/vehicleFormValidation';
 import { MAX_VEHICLE_PHOTOS, processVehiclePhotos } from '../../utils/vehiclePhotos';
+import { getStoreCapabilities } from '../../utils/storeCapabilities';
 import {
   ACQUISITION_ORIGINS,
   PREPARATION_CHECKLIST,
@@ -32,11 +35,11 @@ const STANDARD_FEATURES = [
   'Piloto Automático Adaptativo / Cruise Control'
 ];
 
-const FORM_TABS = [
+const getFormTabs = (supportsArmoring) => [
   { id: 'basicos', label: '1. Dados Básicos', icon: Car },
   { id: 'modalidade', label: '2. Modalidade & Entrada', icon: Layers },
   { id: 'preco', label: '3. Preço & Vitrine', icon: DollarSign },
-  { id: 'vistoria', label: '4. Vistoria & Blindagem', icon: Shield },
+  { id: 'vistoria', label: supportsArmoring ? '4. Vistoria & Blindagem' : '4. Histórico & Vistoria', icon: Shield },
   { id: 'documentos', label: '5. Docs Internos', icon: FileText }
 ];
 
@@ -61,11 +64,11 @@ const CHECKLIST_ITEMS = [
   { key: 'gravame', label: 'Com gravame / alienação' }
 ];
 
-const DOC_SLOTS = [
+const getDocSlots = (supportsArmoring) => [
   { key: 'crlv_e', label: 'CRLV-e / Documento do veículo' },
   { key: 'laudo_cautelar', label: 'Laudo cautelar (PDF/código)' },
   { key: 'nota_contrato', label: 'Nota fiscal de entrada / Contrato' },
-  { key: 'certificado_blindagem', label: 'Certificado / Declaração de blindagem' }
+  ...(supportsArmoring ? [{ key: 'certificado_blindagem', label: 'Certificado / Declaração de blindagem' }] : [])
 ];
 
 const fieldCls = 'w-full px-3 py-2 rounded-xl border border-[#e2cfa4] bg-white text-[#4a3413] text-xs sm:text-sm focus:border-[#7a4a12] focus:outline-none focus:ring-2 focus:ring-[#f3e2b8]';
@@ -74,6 +77,8 @@ const labelCls = 'block text-xs font-semibold text-[#5b3a12] mb-1';
 export function VehicleForm({
   selectedVehicle,
   vehicles,
+  storeKey = '',
+  supportsArmoring,
   tier,
   error,
   olxPublished = false,
@@ -82,8 +87,11 @@ export function VehicleForm({
   onClose,
   onSave
 }) {
+  const canShowArmoring = supportsArmoring ?? getStoreCapabilities(storeKey).supportsArmoring;
+  const FORM_TABS = getFormTabs(canShowArmoring);
+  const DOC_SLOTS = getDocSlots(canShowArmoring);
   const [activeTab, setActiveTab] = useState('basicos');
-  const [formData, setFormData] = useState(() => selectedVehicle ? {
+  const buildInitialForm = () => (selectedVehicle ? {
     plate: selectedVehicle.plate || '',
     chassis: selectedVehicle.chassis || '',
     renavam: selectedVehicle.renavam || '',
@@ -169,6 +177,17 @@ export function VehicleForm({
     consignment_summary: { owner_name: '', owner_contact: '', remuneration_mode: 'percentual', deadline: '', min_floor: '', media_authorized: true },
     internal_docs: []
   });
+  const [baselineForm] = useState(buildInitialForm);
+  const [formData, setFormData] = useState(buildInitialForm);
+
+  const { hasDraft, quotaWarning, clearDraft, confirmDiscard } = useFormDraft({
+    storeKey: storeKey || 'loja',
+    formId: 'vehicle_form',
+    recordId: selectedVehicle?.id ?? 'novo',
+    value: formData,
+    baseline: baselineForm,
+    onRestore: restored => setFormData({ ...baselineForm, ...restored })
+  });
 
   const [formErrors, setFormErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -182,11 +201,24 @@ export function VehicleForm({
   const photoSession = useRef(0);
 
   useEffect(() => () => { photoSession.current += 1; }, []);
-  const closeForm = () => { photoSession.current += 1; onClose(); };
+  const closeForm = () => {
+    photoSession.current += 1;
+    clearDraft();
+    onClose();
+  };
+  const cancelWithoutSaving = () => {
+    photoSession.current += 1;
+    onClose();
+  };
+  const discardAndReset = () => confirmDiscard(() => {
+    setFormData(baselineForm);
+    setFormErrors({});
+  });
 
   const validationOptions = {
     requireEntryDate: !selectedVehicle || Boolean(formData.entry_date),
-    requireOwnershipDetails: false
+    requireOwnershipDetails: false,
+    supportsArmoring: canShowArmoring
   };
 
   useEffect(() => {
@@ -216,7 +248,13 @@ export function VehicleForm({
       const cleanData = normalizeVehicleForm({
         ...formData,
         lifecycle_status: formData.status || formData.lifecycle_status || 'disponivel',
-        blindado: Boolean(formData.armored)
+        ...(canShowArmoring
+          ? { blindado: Boolean(formData.armored), armored: Boolean(formData.armored) }
+          : {
+              blindado: Boolean(selectedVehicle?.blindado),
+              armored: Boolean(selectedVehicle?.armored),
+              armored_data: selectedVehicle?.armored_data
+            })
       });
       const vehicle = selectedVehicle ? { ...selectedVehicle, ...cleanData } : {
         ...cleanData,
@@ -331,6 +369,7 @@ export function VehicleForm({
             )}
 
             <p className="text-xs text-[#8a6a3a]">Campos marcados com * são obrigatórios. Todos os dados são integrados em tempo real ao Painel, DRE, Central OLX e Funil.</p>
+            <FormDraftBanner hasDraft={hasDraft} quotaWarning={quotaWarning} onDiscard={discardAndReset} />
 
             {/* ABA 1: DADOS BÁSICOS & ESPECIFICAÇÕES */}
             <div className={activeTab === 'basicos' ? 'space-y-5' : 'hidden'}>
@@ -494,7 +533,7 @@ export function VehicleForm({
                     <input
                       id="vehicle-seo-description" name="seo_short_description" type="text" maxLength={160} value={formData.seo_short_description}
                       onChange={e => setFormData({ ...formData, seo_short_description: e.target.value })}
-                      className={fieldCls} placeholder="BMW M4 Competition 2024, 1.850 km, blindado, único dono."
+                      className={fieldCls} placeholder={canShowArmoring ? 'BMW M4 Competition 2024, 1.850 km, blindado, único dono.' : 'BMW M4 Competition 2024, 1.850 km, único dono.'}
                     />
                   </div>
                 </div>
@@ -736,32 +775,34 @@ export function VehicleForm({
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[#e2cfa4] bg-white p-4 space-y-3">
-                <label className="inline-flex items-center gap-2 text-sm font-bold text-[#4a3413] cursor-pointer">
-                  <input type="checkbox" checked={Boolean(formData.armored)} onChange={e => setFormData({ ...formData, armored: e.target.checked })} />
-                  Veículo Blindado (exibe selo específico no card do estoque)
-                </label>
-                {formData.armored && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#efe1c4]">
-                    <div>
-                      <label className={labelCls}>Nível da Blindagem</label>
-                      <input type="text" value={formData.armored_data.level} onChange={e => setFormData({ ...formData, armored_data: { ...formData.armored_data, level: e.target.value } })} className={fieldCls} placeholder="Ex: Nível III-A" />
+              {canShowArmoring && (
+                <div className="rounded-xl border border-[#e2cfa4] bg-white p-4 space-y-3">
+                  <label className="inline-flex items-center gap-2 text-sm font-bold text-[#4a3413] cursor-pointer">
+                    <input type="checkbox" checked={Boolean(formData.armored)} onChange={e => setFormData({ ...formData, armored: e.target.checked })} />
+                    Veículo Blindado (exibe selo específico no card do estoque)
+                  </label>
+                  {formData.armored && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#efe1c4]">
+                      <div>
+                        <label className={labelCls}>Nível da Blindagem</label>
+                        <input type="text" value={formData.armored_data.level} onChange={e => setFormData({ ...formData, armored_data: { ...formData.armored_data, level: e.target.value } })} className={fieldCls} placeholder="Ex: Nível III-A" />
+                      </div>
+                      <div>
+                        <label className={labelCls}>Empresa Blindadora</label>
+                        <input type="text" value={formData.armored_data.company} onChange={e => setFormData({ ...formData, armored_data: { ...formData.armored_data, company: e.target.value } })} className={fieldCls} placeholder="Ex: Carbon Blindados" />
+                      </div>
+                      <div>
+                        <label className={labelCls}>Ano da Blindagem</label>
+                        <input type="text" maxLength={4} value={formData.armored_data.year} onChange={e => setFormData({ ...formData, armored_data: { ...formData.armored_data, year: e.target.value.replace(/\D/g, '') } })} className={fieldCls} placeholder="2024" />
+                      </div>
+                      <div>
+                        <label className={labelCls}>Situação do Certificado / CRV</label>
+                        <input type="text" value={formData.armored_data.cert_status} onChange={e => setFormData({ ...formData, armored_data: { ...formData.armored_data, cert_status: e.target.value } })} className={fieldCls} placeholder="Averbação concluída no CRLV-e" />
+                      </div>
                     </div>
-                    <div>
-                      <label className={labelCls}>Empresa Blindadora</label>
-                      <input type="text" value={formData.armored_data.company} onChange={e => setFormData({ ...formData, armored_data: { ...formData.armored_data, company: e.target.value } })} className={fieldCls} placeholder="Ex: Carbon Blindados" />
-                    </div>
-                    <div>
-                      <label className={labelCls}>Ano da Blindagem</label>
-                      <input type="text" maxLength={4} value={formData.armored_data.year} onChange={e => setFormData({ ...formData, armored_data: { ...formData.armored_data, year: e.target.value.replace(/\D/g, '') } })} className={fieldCls} placeholder="2024" />
-                    </div>
-                    <div>
-                      <label className={labelCls}>Situação do Certificado / CRV</label>
-                      <input type="text" value={formData.armored_data.cert_status} onChange={e => setFormData({ ...formData, armored_data: { ...formData.armored_data, cert_status: e.target.value } })} className={fieldCls} placeholder="Averbação concluída no CRLV-e" />
-                    </div>
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* ABA 5: DOCUMENTOS & ANEXOS (INTERNO) */}
@@ -789,7 +830,7 @@ export function VehicleForm({
             <div className="pt-4 border-t border-[#e8d5a8] flex flex-wrap items-center justify-between gap-3">
               <span className="text-xs text-[#8a6a3a]">{selectedVehicle ? 'Alterações propagam imediatamente às demais abas.' : 'O veículo entrará no estoque assim que for salvo.'}</span>
               <div className="flex items-center gap-3">
-                <button type="button" onClick={closeForm} disabled={saving} className="min-h-10 rounded-xl border border-[#d8bd85] bg-white px-4 py-2 text-xs font-semibold text-[#6b4310] hover:bg-[#fdf3df]">
+                <button type="button" onClick={cancelWithoutSaving} disabled={saving} className="min-h-10 rounded-xl border border-[#d8bd85] bg-white px-4 py-2 text-xs font-semibold text-[#6b4310] hover:bg-[#fdf3df]">
                   Cancelar
                 </button>
                 <button type="submit" disabled={saving || readingPhotos || Boolean(photoError)} aria-busy={saving || undefined} className="min-h-10 rounded-xl bg-[#7a4a12] hover:bg-[#5f3a0e] px-5 py-2 text-xs sm:text-sm font-semibold text-[#fff8ea] shadow-sm disabled:opacity-50">

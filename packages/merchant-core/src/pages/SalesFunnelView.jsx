@@ -3,6 +3,8 @@ import { Clock, AlertTriangle, ArrowRight, X } from 'lucide-react';
 import { storeSync } from '../services/storeSync';
 import { analyticsAdapter } from '../services/analyticsAdapter.js';
 import { readOlxHub } from '../services/olxHub.js';
+import { readGoals, saveGoals } from '../utils/storeMetrics.js';
+import { PortalModal } from '../components/common/PortalModal.jsx';
 import {
   FUNNEL_STAGES, LOST_REASONS, ORIGIN_FILTERS, DEFAULT_GIRO_PARAMS,
   resolveFunnelPeriod, summarizeFunnel, slaMetrics, sellerRanking, staleAlerts,
@@ -20,7 +22,7 @@ const PERIODS = [
 ];
 
 function Kpi({ title, value, detail, tone = 'neutral', onClick }) {
-  const toneClass = tone === 'good' ? 'text-emerald-700' : tone === 'warn' ? 'text-amber-700' : tone === 'bad' ? 'text-rose-700' : 'text-[#4a3218]';
+  const toneClass = tone === 'good' ? 'text-[#7a4a12]' : tone === 'warn' ? 'text-[#8a6a3a]' : tone === 'bad' ? 'text-[#b3261e]' : 'text-[#4a3218]';
   return <button type="button" onClick={onClick} className={`${card} p-4 text-left ${onClick ? 'hover:border-[#c9a227]' : ''}`}>
     <p className={label}>{title}</p>
     <p className={`mt-1 text-2xl font-black ${toneClass}`}>{value}</p>
@@ -28,7 +30,7 @@ function Kpi({ title, value, detail, tone = 'neutral', onClick }) {
   </button>;
 }
 
-export function SalesFunnelView({ storeKey = 'autoelite', defaultVehicles = [] }) {
+export function SalesFunnelView({ storeKey = 'autoelite', defaultVehicles = [], onNavigateTo }) {
   const [revision, setRevision] = useState(0);
   const [preset, setPreset] = useState('30d');
   const [custom, setCustom] = useState({ start: '', end: '' });
@@ -40,10 +42,14 @@ export function SalesFunnelView({ storeKey = 'autoelite', defaultVehicles = [] }
   const [rankingOpen, setRankingOpen] = useState(false);
   const [paramsOpen, setParamsOpen] = useState(false);
   const [params, setParams] = useState(DEFAULT_GIRO_PARAMS);
+  const [staleGoalDays, setStaleGoalDays] = useState(() => Number(readGoals(storeKey).staleDays) || 60);
   const [simPct, setSimPct] = useState('');
   const [notice, setNotice] = useState('');
 
-  useEffect(() => storeSync.subscribe(storeKey, () => setRevision(value => value + 1)), [storeKey]);
+  useEffect(() => storeSync.subscribe(storeKey, () => {
+    setRevision(value => value + 1);
+    setStaleGoalDays(Number(readGoals(storeKey).staleDays) || 60);
+  }), [storeKey]);
 
   const leads = useMemo(() => { try { return storeSync.getLeads(storeKey) || []; } catch { return []; } }, [storeKey, revision]);
   const vehicles = useMemo(() => { try { return storeSync.getVehicles(storeKey, defaultVehicles) || []; } catch { return defaultVehicles; } }, [storeKey, defaultVehicles, revision]);
@@ -77,8 +83,16 @@ export function SalesFunnelView({ storeKey = 'autoelite', defaultVehicles = [] }
     return Number.isFinite(at) && at >= period.start && at <= period.end;
   }), { slaTargetMinutes: params.slaTargetMinutes }), [leads, period, params.slaTargetMinutes]);
   const ranking = useMemo(() => sellerRanking(leads, { slaTargetMinutes: params.slaTargetMinutes }), [leads, params.slaTargetMinutes]);
-  const alerts = useMemo(() => staleAlerts(vehicles, { params, olxListings, metrics, band }), [vehicles, params, olxListings, metrics, band]);
+  const alerts = useMemo(() => staleAlerts(vehicles, { params, olxListings, metrics, band, staleDays: staleGoalDays }), [vehicles, params, olxListings, metrics, band, staleGoalDays]);
   const sellers = useMemo(() => [...new Set(leads.map(lead => String(lead.assignedTo || 'Sem responsável')))], [leads]);
+
+  const openInventoryItem = (searchHint = '') => {
+    try {
+      if (searchHint) globalThis.sessionStorage?.setItem(`inventory_focus_${storeKey}`, String(searchHint));
+    } catch { /* opcional */ }
+    if (onNavigateTo) onNavigateTo('inventory');
+    else setNotice(`Acesse a aba Gestão de Estoque para gerenciar ${searchHint || 'os veículos afetados'}.`);
+  };
 
   const drawerLeads = useMemo(() => {
     if (!drawer) return [];
@@ -105,9 +119,80 @@ export function SalesFunnelView({ storeKey = 'autoelite', defaultVehicles = [] }
 
     {notice && <p role="status" className="rounded-xl border border-[#e0cba0] bg-[#fffaf0] px-3 py-2 text-xs text-[#7a4a12]">{notice}</p>}
 
+    {(alerts.aboveGoalTotal > 0 || alerts.missingEntryCount > 0) && (
+      <div
+        data-giro-top-alert
+        role="region"
+        aria-label="Alerta de giro de estoque"
+        className="rounded-2xl border-2 border-[#b3261e] bg-white p-4 shadow-sm space-y-3"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="h-5 w-5 shrink-0 text-[#b3261e] mt-0.5" aria-hidden="true" />
+            <div className="space-y-1">
+              <h2 className="text-sm font-extrabold text-[#b3261e]">
+                {alerts.aboveGoalTotal > 0
+                  ? `${alerts.aboveGoalTotal} veículo(s) ativo(s) acima da meta de giro (${alerts.staleDays} dias)`
+                  : 'Pendência de data de entrada no estoque ativo'}
+              </h2>
+              <p className="text-xs text-[#4a3218]">
+                Apenas veículos ativos em estoque entram neste alerta (vendidos, devolvidos e arquivados são desconsiderados).
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {alerts.missingEntryCount > 0 && (
+              <span data-giro-missing-entry className="inline-flex items-center gap-1 rounded-full border border-[#b3261e] bg-[#fffaf0] px-2.5 py-1 text-[11px] font-bold text-[#b3261e]">
+                {alerts.missingEntryCount} {alerts.missingEntryCount === 1 ? 'veículo sem data de entrada' : 'veículos sem data de entrada'}
+              </span>
+            )}
+            <button type="button" onClick={() => openInventoryItem()} className={btn}>
+              Abrir Gestão de Estoque
+            </button>
+          </div>
+        </div>
+
+        {alerts.aboveGoalRows.length > 0 && (
+          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {alerts.aboveGoalRows.slice(0, 6).map(item => (
+              <li key={item.id} className="flex items-center justify-between gap-2 rounded-xl border border-[#e8d5a8] bg-[#fffaf0] px-3 py-2 text-xs">
+                <div className="min-w-0">
+                  <p className="font-bold text-[#4a3218] truncate">{item.title}</p>
+                  <p className="text-[11px] text-[#7a5a2e] truncate">
+                    {item.plate || item.internalCode || `ID ${item.id}`} · {item.ownershipLabel} · <strong className="text-[#b3261e]">{item.days} dias</strong>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openInventoryItem(item.plate || item.title)}
+                  className="shrink-0 rounded-lg border border-[#d8bd85] bg-white px-2 py-1 text-[11px] font-semibold text-[#7a4a12] hover:bg-[#fdf3df]"
+                >
+                  Abrir
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    )}
+
     {paramsOpen && <div className={`${card} space-y-3 p-4`} data-giro-params>
       <p className={label}>Limites de giro e SLA</p>
       <div className="grid gap-3 sm:grid-cols-4">
+        <label className="text-xs text-[#7a5a2e]">Meta de giro da loja (dias)
+          <input
+            type="number"
+            min="1"
+            max="365"
+            className={`${input} mt-1 w-full`}
+            value={staleGoalDays}
+            onChange={event => {
+              const val = Math.max(1, Number(event.target.value) || 60);
+              setStaleGoalDays(val);
+              saveGoals(storeKey, { staleDays: val });
+            }}
+          />
+        </label>
         {[['slaTargetMinutes', 'Meta de SLA (min)'], ['reviewStepDays', 'Passo de revisão (dias)'], ['reviewMinPct', 'Revisão mínima (%)'], ['reviewMaxPct', 'Revisão máxima (%)'], ['capitalRateMonthlyPct', 'Capital mensal (%)'], ['commissionRatePct', 'Comissão (%)'], ['costRatio', 'Custo sobre preço (0-1)'], ['minMarginPct', 'Margem mínima (%)']].map(([key, text]) => <label key={key} className="text-xs text-[#7a5a2e]">{text}
           <input type="number" step="0.1" className={`${input} mt-1 w-full`} value={params[key]} onChange={event => setParams(current => ({ ...current, [key]: Number(event.target.value) }))} />
         </label>)}
@@ -163,7 +248,7 @@ export function SalesFunnelView({ storeKey = 'autoelite', defaultVehicles = [] }
       </button>
       {rankingOpen && <table className="mt-3 w-full text-left text-xs">
         <thead><tr className="bg-[#faf3e3] text-[#8a6a3a]"><th className="p-2">Atendente</th><th className="p-2">Atendidos</th><th className="p-2">Ganhos</th><th className="p-2">Conversão</th><th className="p-2">1ª resposta</th></tr></thead>
-        <tbody>{ranking.map(item => <tr key={item.name} className="border-t border-[#f0e2c4] text-[#4a3218]"><td className="p-2">{item.name}</td><td className="p-2">{item.received}</td><td className="p-2">{item.won}</td><td className="p-2">{formatPct(item.conversion)}</td><td className={`p-2 ${item.tone === 'good' ? 'text-emerald-700' : item.tone === 'warn' ? 'text-amber-700' : ''}`}>{formatMinutes(item.averageMinutes)}</td></tr>)}</tbody>
+        <tbody>{ranking.map(item => <tr key={item.name} className="border-t border-[#f0e2c4] text-[#4a3218]"><td className="p-2">{item.name}</td><td className="p-2">{item.received}</td><td className="p-2">{item.won}</td><td className="p-2">{formatPct(item.conversion)}</td><td className={`p-2 ${item.tone === 'good' ? 'text-[#7a4a12] font-semibold' : item.tone === 'warn' ? 'text-[#b3261e] font-semibold' : ''}`}>{formatMinutes(item.averageMinutes)}</td></tr>)}</tbody>
       </table>}
     </div>
 
@@ -179,7 +264,7 @@ export function SalesFunnelView({ storeKey = 'autoelite', defaultVehicles = [] }
             <span className="tabular-nums">{stage.count} · {formatPct(stage.share)} do total · {formatPct(stage.pass)} da etapa anterior</span>
           </div>
           <div className="mt-1 h-3 w-full overflow-hidden rounded-full bg-[#f3ead6]">
-            <div className="h-3 rounded-full bg-gradient-to-r from-[#2fb3b8] to-[#1f8f96] transition-all" style={{ width: `${Math.max(2, stage.share ?? 0)}%` }} />
+            <div className="h-3 rounded-full bg-[#7a4a12] transition-all" style={{ width: `${Math.max(2, stage.share ?? 0)}%` }} />
           </div>
         </button>)}
       </div>}
@@ -229,7 +314,7 @@ export function SalesFunnelView({ storeKey = 'autoelite', defaultVehicles = [] }
             <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">{item.band}</span>
           </div>
           <div className="flex flex-wrap gap-1 text-[10px]">
-            <span className={`rounded-full px-2 py-0.5 font-semibold ${item.published ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>{item.published ? 'Publicado na OLX' : 'Não publicado na OLX'}</span>
+            <span className={`rounded-full border px-2 py-0.5 font-semibold ${item.published ? 'border-[#d8bd85] bg-[#fffaf0] text-[#7a4a12]' : 'border-[#b3261e] bg-white text-[#b3261e]'}`}>{item.published ? 'Publicado na OLX' : 'Não publicado na OLX'}</span>
             <span className="rounded-full bg-[#f3ead6] px-2 py-0.5 text-[#7a5a2e]">{item.views} views · {item.contacts} contatos</span>
             <span className="rounded-full bg-[#f3ead6] px-2 py-0.5 text-[#7a5a2e]">Custo/dia {formatBrl(item.costPerDay)} (estimado)</span>
           </div>
@@ -237,22 +322,23 @@ export function SalesFunnelView({ storeKey = 'autoelite', defaultVehicles = [] }
           <div className="flex flex-wrap items-center gap-2 text-[11px] tabular-nums text-[#4a3218]">
             <span className="line-through">{formatBrl(sim.currentPrice)}</span>
             <ArrowRight className="h-3 w-3 text-[#c9a227]" />
-            <span className="font-bold text-emerald-700">{formatBrl(sim.newPrice)}</span>
+            <span className="font-bold text-[#7a4a12]">{formatBrl(sim.newPrice)}</span>
             <span className="text-[#8a6a3a]">-{formatPct(sim.discountPct)} / -{formatBrl(sim.discountValue)}</span>
           </div>
-          <p className={`text-[11px] ${sim.belowFloor || sim.negative ? 'text-rose-700 font-semibold' : 'text-[#7a5a2e]'}`}>Margem após desconto: {formatBrl(sim.margin)} ({formatPct(sim.marginPct)}) · comissão {formatBrl(sim.commission)}</p>
+          <p className={`text-[11px] ${sim.belowFloor || sim.negative ? 'text-[#b3261e] font-semibold' : 'text-[#7a5a2e]'}`}>Margem após desconto: {formatBrl(sim.margin)} ({formatPct(sim.marginPct)}) · comissão {formatBrl(sim.commission)}</p>
           {item.consigned && <p className="rounded-lg bg-amber-100 px-2 py-1 text-[10px] font-semibold text-amber-900">Consignado — exige autorização do dono</p>}
           <div className="flex flex-wrap gap-1">
-            <button type="button" className={btnGhost} onClick={() => setNotice(`Publicar ${item.title} na Central OLX.`)}>Publicar / Impulsionar na OLX</button>
-            <button type="button" className={btnGhost} onClick={() => setNotice(`Abrir ${item.title} no Precificador.`)}>Revisar no Precificador</button>
+            <button type="button" className={btnGhost} onClick={() => openInventoryItem(item.plate || item.title)}>Abrir no Estoque</button>
+            <button type="button" className={btnGhost} onClick={() => onNavigateTo ? onNavigateTo('olx') : setNotice(`Publicar ${item.title} na Central OLX.`)}>Central OLX</button>
+            <button type="button" className={btnGhost} onClick={() => onNavigateTo ? onNavigateTo('fipe') : setNotice(`Abrir ${item.title} no Precificador.`)}>Precificador</button>
             <button type="button" disabled={!item.canApplyPrice} onClick={() => applyPrice({ ...item, simulation: sim })} className={`${btn} ${item.canApplyPrice ? '' : 'cursor-not-allowed opacity-50'}`}>{item.canApplyPrice ? 'Aplicar novo preço' : 'Aguardando autorização'}</button>
           </div>
         </div>; }) : <p className="text-xs text-[#7a5a2e]">Nenhum veículo na faixa selecionada.</p>}
       </div>
     </div>
 
-    {drawer && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label="Contatos da etapa" data-funnel-drawer>
-      <div className={`${card} max-h-[80vh] w-full max-w-2xl overflow-y-auto p-4`}>
+    <PortalModal open={Boolean(drawer)} onClose={() => setDrawer(null)} ariaLabel="Contatos da etapa" maxWidthClass="max-w-2xl">
+      <div className={`${card} max-h-[80vh] w-full overflow-y-auto p-4`} data-funnel-drawer>
         <div className="flex items-center justify-between">
           <p className={label}>{drawer === 'perdido' ? 'Perdidos / Arquivados' : FUNNEL_STAGES.find(stage => stage.id === drawer)?.label} · {drawerLeads.length}</p>
           <button type="button" aria-label="Fechar" onClick={() => setDrawer(null)} className={btnGhost}><X className="h-4 w-4" /></button>
@@ -264,6 +350,6 @@ export function SalesFunnelView({ storeKey = 'autoelite', defaultVehicles = [] }
           </li>) : <li className="text-[#7a5a2e]">Nenhum contato nesta etapa.</li>}
         </ul>
       </div>
-    </div>}
+    </PortalModal>
   </section>;
 }

@@ -20,6 +20,7 @@ import {
   buildSellerExtract, commissionPolicySummary, computeDsr, computeSaleCommission, emptyCommissionPolicy,
   formatCarCount, nextCommissionStatus, normalizeCommissionPolicy, validateEstorno
 } from '../utils/commissionPolicy.js';
+import { buildExportFilename, resolveStoreDisplayName } from '../utils/exportNaming.js';
 import { exportCommissionsCsv, exportDreCsv, exportInventoryCsv } from '../utils/financialExport.js';
 
 const money = value => (value === null || value === undefined ? '—' : Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }));
@@ -224,6 +225,8 @@ export function FullFinancialView({ dealership = {}, vehicles = [], storeKey = '
   const showMonthly = comparison === 'monthly';
   const watermark = meta.demo || meta.hasEstimates;
 
+  const storeDisplayName = resolveStoreDisplayName(dealership, storeKey);
+
   return <div className="space-y-6 bg-[#fdf6e7] p-1 text-[#4a3413]">
     <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
       <div>
@@ -231,9 +234,9 @@ export function FullFinancialView({ dealership = {}, vehicles = [], storeKey = '
         <p className="mt-1 max-w-3xl text-sm text-[#7a5a2e]">DRE gerencial em cascata alimentada por Vendas, Estoque e Financeiro &amp; Margens. Não substitui parecer contábil, auditoria nem apuração fiscal oficial.</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={secondary} onClick={() => download(exportInventoryCsv(inventoryRows(), { demo: meta.demo }), 'estoque.csv')}><FileSpreadsheet className="h-4 w-4" />Estoque (CSV)</button>
-        <button type="button" className={secondary} onClick={() => download(exportDreCsv(statement, dealership.nome, { demo: meta.demo }), 'dre_gerencial.csv')}><Download className="h-4 w-4" />DRE Gerencial (CSV)</button>
-        <button type="button" className={secondary} onClick={() => download(exportCommissionsCsv(sellers, dealership.nome, { demo: meta.demo, period: statement.period.label }), 'comissoes.csv')}><Download className="h-4 w-4" />Comissões (CSV)</button>
+        <button type="button" className={secondary} onClick={() => download(exportInventoryCsv(inventoryRows(), { demo: meta.demo }), buildExportFilename({ dealership, storeKey, docType: 'estoque', ext: 'csv' }))}><FileSpreadsheet className="h-4 w-4" />Estoque (CSV)</button>
+        <button type="button" className={secondary} onClick={() => download(exportDreCsv(statement, storeDisplayName, { demo: meta.demo }), buildExportFilename({ dealership, storeKey, docType: 'dre-gerencial', periodLabel: statement.period.label, ext: 'csv' }))}><Download className="h-4 w-4" />DRE Gerencial (CSV)</button>
+        <button type="button" className={secondary} onClick={() => download(exportCommissionsCsv(sellers, storeDisplayName, { demo: meta.demo, period: statement.period.label }), buildExportFilename({ dealership, storeKey, docType: 'comissoes', periodLabel: statement.period.label, ext: 'csv' }))}><Download className="h-4 w-4" />Comissões (CSV)</button>
         <button type="button" className={primary} onClick={() => setShowParams(true)}><Settings2 className="h-4 w-4" />Parâmetros da Loja</button>
       </div>
     </div>
@@ -562,7 +565,7 @@ export function FullFinancialView({ dealership = {}, vehicles = [], storeKey = '
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-[#8a6a3a]">Comissão base {money(detailSeller.commissionBase)} · DSR {money(detailSeller.dsr)} · Total {money(detailSeller.totalGross)}</p>
         <div className="flex gap-2">
-          <button type="button" className={secondary} onClick={() => download(exportCommissionsCsv([detailSeller], dealership.nome, { demo: meta.demo, period: statement.period.label }), `extrato_${detailSeller.name.replace(/\s+/g, '_')}.csv`)}>Exportar Extrato (CSV)</button>
+          <button type="button" className={secondary} onClick={() => download(exportCommissionsCsv([detailSeller], storeDisplayName, { demo: meta.demo, period: statement.period.label }), buildExportFilename({ dealership, storeKey, docType: `extrato-${detailSeller.name}`, periodLabel: statement.period.label, ext: 'csv' }))}>Exportar Extrato (CSV)</button>
           <button type="button" className={secondary} onClick={() => window.print()}>Exportar Extrato (PDF)</button>
         </div>
       </div>

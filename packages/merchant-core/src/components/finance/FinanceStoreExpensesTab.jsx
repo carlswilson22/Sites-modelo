@@ -5,7 +5,7 @@ import { FinanceEntryForm, blankEntry } from './FinanceEntryForm.jsx';
 import { FinanceLedgerTable } from './FinanceLedgerTable.jsx';
 import { finCard, finMuted, finPrimary, finSubCard } from './financeTheme.js';
 
-export function FinanceStoreExpensesTab({ entries = [], onSave, onDelete, onPay, onExport, saving = false }) {
+export function FinanceStoreExpensesTab({ storeKey = 'default', entries = [], onSave, onDelete, onPay, onExport, saving = false }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const summary = summarizeStoreExpenses(entries);
@@ -26,8 +26,8 @@ export function FinanceStoreExpensesTab({ entries = [], onSave, onDelete, onPay,
         <button type="button" onClick={() => { setEditing(null); setOpen(true); }} className={finPrimary}><Plus className="h-4 w-4" />Novo lançamento</button>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <div className={finSubCard}><p className={`text-xs ${finMuted}`}>Total pago</p><p className="text-lg font-black text-[#0f7a52]">{formatBrl(summary.paid)}</p></div>
-        <div className={finSubCard}><p className={`text-xs ${finMuted}`}>A pagar</p><p className="text-lg font-black text-amber-800">{formatBrl(summary.pending)}</p></div>
+        <div className={finSubCard}><p className={`text-xs ${finMuted}`}>Total pago</p><p className="text-lg font-black text-[#7a4a12]">{formatBrl(summary.paid)}</p></div>
+        <div className={finSubCard}><p className={`text-xs ${finMuted}`}>A pagar</p><p className="text-lg font-black text-[#6b4310]">{formatBrl(summary.pending)}</p></div>
         <div className={finSubCard}><p className={`text-xs ${finMuted}`}>Recorrentes/mês</p><p className="text-lg font-black text-[#4a3413]">{formatBrl(summary.recurring)}</p></div>
         <div className={finSubCard}><p className={`text-xs ${finMuted}`}>Total do período</p><p className="text-lg font-black text-[#4a3413]">{formatBrl(summary.total)}</p></div>
       </div>
@@ -36,7 +36,7 @@ export function FinanceStoreExpensesTab({ entries = [], onSave, onDelete, onPay,
 
     {open && <section className={finCard} data-finance-form>
       <h2 className="mb-3 text-lg font-semibold text-[#4a3413]">{editing ? 'Editar lançamento' : 'Novo lançamento da loja'}</h2>
-      <FinanceEntryForm scope="store" initial={editing ? { ...blankEntry('store'), ...editing, amount: formatBrl(editing.amount).replace('R$', '').trim() } : blankEntry('store')}
+      <FinanceEntryForm storeKey={storeKey} recordId={editing?.id ?? 'novo'} scope="store" initial={editing ? { ...blankEntry('store'), ...editing, notes: editing.notes || '', amount: formatBrl(editing.amount).replace('R$', '').trim() } : blankEntry('store')}
         onSubmit={submit} onCancel={() => { setOpen(false); setEditing(null); }} saving={saving} />
     </section>}
 

@@ -17,8 +17,11 @@ import {
   isConsignedStock,
   isOwnStock,
   isPartnerStock,
-  vehicleLifecycleStatus
+  parseStoreDateMs,
+  vehicleLifecycleStatus,
+  vehicleOwnershipType
 } from './vehicles.js';
+import { resolveStoreDisplayName, storeDateBr, storeDateTimeBr } from './exportNaming.js';
 
 export const STORE_TIME_ZONE = 'America/Sao_Paulo';
 const DAY = 24 * 60 * 60 * 1000;
@@ -167,7 +170,8 @@ export function saleRecords(vehicles = [], expenses = [], { now = Date.now() } =
   return vehicles
     .filter(vehicle => vehicleStatus(vehicle) === 'vendido')
     .map(vehicle => {
-      const soldAt = Date.parse(vehicle.soldAt || vehicle.sold_at || vehicle.sold_date || vehicle.updatedAt || vehicle.updated_at || '');
+      const rawSold = vehicle.soldAt || vehicle.sold_at || vehicle.sold_date || vehicle.updatedAt || vehicle.updated_at || '';
+      const soldAt = parseStoreDateMs(rawSold);
       const value = Number(vehicle.sale_price ?? vehicle.sold_price ?? vehicle.price ?? vehicle.preco) || 0;
       const cost = vehicleCost(vehicle, expenses);
       return {
@@ -177,6 +181,7 @@ export function saleRecords(vehicles = [], expenses = [], { now = Date.now() } =
         soldAt: Number.isFinite(soldAt) ? soldAt : null,
         seller: String(vehicle.seller || vehicle.vendedor || ''),
         consigned: isConsigned(vehicle),
+        ownershipType: vehicleOwnershipType(vehicle),
         margin: cost.hasAcquisition ? value - cost.total : null,
       };
     })
@@ -441,20 +446,70 @@ export function buildStoreMetrics({
   };
 }
 
-export function dashboardCsv(summary) {
-  const rows = [
-    ['Indicador', 'Valor'],
+const csvCell = value => {
+  const raw = String(value ?? '');
+  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replaceAll('"', '""')}"`;
+};
+
+const decimalPtBr = value => Number(value || 0).toFixed(2).replace('.', ',');
+
+export function dashboardCsv(summary, { dealership = {}, storeKey = '', tier = 1, canSeeMargin = false, now = new Date() } = {}) {
+  const storeName = resolveStoreDisplayName(dealership, storeKey);
+  const showMargin = tier >= 3 && canSeeMargin;
+  const ticket = summary.sales.current.length ? summary.sales.revenue / summary.sales.current.length : 0;
+
+  const lines = [
+    ['Painel de Controle — Planilha Estruturada', storeName],
     ['Período', summary.period.label],
-    ['Vendas', summary.sales.current.length],
-    ['Faturamento', summary.sales.revenue.toFixed(2)],
-    ['Ticket médio', summary.sales.current.length ? (summary.sales.revenue / summary.sales.current.length).toFixed(2) : '0.00'],
-    ['Receita líquida (DRE)', summary.dre.netRevenue.toFixed(2)],
-    ['Resultado líquido (DRE)', summary.dre.netResult.toFixed(2)],
-    ['Carros em estoque', summary.stock.total],
-    ['Parados > meta', summary.stock.stale],
-    ['Tempo médio em estoque (dias)', summary.stock.averageDays],
-    ['Contatos recebidos', summary.leads.received],
-    ['Contatos sem 1ª resposta', summary.leads.awaiting.length],
+    ['Data de emissão (America/Sao_Paulo)', storeDateTimeBr(now)],
+    [],
+    ['1. RESUMO EXECUTIVO', 'Valor', 'Detalhe / Unidade'],
+    ['Vendas no período', summary.sales.current.length, 'unidades fechadas'],
+    ['Faturamento no período (R$)', decimalPtBr(summary.sales.revenue), 'BRL'],
+    ['Ticket médio (R$)', decimalPtBr(ticket), 'BRL'],
+    ...(showMargin ? [
+      ['Receita líquida DRE (R$)', decimalPtBr(summary.dre.netRevenue), 'BRL'],
+      ['Lucro bruto DRE (R$)', decimalPtBr(summary.dre.gross), 'BRL'],
+      ['Resultado líquido DRE (R$)', decimalPtBr(summary.dre.netResult), 'BRL'],
+      ['Capital imobilizado próprio (R$)', decimalPtBr(summary.stock.ownCost), 'BRL'],
+    ] : []),
+    ['Carros ativos em estoque', summary.stock.total, `${summary.stock.own} próprios / ${summary.stock.consigned} consignados / ${summary.stock.partner || 0} parceiros`],
+    ['Valor anunciado em estoque (R$)', decimalPtBr(summary.stock.retail), 'BRL'],
+    ['Tempo médio em estoque', summary.stock.averageDays, 'dias'],
+    ['Veículos parados acima da meta', summary.stock.stale, `meta ${summary.goals?.staleDays || 60} dias`],
+    ['Veículos sem data de entrada', summary.stock.missingEntry || 0, 'pendência'],
+    ['Contatos recebidos', summary.leads.received, `meta SLA ${summary.sla.targetMinutes} min`],
+    ['Contatos sem 1ª resposta', summary.leads.awaiting.length, 'aguardando'],
+    [],
+    showMargin
+      ? ['2. EVOLUÇÃO DE VENDAS', 'Bloco / Período', 'Qtd. Vendas', 'Faturamento (R$)', 'Margem (R$)']
+      : ['2. EVOLUÇÃO DE VENDAS', 'Bloco / Período', 'Qtd. Vendas', 'Faturamento (R$)'],
+    ...(summary.buckets || []).map(bucket => (showMargin
+      ? ['Evolução', bucket.label, bucket.count, decimalPtBr(bucket.revenue), decimalPtBr(bucket.margin)]
+      : ['Evolução', bucket.label, bucket.count, decimalPtBr(bucket.revenue)])),
+    [],
+    showMargin
+      ? ['3. VENDAS DO PERÍODO', 'Data (DD/MM/AAAA)', 'Veículo', 'Vendedor', 'Modalidade', 'Valor Vendido (R$)', 'Margem (R$)']
+      : ['3. VENDAS DO PERÍODO', 'Data (DD/MM/AAAA)', 'Veículo', 'Vendedor', 'Modalidade', 'Valor Vendido (R$)'],
+    ...(summary.sales.current || []).map(sale => {
+      const mod = sale.consigned ? 'Consignado' : (sale.ownershipType === 'parceiro' ? 'Parceiro' : 'Próprio');
+      const base = ['Venda', storeDateBr(sale.soldAt), sale.model, sale.seller || 'Não informado', mod, decimalPtBr(sale.value)];
+      return showMargin ? [...base, sale.margin === null ? 'Não informado' : decimalPtBr(sale.margin)] : base;
+    }),
+    [],
+    ['4. ESTOQUE E GIRO POR FAIXA', 'Faixa de Dias no Pátio', 'Quantidade'],
+    ...(summary.stock.aging || []).map(item => ['Aging', `${item.label} dias`, item.count]),
+    [],
+    ['5. CONTATOS E FUNIL', 'Etapa do Funil', 'Quantidade'],
+    ['Funil', 'Novos', summary.leads.novo || 0],
+    ['Funil', 'Em atendimento', summary.leads.em_atendimento || 0],
+    ['Funil', 'Visita / Test-drive', summary.leads.visita || 0],
+    ['Funil', 'Proposta / Negociação', summary.leads.proposta || 0],
+    ['Funil', 'Ganhos', summary.leads.ganho || 0],
+    ['Funil', 'Perdidos', summary.leads.perdido || 0],
+    ['Funil', 'Conversão geral (%)', summary.leads.conversion === null ? '—' : summary.leads.conversion.toFixed(1).replace('.', ',')]
   ];
-  return rows.map(row => row.map(cell => `"${String(cell).replaceAll('"', '""')}"`).join(';')).join('\n');
+
+  return lines.map(row => row.map(csvCell).join(';')).join('\n');
 }

@@ -176,11 +176,59 @@ export const demoTools = {
   exportClient(storeKey, id, storage) {
     if (!String(id).trim()) throw new Error('Informe o identificador do cliente de exemplo.');
     const data = read(storeKey, storage);
-    const anonymized = data.anonymized.includes(String(id));
-    const titular = anonymized ? { id: String(id), name: 'Titular anonimizado', cpf_masked: null, phone: null, email: null, address: null } : sampleClient(id);
-    audit(data, 'DADOS_EXPORTADOS', 'sample_clients', id);
+    const key = String(id).trim();
+    const anonymized = data.anonymized.includes(key);
+    const baseClient = sampleClient(key);
+    const titular = anonymized
+      ? { id: key, name: 'Titular anonimizado', cpf_masked: null, phone: null, email: null, address: null, cadastrado_em: '2026-10-01T12:00:00Z' }
+      : { ...baseClient, cpf_masked: baseClient.cpf_masked || '***.111.222-**', cadastrado_em: baseClient.cadastrado_em || '2026-10-01T12:00:00Z' };
+    audit(data, 'DADOS_EXPORTADOS', 'sample_clients', key);
     write(storeKey, data, storage);
-    return { titular, base: 'Exemplo local', anonimizado: anonymized, exportado_em: new Date().toISOString() };
+
+    const contatos_comerciais = anonymized
+      ? []
+      : [{
+          id: `lead-demo-${key}`,
+          source: 'formulario_site',
+          status: 'em_atendimento',
+          vehicle_title: 'Veículo de interesse (demonstração)',
+          message: 'Solicitou proposta e simulação de financiamento.',
+          created_at: '2026-12-10T14:20:00Z'
+        }];
+
+    const veiculos_vinculados = anonymized
+      ? []
+      : [{
+          id: key,
+          title: 'Veículo de demonstração vinculado',
+          plate: 'EXM-0001',
+          status: 'reservado'
+        }];
+
+    const consignacoes_vinculadas = anonymized
+      ? []
+      : (data.consignments || []).filter(item => String(item.client_id || '') === key || String(item.owner_name || '') === titular.name);
+
+    const contratos_vinculados = (data.contracts || []).filter(item => String(item.client_id || '') === key);
+    const trilha_auditoria = (data.audit || []).slice(0, 15).map(entry => ({
+      ...entry,
+      user_name: entry.user_name || 'Proprietário (Demonstração)',
+      action_label: entry.action,
+      entity_label: entry.entity
+    }));
+
+    return {
+      titular,
+      contatos_comerciais,
+      veiculos_vinculados,
+      consignacoes_vinculadas,
+      contratos_vinculados,
+      trilha_auditoria,
+      base: 'Exemplo local',
+      anonimizado: anonymized,
+      exportado_em: new Date().toISOString(),
+      observacao: 'Dados demonstrativos gerados neste navegador; para produção, utilize os registros reais do banco da loja.'
+    };
   },
   anonymize(storeKey, id, storage) {
     if (!String(id).trim()) throw new Error('Informe o identificador do cliente de exemplo.');

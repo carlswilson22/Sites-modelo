@@ -4,6 +4,8 @@ import {
   formatAgendaWhen, labelOf, plural, resolveAgendaSettings,
 } from '../../utils/agendaCrm.js';
 import { formatPhoneBR } from '../../utils/leadsCrm.js';
+import { FormDraftBanner } from '../../components/common/FormDraftBanner.jsx';
+import { useFormDraft } from '../../hooks/useFormDraft.js';
 
 export const field = 'mt-1 w-full rounded-xl border border-[#e8d5a8] bg-white px-3 py-2 text-sm text-[#4a3218] outline-none focus:border-[#c9a227]';
 export const label = 'text-xs font-semibold uppercase tracking-wide text-[#8a6a3a]';
@@ -59,15 +61,26 @@ function LeadPicker({ leads, value, onChange, labelText = 'Contato vinculado (op
   </div>;
 }
 
-export function ReminderForm({ open, initial, leads = [], vehicles = [], sellers = [], onClose, onSave, busy }) {
+export function ReminderForm({ open, initial, storeKey = 'default', leads = [], vehicles = [], sellers = [], onClose, onSave, busy }) {
   const [form, setForm] = useState(initial);
   useEffect(() => { if (open) setForm(initial); }, [open]);
+  const { hasDraft, quotaWarning, clearDraft, confirmDiscard } = useFormDraft({
+    storeKey,
+    formId: 'agenda_reminder',
+    recordId: initial?.id ?? 'novo',
+    value: form,
+    baseline: initial,
+    enabled: Boolean(open),
+    onRestore: restored => setForm({ ...initial, ...restored })
+  });
   const update = (key, value) => setForm(current => ({ ...current, [key]: value }));
-  const submit = event => {
+  const submit = async event => {
     event.preventDefault();
-    onSave(form);
+    const ok = await onSave(form);
+    if (ok !== false) clearDraft();
   };
   return <Sheet open={open} title={form.id ? 'Editar lembrete / ação' : 'Novo lembrete / ação'} subtitle="Compromissos internos da loja, com contato e veículo opcionais." onClose={onClose} labelledBy="agenda-reminder-title">
+    <FormDraftBanner hasDraft={hasDraft} quotaWarning={quotaWarning} onDiscard={() => confirmDiscard(() => setForm(initial))} className="mb-3" />
     <form aria-label="Lembrete da agenda" onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
       <label className={`${label} sm:col-span-2`}>Título<input name="title" required maxLength={200} value={form.title} onChange={event => update('title', event.target.value)} placeholder="Ex.: conferir preços dos anúncios" className={field} /></label>
       <label className={label}>Tipo / Categoria<select name="type" value={form.type} onChange={event => update('type', event.target.value)} className={field}>{AGENDA_TYPES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
@@ -107,13 +120,23 @@ export function SettingsForm({ open, settings, onClose, onSave }) {
   </Sheet>;
 }
 
-export function BookingForm({ open, initial, leads = [], vehicles = [], sellers = [], settings, conflicts = [], onClose, onSave, busy }) {
+export function BookingForm({ open, initial, storeKey = 'default', leads = [], vehicles = [], sellers = [], settings, conflicts = [], onClose, onSave, busy }) {
   const [form, setForm] = useState(initial);
   useEffect(() => { if (open) setForm(initial); }, [open]);
+  const { hasDraft, quotaWarning, clearDraft, confirmDiscard } = useFormDraft({
+    storeKey,
+    formId: 'agenda_booking',
+    recordId: initial?.id ?? 'novo',
+    value: form,
+    baseline: initial,
+    enabled: Boolean(open),
+    onRestore: restored => setForm({ ...initial, ...restored })
+  });
   const update = (key, value) => setForm(current => ({ ...current, [key]: value }));
   const toggleCheck = key => setForm(current => ({ ...current, checklist: { ...current.checklist, [key]: !current.checklist[key] } }));
   return <Sheet open={open} title={form.id ? 'Editar visita / test-drive' : 'Agendar visita / test-drive'} subtitle="Agendamento manual feito por WhatsApp, telefone ou balcão." onClose={onClose} labelledBy="agenda-booking-title">
-    <form aria-label="Agendamento de visita" onSubmit={event => { event.preventDefault(); onSave(form); }} className="grid gap-3 sm:grid-cols-2">
+    <FormDraftBanner hasDraft={hasDraft} quotaWarning={quotaWarning} onDiscard={() => confirmDiscard(() => setForm(initial))} className="mb-3" />
+    <form aria-label="Agendamento de visita" onSubmit={async event => { event.preventDefault(); const ok = await onSave(form); if (ok !== false) clearDraft(); }} className="grid gap-3 sm:grid-cols-2">
       <label className={label}>Tipo<select name="type" value={form.type} onChange={event => update('type', event.target.value)} className={field}><option value="visita">Visita</option><option value="test_drive">Test-drive</option></select></label>
       <label className={label}>Data e hora<input name="starts_at" type="datetime-local" required value={form.starts_at} onChange={event => update('starts_at', event.target.value)} className={field} /></label>
       <label className={label}>Duração (min)<input name="durationMinutes" type="number" min="15" max="240" step="15" value={form.durationMinutes} onChange={event => update('durationMinutes', event.target.value)} className={field} /></label>

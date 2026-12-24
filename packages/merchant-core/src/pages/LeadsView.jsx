@@ -14,6 +14,8 @@ import { readOlxHub, saveOlxHub, pauseListing } from '../services/olxHub.js';
 import { readEvaluations } from '../utils/fipeHistory.js';
 import { printDocument } from '../utils/printDocument.js';
 import { MerchantModalTransition } from '../components/common/MerchantModalTransition';
+import { FormDraftBanner } from '../components/common/FormDraftBanner';
+import { useFormDraft } from '../hooks/useFormDraft';
 import { MerchantProposalChat } from '../components/common/ProposalChat';
 import { pendingPriceAlerts, priceAlertMessage, whatsappLink } from '../utils/priceAlerts.js';
 import { leadSourceLabel, leadStatusLabels } from '../utils/leadHistory';
@@ -853,6 +855,17 @@ export function LeadsView({ storeKey = 'autoelite', onOpenContractWithClient, ti
     </section>;
 }
 
+const LEAD_FORM_BASELINE = {
+  name: '',
+  phone: '',
+  email: '',
+  origin: 'balcao',
+  channel: 'nao_informado',
+  vehicleId: '',
+  message: '',
+  assignedTo: ''
+};
+
 export function NewContactModal({ leads = [], vehicles = [], sellers = [], storeKey, onClose, onSaved, onOpenExisting }) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -867,6 +880,33 @@ export function NewContactModal({ leads = [], vehicles = [], sellers = [], store
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
 
+  const draftValue = useMemo(() => ({
+    name, phone, email, origin, channel, vehicleId, message, assignedTo
+  }), [name, phone, email, origin, channel, vehicleId, message, assignedTo]);
+
+  const { hasDraft, quotaWarning, clearDraft, confirmDiscard } = useFormDraft({
+    storeKey: storeKey || 'autoelite',
+    formId: 'lead_new',
+    recordId: 'novo',
+    value: draftValue,
+    baseline: LEAD_FORM_BASELINE,
+    onRestore: restored => {
+      setName(restored.name || '');
+      setPhone(restored.phone || '');
+      setEmail(restored.email || '');
+      setOrigin(restored.origin || 'balcao');
+      setChannel(restored.channel || 'nao_informado');
+      setVehicleId(restored.vehicleId || '');
+      setMessage(restored.message || '');
+      setAssignedTo(restored.assignedTo || '');
+    }
+  });
+
+  const resetDraftFields = () => confirmDiscard(() => {
+    setName(''); setPhone(''); setEmail(''); setOrigin('balcao');
+    setChannel('nao_informado'); setVehicleId(''); setMessage(''); setAssignedTo('');
+  });
+
   const create = async () => {
     if (lock.current) return;
     setError('');
@@ -880,6 +920,7 @@ export function NewContactModal({ leads = [], vehicles = [], sellers = [], store
         vehicleTitle: vehicle?.title || vehicle?.nome || '', message, assignedTo,
       });
       await storeSync.addLead(storeKey, lead);
+      clearDraft();
       onSaved();
     } catch (failure) { setError(failure.message || 'Não foi possível registrar o contato.'); }
     finally { lock.current = false; setBusy(false); }
@@ -892,6 +933,7 @@ export function NewContactModal({ leads = [], vehicles = [], sellers = [], store
       await storeSync.updateLead(storeKey, duplicate.id, {
         history: appendHistory(duplicate, { kind: 'note', status: duplicate.status, note: `Novo contato do mesmo telefone: ${message || 'sem mensagem'}.`, author: 'Painel' }),
       });
+      clearDraft();
       onSaved();
     } catch (failure) { setError(failure.message || 'Não foi possível mesclar o contato.'); }
     finally { setBusy(false); }
@@ -906,6 +948,7 @@ export function NewContactModal({ leads = [], vehicles = [], sellers = [], store
         </div>
         <button type="button" onClick={onClose} aria-label="Fechar novo contato" className={btnGhost}><X className="h-4 w-4" /></button>
       </div>
+      <FormDraftBanner hasDraft={hasDraft} quotaWarning={quotaWarning} onDiscard={resetDraftFields} />
       {error && <p role="alert" className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-800">{error}</p>}
       {duplicate && <div role="group" aria-label="Telefone já cadastrado" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
         <p className="font-semibold">Telefone já cadastrado para {duplicate.name}.</p>

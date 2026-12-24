@@ -53,6 +53,8 @@ import { inventoryCapabilities } from '../utils/inventoryPermissions';
 import { encodeQr, qrSvgMarkup } from '../utils/qrCode';
 import { buildVehicleQrCardHtml, buildVehicleSpecSheetHtml } from '../utils/vehicleSpecSheet';
 import { printDocument } from '../utils/printDocument';
+import { buildExportFilename, resolveStoreDisplayName } from '../utils/exportNaming';
+import { getStoreCapabilities } from '../utils/storeCapabilities';
 
 const brl = value => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
 const selectCls = 'rounded-xl border border-[#e2cfa4] bg-white px-3 py-2 text-xs font-medium text-[#4a3413] focus:border-[#7a4a12] focus:outline-none';
@@ -66,9 +68,11 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
   const marketPricingEnabled = tier >= 3;
   const financialEnabled = tier >= 2;
   const caps = inventoryCapabilities(tier, hasRole('proprietario') ? 'proprietario' : hasRole('gerente') ? 'gerente' : 'atendente');
+  const storeCaps = getStoreCapabilities(storeKey);
+  const supportsArmoring = storeCaps.supportsArmoring;
   const canManage = caps.canBatch;
   const canSeeCosts = caps.canSeeCosts;
-  const storeName = dealership?.name || dealership?.store_name || dealership?.title || 'Loja';
+  const storeName = resolveStoreDisplayName(storeKey, dealership);
   const [vehicles, setVehicles] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [leads, setLeads] = useState([]);
@@ -76,7 +80,16 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
   const [evaluations, setEvaluations] = useState(() => readEvaluations(storeKey));
   const [analyticsSummary, setAnalyticsSummary] = useState(null);
 
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState(() => {
+    try {
+      const hint = globalThis.sessionStorage?.getItem(`inventory_focus_${storeKey}`);
+      if (hint) {
+        globalThis.sessionStorage.removeItem(`inventory_focus_${storeKey}`);
+        return hint;
+      }
+    } catch { /* opcional */ }
+    return '';
+  });
   const [filterPill, setFilterPill] = useState('todos');
   const [filterVisibility, setFilterVisibility] = useState('todos');
   const [filterOlx, setFilterOlx] = useState('todos');
@@ -216,7 +229,7 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
       if (filterPending === 'sem_data' && !h.missingEntryDate) return false;
       if (filterPending === 'checklist' && !h.checklistIncomplete) return false;
 
-      if (filterArmored && !(v.armored || v.blindado)) return false;
+      if (supportsArmoring && filterArmored && !(v.armored || v.blindado)) return false;
       return true;
     });
 
@@ -226,7 +239,7 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
     else if (sortBy === 'preco_asc') sorted.sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
     else if (sortBy === 'km_asc') sorted.sort((a, b) => (Number(a.km) || 0) - (Number(b.km) || 0));
     return sorted;
-  }, [vehicles, healthById, searchTerm, filterPill, filterVisibility, filterOlx, filterPending, filterArmored, sortBy]);
+  }, [vehicles, healthById, searchTerm, filterPill, filterVisibility, filterOlx, filterPending, filterArmored, supportsArmoring, sortBy]);
 
   const saveVehicle = async (vehicle, options) => {
     try {
@@ -369,7 +382,12 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `estoque-${storeKey}.${isJson ? 'json' : 'csv'}`;
+    link.download = buildExportFilename({
+      dealership,
+      storeKey,
+      docType: isJson ? 'estoque-contabil' : 'estoque',
+      ext: isJson ? 'json' : 'csv'
+    });
     link.click();
     URL.revokeObjectURL(url);
     setFeedback(`Exportação contábil ${isJson ? 'JSON' : 'CSV'} gerada.`);
@@ -418,7 +436,8 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
           storeName,
           publicUrl: url,
           qrSvg,
-          daysInStock: h.missingEntryDate ? null : h.days
+          daysInStock: h.missingEntryDate ? null : h.days,
+          supportsArmoring
         }),
         { title: 'Ficha técnica', onError: setError }
       );
@@ -583,14 +602,16 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
               <option value="checklist">Checklist incompleto</option>
               <option value="parados">Parados &gt; {staleDays}d</option>
             </select>
-            <button
-              type="button"
-              aria-pressed={filterArmored}
-              onClick={() => setFilterArmored(v => !v)}
-              className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${filterArmored ? 'border-[#7a4a12] bg-[#7a4a12] text-[#fff8ea]' : 'border-[#e2cfa4] bg-white text-[#5b3a12]'}`}
-            >
-              Blindado
-            </button>
+            {supportsArmoring && (
+              <button
+                type="button"
+                aria-pressed={filterArmored}
+                onClick={() => setFilterArmored(v => !v)}
+                className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${filterArmored ? 'border-[#7a4a12] bg-[#7a4a12] text-[#fff8ea]' : 'border-[#e2cfa4] bg-white text-[#5b3a12]'}`}
+              >
+                Blindado
+              </button>
+            )}
             <select aria-label="Ordenar veículos" value={sortBy} onChange={e => setSortBy(e.target.value)} className={selectCls}>
               <option value="recentes">Ordenar: Mais recentes</option>
               <option value="dias_desc">Mais tempo em pátio</option>
@@ -722,7 +743,7 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
                         <h3 className="font-bold text-[#4a3413] text-base leading-snug">{formatVehicleDisplayName(car)}</h3>
                         <p className="text-xs text-[#7a5a2e] truncate">{car.version} • {car.year} · {car.color} · {car.transmission}</p>
                       </div>
-                      {(car.blindado || car.armored) && (
+                      {supportsArmoring && (car.blindado || car.armored) && (
                         <span className="shrink-0 inline-flex items-center gap-1 rounded-md border border-[#cfa862] bg-[#fdf3df] px-2 py-0.5 text-[10px] font-bold text-[#6b4310]">
                           <Shield className="w-3 h-3" /> Blindado
                         </span>
@@ -941,6 +962,8 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
           key={`${formSession.current}-${selectedVehicle?.id ?? 'new'}`}
           selectedVehicle={selectedVehicle}
           vehicles={vehicles}
+          storeKey={storeKey}
+          supportsArmoring={supportsArmoring}
           tier={tier}
           error={error}
           olxPublished={selectedVehicle ? healthById.get(selectedVehicle.id)?.olxStatus === 'publicado' : false}
@@ -954,6 +977,8 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
       <VehiclePhotosModal
         open={isPhotosModalOpen}
         vehicle={selectedVehicle}
+        storeKey={storeKey}
+        supportsArmoring={supportsArmoring}
         photos={photosList}
         setPhotos={setPhotosList}
         photoReview={photoReview}

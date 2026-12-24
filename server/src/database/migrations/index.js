@@ -17,6 +17,7 @@ import { MIGRATION_011 } from './011_access_control.js';
 import { MIGRATION_012 } from './012_contracts_restructure.js';
 import { MIGRATION_013 } from './013_consignments_restructure.js';
 import { MIGRATION_014 } from './014_vehicles_inventory_restructure.js';
+import { MIGRATION_015 } from './015_vehicle_expenses_notes.js';
 
 export const migrations = [
   // 001 usa CREATE IF NOT EXISTS, então é segura em bancos criados antes do runner existir.
@@ -33,5 +34,6 @@ export const migrations = [
   { id: 11, name: 'controle_de_acessos_e_sessoes', sql: MIGRATION_011 },
   { id: 12, name: 'reestruturacao_contratos_e_clientes', sql: MIGRATION_012 },
   { id: 13, name: 'reestruturacao_consignacao_estimatoria', sql: MIGRATION_013 },
-  { id: 14, name: 'reestruturacao_gestao_estoque', sql: MIGRATION_014 }
+  { id: 14, name: 'reestruturacao_gestao_estoque', sql: MIGRATION_014 },
+  { id: 15, name: 'observacoes_internas_despesas_veiculo', sql: MIGRATION_015 }
 ];

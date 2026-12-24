@@ -74,7 +74,7 @@ test('Migração 014 atualiza banco v13 preservando veículos e mantendo idempot
       VALUES ('Mercedes-AMG G 63', 'V8', 'suv', '2023/2024', 1200, 'Cinza', 2450000, 'disponivel', 'proprio')
     `).run();
 
-    assert.deepEqual(runMigrations(migDb), [14]);
+    assert.deepEqual(runMigrations(migDb), migrations.filter(m => m.id >= 14).map(m => m.id));
     assert.deepEqual(runMigrations(migDb), []);
 
     const v = migDb.prepare('SELECT id, lifecycle_status, internal_code, entry_date FROM vehicles WHERE id = 1').get();

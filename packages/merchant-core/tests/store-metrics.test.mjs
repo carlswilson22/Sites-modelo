@@ -141,5 +141,5 @@ test('variação contra período anterior e formatação com setas', () => {
 test('CSV do resumo respeita o período ativo', () => {
   const csv = dashboardCsv(build({ periodId: 'ano' }));
   assert.match(csv, /"Período";"Ano"/);
-  assert.match(csv, /"Faturamento";"640000\.00"/);
+  assert.match(csv, /"Faturamento no período \(R\$\)";"640000,00"/);
 });

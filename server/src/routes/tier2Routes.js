@@ -314,24 +314,50 @@ export async function handleTier2Routes(req, res, pathname, body) {
     const roleCheck = checkRole(auth.user, ['proprietario']);
     if (!roleCheck.allowed) return sendJson(res, roleCheck.status, { error: 'Lançamento financeiro restrito ao Proprietário.' });
 
-    const { vehicle_id, category, description, amount, expense_date } = body || {};
-    const categories = ['compra', 'documentacao', 'funilaria', 'mecanica', 'pecas', 'estetica', 'outros'];
-    const value = Number(amount);
-    if (!Number.isInteger(vehicle_id) || !categories.includes(category) || !Number.isFinite(value) || value <= 0 || value > 100000000) {
-      return sendJson(res, 400, { error: `Informe o veículo, uma categoria (${categories.join(', ')}) e um valor maior que zero.` });
-    }
-    if ((description !== undefined && (typeof description !== 'string' || description.length > 300)) ||
-        (expense_date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(expense_date))) {
-      return sendJson(res, 400, { error: 'Descrição (até 300 caracteres) ou data (AAAA-MM-DD) inválida.' });
-    }
-    if (!db.prepare('SELECT id FROM vehicles WHERE id = ?').get(vehicle_id)) return sendJson(res, 404, { error: 'Veículo não encontrado.' });
+    const validated = validateExpensePayload(body, { requireVehicleId: true });
+    if (validated.error) return sendJson(res, 400, { error: validated.error });
+    const data = validated.data;
+    if (!db.prepare('SELECT id FROM vehicles WHERE id = ?').get(data.vehicle_id)) return sendJson(res, 404, { error: 'Veículo não encontrado.' });
 
     const resExp = db.prepare(`
-      INSERT INTO vehicle_expenses (vehicle_id, category, description, amount, expense_date, created_by)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `).run(vehicle_id, category, description || '', value, expense_date || new Date().toISOString().split('T')[0], auth.user.id);
+      INSERT INTO vehicle_expenses (vehicle_id, category, description, amount, expense_date, notes, created_by)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(data.vehicle_id, data.category, data.description, data.amount, data.expense_date, data.notes, auth.user.id);
 
-    return sendJson(res, 201, { id: resExp.lastInsertRowid, message: 'Despesa lançada com sucesso!' });
+    return sendJson(res, 201, { id: resExp.lastInsertRowid, notes: data.notes, message: 'Despesa lançada com sucesso!' });
+  }
+
+  const updateExpMatch = pathname.match(/^\/api\/financial\/expenses\/(\d+)$/);
+  if (updateExpMatch && req.method === 'PUT') {
+    const auth = authenticate(req);
+    if (!auth.authenticated) return sendJson(res, auth.status, { error: auth.error });
+
+    const roleCheck = checkRole(auth.user, ['proprietario']);
+    if (!roleCheck.allowed) return sendJson(res, roleCheck.status, { error: 'Edição financeira restrita ao Proprietário.' });
+
+    const expenseId = parseInt(updateExpMatch[1], 10);
+    const existing = db.prepare('SELECT * FROM vehicle_expenses WHERE id = ?').get(expenseId);
+    if (!existing) return sendJson(res, 404, { error: 'Lançamento financeiro não encontrado.' });
+
+    const validated = validateExpensePayload({
+      vehicle_id: existing.vehicle_id,
+      category: body?.category ?? existing.category,
+      description: body?.description ?? existing.description,
+      amount: body?.amount ?? existing.amount,
+      expense_date: body?.expense_date ?? existing.expense_date,
+      notes: body?.notes ?? existing.notes ?? ''
+    }, { requireVehicleId: false });
+    if (validated.error) return sendJson(res, 400, { error: validated.error });
+    const data = validated.data;
+
+    db.prepare(`
+      UPDATE vehicle_expenses
+      SET category = ?, description = ?, amount = ?, expense_date = ?, notes = ?
+      WHERE id = ?
+    `).run(data.category, data.description, data.amount, data.expense_date, data.notes, expenseId);
+
+    const updated = db.prepare('SELECT * FROM vehicle_expenses WHERE id = ?').get(expenseId);
+    return sendJson(res, 200, { expense: updated, message: 'Lançamento atualizado com sucesso!' });
   }
 
   return false;
@@ -341,5 +367,34 @@ function sendJson(res, status, data) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(data));
   return true;
+}
+
+const EXPENSE_CATEGORIES = ['compra', 'documentacao', 'funilaria', 'mecanica', 'pecas', 'estetica', 'outros'];
+
+function validateExpensePayload(body, { requireVehicleId = true } = {}) {
+  const { vehicle_id, category, description, amount, expense_date, notes } = body || {};
+  const value = Number(amount);
+  if ((requireVehicleId && !Number.isInteger(vehicle_id)) || !EXPENSE_CATEGORIES.includes(category) || !Number.isFinite(value) || value <= 0 || value > 100000000) {
+    return { error: `Informe o veículo, uma categoria (${EXPENSE_CATEGORIES.join(', ')}) e um valor maior que zero.` };
+  }
+  if ((description !== undefined && (typeof description !== 'string' || description.length > 300)) ||
+      (expense_date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(expense_date))) {
+    return { error: 'Descrição (até 300 caracteres) ou data (AAAA-MM-DD) inválida.' };
+  }
+  if (notes !== undefined && notes !== null) {
+    if (typeof notes !== 'string' || notes.length > 500 || /<[^>]*>/.test(notes) || /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(notes)) {
+      return { error: 'Comentário interno inválido (texto simples até 500 caracteres, sem HTML).' };
+    }
+  }
+  return {
+    data: {
+      vehicle_id,
+      category,
+      description: description || '',
+      amount: value,
+      expense_date: expense_date || new Date().toISOString().split('T')[0],
+      notes: typeof notes === 'string' ? notes.trim() : ''
+    }
+  };
 }
 

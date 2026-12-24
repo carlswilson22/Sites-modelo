@@ -186,6 +186,9 @@ export const apiClient = {
   async createVehicleExpense(payload) {
     return apiFetch('/financial/expenses', { method: 'POST', body: payload });
   },
+  async updateVehicleExpense(id, payload) {
+    return apiFetch(`/financial/expenses/${encodeURIComponent(id)}`, { method: 'PUT', body: payload });
+  },
 
   // E6: Registro de Contato (Leads do site)
   async captureLead(leadData) {

@@ -204,11 +204,31 @@ test('Aceite 4 e 5: bloqueio de exclusão com histórico e sincronização da BM
     assert.ok(text.includes('Gestão de Estoque'));
     assert.ok(text.includes('Próprios (5)'));
     assert.ok(text.includes('Parceiros (1)'));
-    assert.ok(text.includes('Blindado'));
+    assert.equal(text.includes('Blindado'), false, 'Modelo 3 (editorial) não deve exibir opção ou selo de blindagem');
     assert.ok(text.includes('71 dias'));
     assert.ok(text.includes('Fotos (2)'));
 
     await act(async () => { root.unmount(); });
+
+    // Confirma que Modelo 1 (classic) mantém filtro e selo Blindado
+    const classicRoot = createRoot(container);
+    await act(async () => {
+      classicRoot.render(React.createElement(
+        mod.exports.AuthProvider,
+        { storeKey: 'autoelite' },
+        React.createElement(
+          mod.exports.TierProvider,
+          { initialTier: 2 },
+          React.createElement(mod.exports.InventoryView, {
+            storeKey: 'autoelite',
+            defaultVehicles: luxuryVehicles,
+            tier: 2,
+          })
+        )
+      ));
+    });
+    assert.ok(container.textContent.includes('Blindado'), 'Modelo 1 (classic) deve manter blindagem');
+    await act(async () => { classicRoot.unmount(); });
   } finally {
     restore();
   }

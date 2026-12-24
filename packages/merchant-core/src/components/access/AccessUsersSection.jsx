@@ -180,38 +180,16 @@ export function AccessUsersSection({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-xs space-y-1 min-w-[190px]">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-slate-400">Capacidade da loja</span>
-              <strong data-testid="users-capacity-counter" className={atLimit ? 'text-rose-300' : 'text-emerald-300'}>
-                {activeCount} / {maxActive} usuários ativos
-              </strong>
-            </div>
-            <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden" aria-hidden="true">
-              <div
-                className={`h-full transition-all ${atLimit ? 'bg-rose-500' : 'bg-blue-500'}`}
-                style={{ width: `${Math.min(100, Math.round((activeCount / maxActive) * 100))}%` }}
-              />
-            </div>
-          </div>
-
           <button
             type="button"
-            disabled={atLimit}
             onClick={openCreate}
-            className="min-h-11 inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2.5 text-sm font-semibold text-white"
+            className="min-h-11 inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 px-4 py-2.5 text-sm font-semibold text-white"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             Novo usuário
           </button>
         </div>
       </div>
-
-      {atLimit && (
-        <div role="status" className="rounded-xl border border-amber-500/40 bg-amber-950/40 p-3.5 text-xs text-amber-200">
-          Limite máximo de <strong>{maxActive} usuários ativos</strong> atingido. Desative uma conta existente para liberar vaga antes de criar ou reativar outro acesso.
-        </div>
-      )}
 
       {actionFeedback && (
         <div

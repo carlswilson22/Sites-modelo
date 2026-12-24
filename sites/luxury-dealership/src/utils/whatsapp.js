@@ -1,4 +1,4 @@
-﻿import { dealershipInfo } from '../data/dealershipInfo';
+import { dealershipInfo } from '../data/dealershipInfo';
 import { formatCurrency } from './formatters';
 
 export function buildGeneralWhatsappLink(customText) {
@@ -34,7 +34,6 @@ export function buildTradeInWhatsappLink(dadosTroca) {
     `• *Telefone:* ${dadosTroca.telefone}\n` +
     `• *Veículo Atual:* ${dadosTroca.marca} ${dadosTroca.modelo} (${dadosTroca.ano})\n` +
     `• *KM:* ${dadosTroca.km} km\n` +
-    `• *Blindado:* ${dadosTroca.blindado ? 'Sim' : 'Não'}\n` +
     `• *Veículo de Interesse:* ${dadosTroca.interesse || 'Em aberto no showroom'}\n` +
     `• *Observações:* ${dadosTroca.observacoes || 'Nenhuma'}\n\n` +
     `Gostaria de receber uma estimativa de avaliação prévia.`;

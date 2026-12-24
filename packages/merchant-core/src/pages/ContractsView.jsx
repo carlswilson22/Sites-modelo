@@ -55,6 +55,7 @@ function serializeSnapshot(form) {
 }
 
 const ContractWizardHost = memo(forwardRef(function ContractWizardHost({
+  storeKey = 'autoelite',
   seller,
   clients,
   vehicles,
@@ -184,6 +185,7 @@ const ContractWizardHost = memo(forwardRef(function ContractWizardHost({
 
       <ContractFormWizard
         open={wizardOpen}
+        storeKey={storeKey}
         form={formState}
         setForm={setFormState}
         isDirty={isDirty}
@@ -614,6 +616,7 @@ export function ContractsView({
 
       <ContractWizardHost
         ref={wizardRef}
+        storeKey={storeKey}
         seller={seller}
         clients={clients}
         vehicles={effectiveVehicles}

@@ -191,7 +191,7 @@ import { addDemoComparisonData } from '../../../../packages/merchant-core/src/ut
   {
     id: 4,
     nome: "Mercedes-AMG G 63 Magno",
-    versao: "4.0 V8 BiTurbo Blindada Nível III-A",
+    versao: "4.0 V8 BiTurbo Magno Edition",
     categoria: "suv",
     marca: "Mercedes-Benz",
     ano: "2024/2024",
@@ -204,9 +204,9 @@ import { addDemoComparisonData } from '../../../../packages/merchant-core/src/ut
     potencia: "585 cv",
     aceleracao: "4,5s (0-100 km/h)",
     preco: 2450000,
-    blindado: true,
+    blindado: false,
     destaque: true,
-    tag: "Blindagem Nível III-A",
+    tag: "Pintura Magno Fosca",
     parcela: { entrada: 750000, vezes: 48, valor: 42000 },
     imagemPrincipal: "https://images.unsplash.com/photo-1520031441872-265e4ff70366?auto=format&fit=crop&w=1200&q=80",
     imagens: [
@@ -227,14 +227,14 @@ import { addDemoComparisonData } from '../../../../packages/merchant-core/src/ut
     laudoCautelar: {
       status: "Não informado",
       codigoLaudo: "APX-G63-MAG",
-      perito: "Blindagem Certificada Exército Brasileiro",
-      estrutura: "Chassi de longarinas reforçado, peso e calibração homologados",
+      perito: "Laudo Cautelar Premium Apex",
+      estrutura: "Chassi de longarinas íntegro, geometria e calibração originais homologadas",
       pintura: "Pintura Magno fosca impecável com PPF fosco",
       mecanica: "Motor e suspensão ativa AMG RIDE CONTROL revisados",
       sinistroLeilao: "Procedência comprovada concessionária Mercedes-Benz"
     },
     opcionais: [
-      "Blindagem Nível III-A com Vidros AGP B33 Ultra Leves",
+      "Vidros Acústicos e Térmicos Isolantes de Fábrica",
       "Pacote AMG Night Package II em Cromo Escurecido",
       "Rodas Forjadas AMG de 22 Polegadas em Preto Fosco",
       "Escapamento Esportivo Lateral Duplo AMG Performance",

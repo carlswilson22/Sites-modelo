@@ -67,9 +67,6 @@ export function VehicleDetailModal({ vehicle, onClose, initialFinancing = false,
             <Badge variant="gold" size="sm">
               {dealershipInfo.nome}
             </Badge>
-            {vehicle.blindado && (
-              <Badge variant="emerald" size="xs">Blindado Nível III-A</Badge>
-            )}
           </div>
           <button
             onClick={onClose}

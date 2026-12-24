@@ -9,6 +9,7 @@ import { FinanceSummaryCards } from '../components/finance/FinanceSummaryCards.j
 import {
   FINANCE_CATEGORIES, formatBrl, formatCount, parseAmount, summarizeVehicleLedger, toCsv
 } from '../utils/financeLedger.js';
+import { buildExportFilename, resolveStoreDisplayName } from '../utils/exportNaming.js';
 import {
   finCard, finField, finGhost, finMuted, finPrimary, finSecondary, finSubCard, finTabActive, finTabIdle
 } from '../components/finance/financeTheme.js';
@@ -19,17 +20,17 @@ const readJson = key => {
 const displayDate = value => (/^\d{4}-\d{2}-\d{2}$/.test(String(value || '')) ? String(value).split('-').reverse().join('/') : '—');
 const STATUS_LABEL = { disponivel: 'Em estoque', reservado: 'Reservado', vendido: 'Vendido', devolvido: 'Devolvido' };
 
-export function FinancialView({ storeKey = 'autoelite', vehicles = [] }) {
+export function FinancialView({ storeKey = 'autoelite', vehicles = [], dealership = {} }) {
   const { hasRole } = useAuth();
   if (!hasRole(['proprietario'])) return <div className="mx-auto my-12 max-w-lg space-y-3 rounded-2xl border border-rose-300 bg-rose-50 p-8 text-center">
     <Lock className="mx-auto h-10 w-10 text-rose-500" />
     <h2 className="text-lg font-bold text-rose-900">Acesso restrito ao proprietário</h2>
     <p className="text-sm text-rose-800">Custos de aquisição e resultados financeiros são acessíveis apenas pelo proprietário da loja.</p>
   </div>;
-  return <FinancialWorkspace key={storeKey} storeKey={storeKey} vehicles={vehicles} />;
+  return <FinancialWorkspace key={storeKey} storeKey={storeKey} vehicles={vehicles} dealership={dealership} />;
 }
 
-function FinancialWorkspace({ storeKey, vehicles }) {
+function FinancialWorkspace({ storeKey, vehicles, dealership }) {
   const [tab, setTab] = useState('veiculo');
   const [selectedId, setSelectedId] = useState('');
   const [search, setSearch] = useState('');
@@ -142,7 +143,7 @@ function FinancialWorkspace({ storeKey, vehicles }) {
     const blob = new Blob([financeRepository.exportBackup(storeKey)], { type: 'application/json' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `financeiro_${storeKey}.json`;
+    link.download = buildExportFilename({ dealership, storeKey, docType: 'backup-tecnico-financeiro', ext: 'json' });
     link.click();
     URL.revokeObjectURL(link.href);
   };
@@ -161,15 +162,26 @@ function FinancialWorkspace({ storeKey, vehicles }) {
   };
 
   const exportDossier = () => {
-    const rows = summary.entries.map(item => [
-      displayDate(item.competence_date), FINANCE_CATEGORIES[item.category]?.label || item.category,
-      item.description, item.vendor, item.status, item.responsibility === 'repasse' ? 'Abater do repasse' : 'Loja', item.amount
-    ]);
+    const storeName = resolveStoreDisplayName(dealership, storeKey);
+    const activeEntries = tab === 'loja' ? storeEntries : summary.entries;
+    const rows = [
+      ['Loja', storeName, '', '', '', '', ''],
+      ...(tab === 'veiculo' && currentVehicle ? [['Veículo', currentVehicle.title || currentVehicle.nome || '', currentVehicle.plate || '', '', '', '', '']] : []),
+      ...activeEntries.map(item => [
+        displayDate(item.competence_date), FINANCE_CATEGORIES[item.category]?.label || item.category,
+        item.description, item.vendor, item.status, item.responsibility === 'repasse' ? 'Abater do repasse' : 'Loja', item.amount
+      ])
+    ];
     const csv = toCsv(rows, ['Competência', 'Categoria', 'Descrição', 'Fornecedor', 'Status', 'Responsabilidade', 'Valor (R$)']);
     const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `dossie_veiculo_${currentVehicle?.id || 'loja'}.csv`;
+    link.download = buildExportFilename({
+      dealership,
+      storeKey,
+      docType: tab === 'loja' ? 'despesas-loja' : `financeiro-veiculo-${currentVehicle?.id || 'loja'}`,
+      ext: 'csv'
+    });
     link.click();
     URL.revokeObjectURL(link.href);
   };
@@ -177,26 +189,33 @@ function FinancialWorkspace({ storeKey, vehicles }) {
   return <div className="space-y-4" data-finance-view>
     <div className="flex flex-col justify-between gap-3 border-b border-[#e8d5a8] pb-4 sm:flex-row sm:items-center">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-[#4a3413]"><DollarSign className="h-6 w-6 text-[#0f7a52]" />Financeiro por veículo</h1>
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-[#4a3413]"><DollarSign className="h-6 w-6 text-[#7a4a12]" />Financeiro por veículo</h1>
         <p className={`mt-1 text-sm ${finMuted}`}>Custos por veículo e despesas fixas da loja, integrados ao plano de contas da DRE.</p>
       </div>
       <button type="button" disabled={tab === 'veiculo' && !currentVehicle} onClick={() => { setEditing(null); setShowForm(true); setError(''); setFeedback(''); }} className={finPrimary}><Plus className="h-4 w-4" />Novo lançamento</button>
     </div>
 
-    <div className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 text-sm ${isRemote ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-amber-300 bg-amber-50 text-amber-900'}`} data-finance-mode={isRemote ? 'cloud' : 'local'}>
-      <span className="flex items-center gap-2">{isRemote ? <Cloud className="h-4 w-4" /> : <Database className="h-4 w-4" />}
-        {isRemote ? 'Sincronizado na nuvem.' : 'Modo local (salvo apenas neste navegador) — dados não são sincronizados entre dispositivos; faça backup antes de limpar o cache.'}
-      </span>
-      {!isRemote && <span className="flex flex-wrap gap-2">
-        <button type="button" onClick={exportBackup} className={finSecondary}><Download className="h-4 w-4" />Exportar Backup (JSON)</button>
-        <label className={`${finSecondary} cursor-pointer`}><Upload className="h-4 w-4" />Importar Backup
-          <input type="file" accept="application/json" className="hidden" onChange={event => importBackup(event.target.files?.[0])} />
-        </label>
-      </span>}
+    <div className={`flex flex-col gap-2 rounded-xl border p-3 text-sm ${isRemote ? 'border-[#d8bd85] bg-[#fffaf0] text-[#4a3413]' : 'border-amber-300 bg-amber-50 text-amber-900'}`} data-finance-mode={isRemote ? 'cloud' : 'local'}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="flex items-center gap-2">{isRemote ? <Cloud className="h-4 w-4" /> : <Database className="h-4 w-4" />}
+          {isRemote ? 'Sincronizado na nuvem.' : 'Modo local (salvo apenas neste navegador) — dados não são sincronizados entre dispositivos; faça backup antes de limpar o cache.'}
+        </span>
+        {!isRemote && <span className="flex flex-wrap gap-2">
+          <button type="button" onClick={exportBackup} className={finSecondary}><Download className="h-4 w-4" />Backup técnico do sistema (JSON — salvar)</button>
+          <label className={`${finSecondary} cursor-pointer`}><Upload className="h-4 w-4" />Restaurar backup técnico (JSON)
+            <input type="file" accept="application/json" className="hidden" onChange={event => importBackup(event.target.files?.[0])} />
+          </label>
+        </span>}
+      </div>
+      {!isRemote && (
+        <p className="text-xs opacity-90">
+          Formato técnico para restaurar os dados salvos neste navegador (não destinado ao Excel). Para relatórios legíveis, use Exportar Planilha ou PDF.
+        </p>
+      )}
     </div>
 
     {error && <p role="alert" className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
-    {feedback && <p role="status" className="text-sm text-[#0f7a52]">{feedback}</p>}
+    {feedback && <p role="status" className="text-sm font-semibold text-[#7a4a12]">{feedback}</p>}
 
     <div role="tablist" aria-label="Financeiro" className="flex flex-wrap gap-2">
       {[{ id: 'veiculo', label: 'Por Veículo' }, { id: 'loja', label: 'Despesas da Loja (Fixas)' }].map(item => <button key={item.id} type="button" role="tab" aria-selected={tab === item.id}
@@ -204,7 +223,7 @@ function FinancialWorkspace({ storeKey, vehicles }) {
         className={`min-h-11 rounded-xl border px-4 text-sm font-bold ${tab === item.id ? finTabActive : finTabIdle}`}>{item.label}</button>)}
     </div>
 
-    {tab === 'loja' ? <FinanceStoreExpensesTab entries={storeEntries} saving={saving}
+    {tab === 'loja' ? <FinanceStoreExpensesTab storeKey={storeKey} entries={storeEntries} saving={saving}
       onSave={(payload, id) => saveEntry(payload, id, 'store')} onDelete={item => removeEntry(item, 'store')}
       onPay={markPaid} onExport={exportDossier} />
       : !currentVehicle ? <div className={`${finCard} text-sm ${finMuted}`}>Cadastre um veículo no estoque para começar a registrar custos.</div>
@@ -242,8 +261,8 @@ function FinancialWorkspace({ storeKey, vehicles }) {
 
         {showForm && <section className={finCard} data-finance-form>
           <h2 className="mb-3 text-lg font-semibold text-[#4a3413]">{editing ? 'Editar lançamento' : 'Novo lançamento'}</h2>
-          <FinanceEntryForm scope="vehicle" vehicleId={currentVehicle.id} consigned={consigned}
-            initial={editing ? { ...blankEntry('vehicle'), ...editing, amount: formatBrl(editing.amount).replace('R$', '').trim() } : blankEntry('vehicle')}
+          <FinanceEntryForm storeKey={storeKey} recordId={editing?.id ?? 'novo'} scope="vehicle" vehicleId={currentVehicle.id} consigned={consigned}
+            initial={editing ? { ...blankEntry('vehicle'), ...editing, notes: editing.notes || '', amount: formatBrl(editing.amount).replace('R$', '').trim() } : blankEntry('vehicle')}
             onSubmit={payload => saveEntry(payload, editing?.id ?? null, 'vehicle')}
             onCancel={() => { setShowForm(false); setEditing(null); }} saving={saving} />
         </section>}

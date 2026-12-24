@@ -44,7 +44,8 @@ export function buildVehicleSpecSheetHtml(vehicle, {
   publicUrl = '',
   qrSvg = '',
   daysInStock = null,
-  generatedAt = new Date()
+  generatedAt = new Date(),
+  supportsArmoring = true
 } = {}) {
   if (!vehicle) throw new Error('Veículo não informado para a ficha técnica.');
   const name = formatVehicleDisplayName(vehicle);
@@ -60,7 +61,7 @@ export function buildVehicleSpecSheetHtml(vehicle, {
     ['Placa', vehicle.plate || '—'],
     ['Código interno', vehicle.internal_code || '—'],
     ['Dias em pátio', daysInStock === null || daysInStock === undefined ? 'Sem data' : `${daysInStock} dias`],
-    ['Blindagem', vehicle.armored || vehicle.blindado ? (vehicle.armored_data?.level || 'Blindado') : 'Não blindado']
+    ...(supportsArmoring ? [['Blindagem', vehicle.armored || vehicle.blindado ? (vehicle.armored_data?.level || 'Blindado') : 'Não blindado']] : [])
   ];
   const features = Array.isArray(vehicle.features) ? vehicle.features.filter(Boolean) : [];
   const body = `<h2>${escapeHtml(name)}</h2>`

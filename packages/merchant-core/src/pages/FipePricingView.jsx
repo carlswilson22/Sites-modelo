@@ -1,13 +1,22 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Calculator, Link2, Settings2, Tags } from 'lucide-react';
-import { printDocument } from '../utils/printDocument';
+import { useAuth } from '../context/AuthContext';
+import { useTier } from '../context/TierContext';
+import { canAccessMerchantRoute } from '../utils/merchantAccess';
 import { formatRealInput, parseRealInput } from '../utils/realInput';
 import {
   ADJUSTMENT_GROUPS, AUCTION_ALERT, EVALUATION_MODES, applyAdjustments, buildClientProposal,
-  clientProposalText, emptyCosts, emptyEvaluation, evaluateFipeProposal, formatBrl, toNumber
+  clientProposalText, emptyEvaluation, evaluateFipeProposal, formatBrl, toNumber
 } from '../utils/fipeEvaluation';
 import { deleteEvaluation, expireEvaluations, filterEvaluations, saveEvaluation, updateEvaluationStatus } from '../utils/fipeHistory';
-import { buildProposalHtml } from '../utils/fipeProposal';
+import { buildFipeProposalPdfBlob } from '../utils/pdfReport';
+import { buildExportFilename, resolveStoreDisplayName } from '../utils/exportNaming';
+import { resolveThemeVariant } from '../utils/storeCapabilities';
+import { downloadBlob } from '../utils/storyArt.js';
+import { getDaysInStock } from '../utils/vehicles';
+import { useFormDraft } from '../hooks/useFormDraft';
+import { FormDraftBanner } from '../components/common/FormDraftBanner';
+import { PortalModal } from '../components/common/PortalModal';
 import { fipeProvider } from '../services/fipeProvider';
 import { FipeProposalCard } from '../components/fipe/FipeProposalCard';
 import { FipeHistoryTable } from '../components/fipe/FipeHistoryTable';
@@ -16,6 +25,14 @@ import { card, field, hint as hintCls, label as labelCls, primary, secondary, se
 const readJson = key => {
   try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; }
 };
+
+const PAYMENT_OPTIONS = [
+  'À vista (PIX / TED)',
+  'Entrada + Financiamento bancário',
+  'Veículo na troca + Saldo à vista',
+  'Carta de crédito / Consórcio',
+  'A combinar na loja'
+];
 
 function MoneyField({ label, value, onChange, required, hint, ariaLabel }) {
   return <label className={labelCls}>{label}{required ? ' *' : ''}
@@ -40,8 +57,16 @@ function TextField({ label, value, onChange, placeholder, list, ariaLabel }) {
 }
 
 export function FipePricingView({ storeKey = 'autoelite', vehicles = [], dealership = {}, onNavigateTo }) {
+  const { role, hasRole } = useAuth();
+  const { tier } = useTier();
+  const canViewInternal = hasRole(['gerente']);
+  const canCompareMarket = canAccessMerchantRoute('market_pricing', tier, role);
+  const storeName = resolveStoreDisplayName(dealership, storeKey);
+  const themeVariant = resolveThemeVariant(storeKey);
+
+  const [baseline] = useState(emptyEvaluation);
   const [evaluation, setEvaluation] = useState(emptyEvaluation);
-  const [view, setView] = useState('interna');
+  const [view, setView] = useState(() => (canViewInternal ? 'interna' : 'cliente'));
   const [detail, setDetail] = useState('rapido');
   const [error, setError] = useState('');
   const [saved, setSaved] = useState('');
@@ -51,7 +76,21 @@ export function FipePricingView({ storeKey = 'autoelite', vehicles = [], dealers
   const [statusFilter, setStatusFilter] = useState('todos');
   const [showParams, setShowParams] = useState(false);
 
+  const draft = useFormDraft({
+    storeKey,
+    formId: 'fipe_evaluation',
+    recordId: editingId || 'novo',
+    value: evaluation,
+    baseline,
+    onRestore: restored => setEvaluation({ ...emptyEvaluation(), ...restored, vehicle: { ...emptyEvaluation().vehicle, ...(restored.vehicle || {}) }, owner: { ...emptyEvaluation().owner, ...(restored.owner || {}) }, costs: { ...emptyEvaluation().costs, ...(restored.costs || {}) } })
+  });
+
+  useEffect(() => {
+    if (!canViewInternal && view === 'interna') setView('cliente');
+  }, [canViewInternal, view]);
+
   const provider = fipeProvider.describe();
+  const activeModeMeta = EVALUATION_MODES.find(item => item.id === evaluation.mode) || EVALUATION_MODES[0];
 
   const storeParams = useMemo(() => {
     const dre = readJson(`dre_params_${storeKey}`) || {};
@@ -71,7 +110,18 @@ export function FipePricingView({ storeKey = 'autoelite', vehicles = [], dealers
     const brand = String(vehicle.marca || vehicle.brand || (vehicle.nome || vehicle.title || '').split(' ')[0] || '').trim();
     const full = String(vehicle.nome || vehicle.title || '').trim();
     const model = full.toLowerCase().startsWith(brand.toLowerCase()) ? full.slice(brand.length).trim() : full;
-    return { brand, model, version: String(vehicle.versao || vehicle.version || '').trim(), year: String(vehicle.ano || vehicle.year || '').trim() };
+    return {
+      id: vehicle.id,
+      brand,
+      model,
+      version: String(vehicle.versao || vehicle.version || '').trim(),
+      year: String(vehicle.ano || vehicle.year || '').trim(),
+      plate: String(vehicle.plate || vehicle.placa || '').trim(),
+      km: String(vehicle.km ?? '').trim(),
+      price: Number(vehicle.price ?? vehicle.preco) || 0,
+      fipe: Number(vehicle.fipe_reference_price ?? vehicle.fipeReferencia) || 0,
+      days: getDaysInStock(vehicle)
+    };
   }).filter(item => item.brand && item.model), [vehicles]);
   const brands = useMemo(() => [...new Set(catalog.map(item => item.brand))].sort((a, b) => a.localeCompare(b, 'pt-BR')), [catalog]);
   const models = useMemo(() => [...new Set(catalog.filter(item => item.brand.toLowerCase() === evaluation.vehicle.brand.toLowerCase()).map(item => item.model))].sort((a, b) => a.localeCompare(b, 'pt-BR')), [catalog, evaluation.vehicle.brand]);
@@ -83,6 +133,53 @@ export function FipePricingView({ storeKey = 'autoelite', vehicles = [], dealers
       : { ...current, [key]: value });
   };
 
+  const handleModeChange = nextMode => {
+    setSaved('');
+    setEvaluation(current => {
+      const next = { ...current, mode: nextMode };
+      if (nextMode === 'consignacao' && !next.consignmentFeePct) {
+        next.consignmentFeePct = current.targetMarginPct || storeParams.desiredMarginPercent || '8';
+      }
+      if (nextMode === 'estoque' && !next.giroDiscountPct) {
+        next.giroDiscountPct = storeParams.closingDiscountPercent || '4';
+      }
+      return next;
+    });
+  };
+
+  const selectStockVehicle = vehicleId => {
+    const selected = (vehicles || []).find(v => String(v.id) === String(vehicleId));
+    patch(null, 'stockVehicleId', vehicleId);
+    if (!selected) return;
+    const brand = String(selected.marca || selected.brand || (selected.nome || selected.title || '').split(' ')[0] || '').trim();
+    const full = String(selected.nome || selected.title || '').trim();
+    const model = full.toLowerCase().startsWith(brand.toLowerCase()) ? full.slice(brand.length).trim() : full;
+    const years = String(selected.ano || selected.year || '').split('/');
+    const price = Number(selected.price ?? selected.preco) || 0;
+    const fipe = Number(selected.fipe_reference_price ?? selected.fipeReferencia) || price;
+    const days = getDaysInStock(selected);
+    setEvaluation(current => ({
+      ...current,
+      stockVehicleId: String(selected.id),
+      fipePrice: fipe > 0 ? formatRealInput(String(Math.round(fipe * 100))) : current.fipePrice,
+      salePrice: price > 0 ? formatRealInput(String(Math.round(price * 100))) : current.salePrice,
+      vehicle: {
+        ...current.vehicle,
+        brand: brand || current.vehicle.brand,
+        model: model || current.vehicle.model,
+        version: String(selected.version || selected.versao || current.vehicle.version || ''),
+        yearManufacture: years[0] || current.vehicle.yearManufacture,
+        yearModel: years[1] || years[0] || current.vehicle.yearModel,
+        plate: String(selected.plate || selected.placa || current.vehicle.plate || ''),
+        km: String(selected.km ?? current.vehicle.km ?? '')
+      },
+      costs: {
+        ...current.costs,
+        expectedDaysInStock: days !== null ? String(days) : current.costs.expectedDaysInStock
+      }
+    }));
+  };
+
   const salePriceValue = evaluation.salePrice === '' ? evaluation.fipePrice : evaluation.salePrice;
   const adjusted = useMemo(() => applyAdjustments(parseRealInput(evaluation.fipePrice) ?? 0, evaluation.adjustments, storeParams.adjustmentImpacts), [evaluation.fipePrice, evaluation.adjustments, storeParams.adjustmentImpacts]);
 
@@ -91,12 +188,17 @@ export function FipePricingView({ storeKey = 'autoelite', vehicles = [], dealers
       setError('');
       if (!evaluation.fipePrice) return null;
       return evaluateFipeProposal({
+        mode: evaluation.mode,
         fipePrice: parseRealInput(evaluation.fipePrice),
         salePrice: parseRealInput(salePriceValue),
-        targetMarginPct: evaluation.targetMarginPct,
+        targetMarginPct: evaluation.targetMarginPct || (evaluation.mode === 'consignacao' ? (evaluation.consignmentFeePct || '8') : evaluation.mode === 'estoque' ? '8' : ''),
         minMarginPct: evaluation.minMarginPct,
         negotiationSlackPct: evaluation.negotiationSlackPct,
         askingPrice: evaluation.askingPrice,
+        consignmentFeePct: evaluation.consignmentFeePct,
+        consignmentFloor: evaluation.consignmentFloor,
+        investedCost: evaluation.investedCost,
+        giroDiscountPct: evaluation.giroDiscountPct,
         debts: parseRealInput(evaluation.debts) ?? 0,
         costs: {
           ...evaluation.costs,
@@ -114,8 +216,8 @@ export function FipePricingView({ storeKey = 'autoelite', vehicles = [], dealers
 
   const proposal = useMemo(() => {
     if (!result) return null;
-    return buildClientProposal(evaluation, result, { storeName: dealership?.nome || dealership?.name || '' });
-  }, [result, evaluation, dealership]);
+    return buildClientProposal(evaluation, result, { storeName });
+  }, [result, evaluation, storeName]);
 
   const refresh = () => setRecords(expireEvaluations(storeKey));
 
@@ -138,6 +240,7 @@ export function FipePricingView({ storeKey = 'autoelite', vehicles = [], dealers
     };
     saveEvaluation(storeKey, record);
     setEditingId(record.id);
+    draft.clearDraft();
     refresh();
     setSaved(`Avaliação salva no histórico (${record.vehicle.description || 'veículo'}).`);
   };
@@ -156,9 +259,12 @@ export function FipePricingView({ storeKey = 'autoelite', vehicles = [], dealers
   const handlePdf = () => {
     if (!proposal) return;
     try {
-      printDocument(buildProposalHtml(proposal), { title: 'Proposta de avaliação', onError: message => setSaved(message) });
+      const blob = buildFipeProposalPdfBlob({ proposal, storeName, themeVariant });
+      const filename = buildExportFilename({ dealership, storeKey, docType: 'proposta-fipe', ext: 'pdf' });
+      downloadBlob(blob, filename);
+      setSaved(`PDF da proposta do cliente gerado (${filename}).`);
     } catch (failure) {
-      setSaved(failure.message);
+      setSaved(failure.message || 'Não foi possível gerar o PDF da proposta.');
     }
   };
 
@@ -171,7 +277,7 @@ export function FipePricingView({ storeKey = 'autoelite', vehicles = [], dealers
   };
 
   const handleCompare = () => {
-    if (!result) return;
+    if (!result || !canCompareMarket) return;
     try {
       localStorage.setItem(`market_pricing_handoff_${storeKey}`, JSON.stringify({
         brand: evaluation.vehicle.brand,
@@ -209,7 +315,7 @@ export function FipePricingView({ storeKey = 'autoelite', vehicles = [], dealers
   const reopen = record => {
     setEvaluation({ ...emptyEvaluation(), ...record.evaluation });
     setEditingId(record.id);
-    setView('interna');
+    if (canViewInternal) setView('interna');
     setSaved(`Avaliação ${record.code} reaberta para edição.`);
   };
 
@@ -238,22 +344,51 @@ export function FipePricingView({ storeKey = 'autoelite', vehicles = [], dealers
 
   return <div className="space-y-6 animate-fadeIn" data-fipe-evaluation>
     <div className="border-b border-[#e8d5a8] pb-4">
-      <h1 className="flex items-center gap-2 text-xl font-extrabold text-[#3f2d10] sm:text-2xl"><Tags aria-hidden="true" className="h-6 w-6 text-[#a9702a]" />Avaliação &amp; Proposta FIPE</h1>
-      <p className="mt-1 text-sm text-[#7a5a2e]">Avalie veículos para compra direta, troca ou consignação e gere uma proposta de negociação estruturada.</p>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <label className="text-xs font-semibold uppercase tracking-wide text-[#8a6a3a]">Modo
-          <select aria-label="Modo de avaliação" value={evaluation.mode} onChange={event => patch(null, 'mode', event.target.value)} className={`${field} mt-1 min-w-[240px]`}>
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="flex items-center gap-2 text-xl font-extrabold text-[#3f2d10] sm:text-2xl"><Tags aria-hidden="true" className="h-6 w-6 text-[#7a4a12]" />Avaliação &amp; Proposta FIPE</h1>
+        <span data-fipe-mode-badge className="rounded-full border border-[#d8bd85] bg-[#fdf3df] px-2.5 py-0.5 text-xs font-semibold text-[#6b4310]">
+          {activeModeMeta.badge}
+        </span>
+      </div>
+      <p className="mt-1 text-sm text-[#7a5a2e]" data-fipe-mode-guidance>{activeModeMeta.guidance}</p>
+
+      <div className="mt-3 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-end" data-fipe-toolbar>
+        <label className="block text-xs font-semibold uppercase tracking-wide text-[#8a6a3a] sm:w-64">Modo
+          <select aria-label="Modo de avaliação" value={evaluation.mode} onChange={event => handleModeChange(event.target.value)} className={`${field} mt-1 w-full`}>
             {EVALUATION_MODES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
           </select>
         </label>
-        <button type="button" onClick={handleCompare} className={secondary}><Link2 className="h-4 w-4" />Comparar no Precificador de Mercado</button>
-        <button type="button" onClick={() => setShowParams(true)} className={secondary}><Settings2 className="h-4 w-4" />Parâmetros da Loja</button>
+        {canCompareMarket && (
+          <button type="button" onClick={handleCompare} className={`${secondary} shrink-0`}><Link2 className="h-4 w-4" />Comparar no Precificador de Mercado</button>
+        )}
+        <button type="button" onClick={() => setShowParams(true)} className={`${secondary} shrink-0`}><Settings2 className="h-4 w-4" />Parâmetros da Loja</button>
       </div>
     </div>
+
+    <FormDraftBanner
+      hasDraft={draft.hasDraft}
+      quotaWarning={draft.quotaWarning}
+      onDiscard={() => draft.discardDraft(() => { setEvaluation(emptyEvaluation()); setEditingId(null); setSaved('Rascunho descartado.'); })}
+    />
 
     <div className="grid gap-6 lg:grid-cols-2">
       <section className={`${card} space-y-5`}>
         <h2 className={sectionTitle}>Veículo e custos</h2>
+
+        {evaluation.mode === 'estoque' && (
+          <div className={subCard} data-fipe-stock-picker>
+            <label className={labelCls}>Selecionar veículo do estoque para reavaliar
+              <select aria-label="Veículo do estoque para reavaliar" value={evaluation.stockVehicleId || ''} onChange={e => selectStockVehicle(e.target.value)} className={field}>
+                <option value="">Preencher manualmente ou escolher do estoque…</option>
+                {catalog.map(item => (
+                  <option key={item.id} value={String(item.id)}>
+                    {item.brand} {item.model} {item.year ? `· ${item.year}` : ''} {item.plate ? `(${item.plate})` : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        )}
 
         <div className={subCard}>
           <h3 className="text-sm font-bold text-[#4a3413]">A) Identificação do veículo e cliente</h3>
@@ -273,7 +408,9 @@ export function FipePricingView({ storeKey = 'autoelite', vehicles = [], dealers
             <TextField label="Nome do proprietário / cliente" ariaLabel="Nome do proprietário" value={evaluation.owner.name} onChange={value => patch('owner', 'name', value)} />
             <TextField label="Telefone / WhatsApp" ariaLabel="Telefone do cliente" value={evaluation.owner.phone} onChange={value => patch('owner', 'phone', value)} />
             <TextField label="Avaliador / vendedor responsável" ariaLabel="Avaliador responsável" value={evaluation.owner.appraiser} onChange={value => patch('owner', 'appraiser', value)} />
-            <MoneyField label="Valor pedido pelo cliente (R$)" ariaLabel="Valor pedido pelo cliente" value={evaluation.askingPrice} onChange={value => patch(null, 'askingPrice', value)} hint="Opcional: compara com o teto da loja." />
+            {evaluation.mode === 'captacao' && (
+              <MoneyField label="Valor pedido pelo cliente (R$)" ariaLabel="Valor pedido pelo cliente" value={evaluation.askingPrice} onChange={value => patch(null, 'askingPrice', value)} hint="Opcional: compara com o teto da loja." />
+            )}
           </div>
         </div>
 
@@ -299,20 +436,22 @@ export function FipePricingView({ storeKey = 'autoelite', vehicles = [], dealers
                   {option.label}
                   {storeParams.adjustmentImpacts?.[option.id] ? <span className="text-xs text-[#8a6a3a]">({storeParams.adjustmentImpacts[option.id]}%)</span> : null}
                 </label>)}
-                <button type="button" onClick={() => setEvaluation(current => ({ ...current, adjustments: { ...current.adjustments, [group.id]: '' } }))} className="text-xs font-semibold text-[#a9702a] underline">Limpar</button>
+                <button type="button" onClick={() => setEvaluation(current => ({ ...current, adjustments: { ...current.adjustments, [group.id]: '' } }))} className="text-xs font-semibold text-[#7a4a12] underline">Limpar</button>
               </div>
             </fieldset>)}
           </div>
           {adjusted.applied.length > 0 && <p className="mt-2 text-xs text-[#7a5a2e]">Ajustes aplicados: {adjusted.applied.map(item => `${item.impact > 0 ? '+' : ''}${item.impact}%`).join(' · ')} → referência ajustada {formatBrl(adjusted.price)}</p>}
-          {auctionAlert && <p role="alert" className="mt-2 rounded-xl border border-[#e3b7a8] bg-[#fdf0ec] px-3 py-2 text-xs font-semibold text-[#a8321f]">{AUCTION_ALERT}</p>}
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <TextField label="Dias esperados em estoque" ariaLabel="Dias esperados em estoque" value={evaluation.costs.expectedDaysInStock} onChange={value => patch('costs', 'expectedDaysInStock', value.replace(/\D/g, ''))} placeholder="60" />
-          </div>
+          {auctionAlert && <p role="alert" className="mt-2 rounded-xl border border-[#b3261e] bg-[#fdeceb] px-3 py-2 text-xs font-semibold text-[#b3261e]">{AUCTION_ALERT}</p>}
+          {evaluation.mode !== 'consignacao' && (
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <TextField label="Dias esperados em estoque" ariaLabel="Dias esperados em estoque" value={evaluation.costs.expectedDaysInStock} onChange={value => patch('costs', 'expectedDaysInStock', value.replace(/\D/g, ''))} placeholder="60" />
+            </div>
+          )}
         </div>
 
         <div className={subCard}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-[#4a3413]">C) Custos e margens</h3>
+            <h3 className="text-sm font-bold text-[#4a3413]">C) Custos, condições comerciais e margens</h3>
             <div role="tablist" aria-label="Nível de detalhe dos custos" className="flex rounded-xl border border-[#d8bd85] bg-[#fdf3df] p-1">
               <button type="button" role="tab" aria-selected={detail === 'rapido'} onClick={() => setDetail('rapido')} className={`min-h-8 rounded-lg px-3 text-xs font-bold ${detail === 'rapido' ? 'bg-[#7a4a12] text-[#fff8ea]' : 'text-[#6b4310]'}`}>Modo Rápido</button>
               <button type="button" role="tab" aria-selected={detail === 'detalhado'} onClick={() => setDetail('detalhado')} className={`min-h-8 rounded-lg px-3 text-xs font-bold ${detail === 'detalhado' ? 'bg-[#7a4a12] text-[#fff8ea]' : 'text-[#6b4310]'}`}>Modo Detalhado</button>
@@ -321,25 +460,69 @@ export function FipePricingView({ storeKey = 'autoelite', vehicles = [], dealers
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <MoneyField label="Preparação e reparos (R$)" ariaLabel="Preparação e reparos" value={evaluation.costs.preparation} onChange={value => patch('costs', 'preparation', value)} />
             <MoneyField label="Outros custos previstos (R$)" ariaLabel="Outros custos previstos" value={evaluation.costs.otherCosts} onChange={value => patch('costs', 'otherCosts', value)} hint="Laudo, despachante e pequenos serviços." />
-            <MoneyField label="Débitos a descontar do dono (R$)" ariaLabel="Débitos a descontar do dono" value={evaluation.debts} onChange={value => patch(null, 'debts', value)} hint="IPVA, multas, licenciamento e financiamento." />
+            {evaluation.mode !== 'estoque' && (
+              <MoneyField label="Débitos a descontar do dono (R$)" ariaLabel="Débitos a descontar do dono" value={evaluation.debts} onChange={value => patch(null, 'debts', value)} hint="IPVA, multas, licenciamento e financiamento." />
+            )}
+            {evaluation.mode === 'consignacao' && <>
+              <PercentField label="Comissão / Taxa de consignação (%)" ariaLabel="Taxa de consignação" value={evaluation.consignmentFeePct} onChange={value => patch(null, 'consignmentFeePct', value)} />
+              <MoneyField label="Piso líquido autorizado pelo dono (R$)" ariaLabel="Piso líquido autorizado pelo dono" value={evaluation.consignmentFloor} onChange={value => patch(null, 'consignmentFloor', value)} />
+            </>}
+            {evaluation.mode === 'estoque' && <>
+              <MoneyField label="Custo investido no estoque (R$)" ariaLabel="Custo investido no estoque" value={evaluation.investedCost} onChange={value => patch(null, 'investedCost', value)} />
+              <PercentField label="Desconto de giro sugerido (%)" ariaLabel="Desconto de giro sugerido" value={evaluation.giroDiscountPct} onChange={value => patch(null, 'giroDiscountPct', value)} />
+            </>}
             {detail === 'detalhado' && <>
               <MoneyField label="Laudo cautelar e documentação (R$)" ariaLabel="Laudo cautelar e documentação" value={evaluation.costs.documentation} onChange={value => patch('costs', 'documentation', value)} />
               <PercentField label="Comissão do vendedor (%)" ariaLabel="Comissão do vendedor" value={evaluation.costs.sellerCommissionMode === 'percent' ? evaluation.costs.sellerCommissionValue : ''} onChange={value => { patch('costs', 'sellerCommissionMode', 'percent'); patch('costs', 'sellerCommissionValue', value); }} hint="Puxada da política do DRE & Comissionamento." />
               <MoneyField label="Garantia, anúncios e portais (R$)" ariaLabel="Garantia e anúncios" value={evaluation.costs.warrantyMarketing} onChange={value => patch('costs', 'warrantyMarketing', value)} />
               <PercentField label="Impostos estimados sobre a venda (%)" ariaLabel="Impostos estimados sobre a venda" value={evaluation.costs.taxesPercent} onChange={value => patch('costs', 'taxesPercent', value)} />
-              <PercentField label="Custo do capital parado (% ao mês)" ariaLabel="Custo do capital parado" value={evaluation.costs.capitalMonthlyRatePercent} onChange={value => patch('costs', 'capitalMonthlyRatePercent', value)} hint="Aplicado sobre o valor investido no veículo." />
+              {evaluation.mode !== 'consignacao' && (
+                <PercentField label="Custo do capital parado (% ao mês)" ariaLabel="Custo do capital parado" value={evaluation.costs.capitalMonthlyRatePercent} onChange={value => patch('costs', 'capitalMonthlyRatePercent', value)} hint="Aplicado sobre o valor investido no veículo." />
+              )}
             </>}
             <PercentField label="Margem alvo sobre a venda (%)" ariaLabel="Margem alvo sobre a venda" value={evaluation.targetMarginPct} onChange={value => patch(null, 'targetMarginPct', value)} hint="Percentual sobre o preço de venda." />
-            <PercentField label="Margem mínima / piso (%)" ariaLabel="Margem mínima" value={evaluation.minMarginPct} onChange={value => patch(null, 'minMarginPct', value)} hint="Opcional: define o teto máximo absoluto." />
-            <PercentField label="Folga de negociação para proposta inicial (%)" ariaLabel="Folga de negociação" value={evaluation.negotiationSlackPct} onChange={value => patch(null, 'negotiationSlackPct', value)} hint="Abre a conversa abaixo do valor alvo." />
+            {evaluation.mode === 'captacao' && <>
+              <PercentField label="Margem mínima / piso (%)" ariaLabel="Margem mínima" value={evaluation.minMarginPct} onChange={value => patch(null, 'minMarginPct', value)} hint="Opcional: define o teto máximo absoluto." />
+              <PercentField label="Folga de negociação para proposta inicial (%)" ariaLabel="Folga de negociação" value={evaluation.negotiationSlackPct} onChange={value => patch(null, 'negotiationSlackPct', value)} hint="Abre a conversa abaixo do valor alvo." />
+            </>}
+          </div>
+
+          <div className="mt-4 grid gap-3 border-t border-[#efe1c4] pt-4 sm:grid-cols-2" data-fipe-commercial-terms>
+            <label className={labelCls}>Condição de pagamento (para Visão Cliente)
+              <select aria-label="Condição de pagamento" value={evaluation.paymentCondition} onChange={e => patch(null, 'paymentCondition', e.target.value)} className={field}>
+                {PAYMENT_OPTIONS.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+              </select>
+            </label>
+            <TextField label="Validade da proposta (dias)" ariaLabel="Validade da proposta" value={evaluation.validityDays} onChange={value => patch(null, 'validityDays', value.replace(/\D/g, ''))} placeholder="7" />
+            <TextField label="Resumo de entrada / parcelas" ariaLabel="Resumo de entrada e parcelas" value={evaluation.installmentSummary} onChange={value => patch(null, 'installmentSummary', value)} placeholder="Ex.: Entrada R$ 30.000 + 48x" />
+            <TextField label="Avaliação da troca (se houver)" ariaLabel="Avaliação da troca" value={evaluation.tradeInSummary} onChange={value => patch(null, 'tradeInSummary', value)} placeholder="Ex.: Civic 2020 avaliado em R$ 82.000" />
+            <label className={`${labelCls} sm:col-span-2`}>Observações comerciais para o cliente
+              <textarea rows={2} maxLength={400} aria-label="Observações comerciais para o cliente" value={evaluation.clientNotes} onChange={e => patch(null, 'clientNotes', e.target.value)} className={field} placeholder="Texto exibido na Visão Cliente, WhatsApp e PDF." />
+            </label>
+            {canViewInternal && (
+              <label className={`${labelCls} sm:col-span-2`}>Comentários internos (restrito à gerência/proprietário)
+                <textarea rows={2} maxLength={400} aria-label="Comentários internos da avaliação" value={evaluation.internalNotes} onChange={e => patch(null, 'internalNotes', e.target.value)} className={field} placeholder="Anotação interna de piso/risco — nunca aparece na Visão Cliente." />
+              </label>
+            )}
           </div>
         </div>
       </section>
 
       <div className="space-y-4">
-        {error && <p role="alert" className="rounded-xl border border-[#e3b7a8] bg-[#fdf0ec] px-4 py-3 text-sm font-semibold text-[#a8321f]">{error}</p>}
-        <FipeProposalCard result={result} evaluation={evaluation} proposal={proposal} view={view} onViewChange={setView}
-          onSave={handleSave} onCopy={handleCopy} onPdf={handlePdf} onConvert={handleConvert} saved={saved} />
+        {error && <p role="alert" className="rounded-xl border border-[#b3261e] bg-[#fdeceb] px-4 py-3 text-sm font-semibold text-[#b3261e]">{error}</p>}
+        <FipeProposalCard
+          result={result}
+          evaluation={evaluation}
+          proposal={proposal}
+          view={view}
+          onViewChange={setView}
+          canViewInternal={canViewInternal}
+          onSave={handleSave}
+          onCopy={handleCopy}
+          onPdf={handlePdf}
+          onConvert={handleConvert}
+          saved={saved}
+        />
       </div>
     </div>
 
@@ -348,24 +531,22 @@ export function FipePricingView({ storeKey = 'autoelite', vehicles = [], dealers
 
     <p className="text-xs text-[#8a6a3a]">A DRE gerencial e esta proposta não substituem parecer contábil, auditoria nem apuração fiscal oficial. Regras fiscais e trabalhistas devem ser validadas pelo contador e pelo advogado da loja.</p>
 
-    {showParams && <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Parâmetros da Loja">
-      <div className="my-8 w-full max-w-lg rounded-2xl border border-[#e8d5a8] bg-[#fffaf0] shadow-2xl">
-        <div className="flex items-start justify-between gap-4 border-b border-[#f0e2c4] p-5">
-          <div><h2 className="text-lg font-bold text-[#4a3413]">Parâmetros da Loja</h2><p className="text-xs text-[#8a6a3a]">Lidos das abas DRE &amp; Comissionamento e Precificador de Mercado.</p></div>
-          <button type="button" onClick={() => setShowParams(false)} aria-label="Fechar" className="rounded-lg p-2 text-[#6b4310] hover:bg-[#f7e7c6]">×</button>
-        </div>
-        <div className="space-y-2 p-5 text-sm" data-fipe-store-params>
-          <p className="flex justify-between gap-2"><span className="text-[#7a5a2e]">Comissão vigente (DRE)</span><strong>{storeParams.commissionPercent ? `${storeParams.commissionPercent}%` : 'não configurada'}</strong></p>
-          <p className="flex justify-between gap-2"><span className="text-[#7a5a2e]">Impostos sobre vendas (DRE)</span><strong>{storeParams.taxPercent ? `${storeParams.taxPercent}%` : 'não configurado'}</strong></p>
-          <p className="flex justify-between gap-2"><span className="text-[#7a5a2e]">Capital parado ao mês</span><strong>{storeParams.capitalMonthlyRatePercent ? `${storeParams.capitalMonthlyRatePercent}%` : 'não configurado'}</strong></p>
-          <p className="flex justify-between gap-2"><span className="text-[#7a5a2e]">Margem desejada padrão</span><strong>{storeParams.desiredMarginPercent ? `${storeParams.desiredMarginPercent}%` : 'não configurada'}</strong></p>
-          <p className="flex justify-between gap-2"><span className="text-[#7a5a2e]">Desconto médio de fechamento</span><strong>{storeParams.closingDiscountPercent ? `${storeParams.closingDiscountPercent}%` : 'não configurado'}</strong></p>
-        </div>
-        <div className="flex justify-end gap-2 border-t border-[#f0e2c4] p-5">
-          <button type="button" onClick={() => setShowParams(false)} className={secondary}>Cancelar</button>
-          <button type="button" onClick={applyStoreParams} className={primary}><Calculator className="h-4 w-4" />Aplicar aos custos</button>
-        </div>
+    <PortalModal open={showParams} onClose={() => setShowParams(false)} ariaLabel="Parâmetros da Loja">
+      <div className="flex items-start justify-between gap-4 border-b border-[#f0e2c4] p-5">
+        <div><h2 className="text-lg font-bold text-[#4a3413]">Parâmetros da Loja</h2><p className="text-xs text-[#8a6a3a]">Lidos das abas DRE &amp; Comissionamento e Precificador de Mercado.</p></div>
+        <button type="button" onClick={() => setShowParams(false)} aria-label="Fechar" className="rounded-lg p-2 text-[#6b4310] hover:bg-[#f7e7c6]">×</button>
       </div>
-    </div>}
+      <div className="space-y-2 p-5 text-sm" data-fipe-store-params>
+        <p className="flex justify-between gap-2"><span className="text-[#7a5a2e]">Comissão vigente (DRE)</span><strong>{storeParams.commissionPercent ? `${storeParams.commissionPercent}%` : 'não configurada'}</strong></p>
+        <p className="flex justify-between gap-2"><span className="text-[#7a5a2e]">Impostos sobre vendas (DRE)</span><strong>{storeParams.taxPercent ? `${storeParams.taxPercent}%` : 'não configurado'}</strong></p>
+        <p className="flex justify-between gap-2"><span className="text-[#7a5a2e]">Capital parado ao mês</span><strong>{storeParams.capitalMonthlyRatePercent ? `${storeParams.capitalMonthlyRatePercent}%` : 'não configurado'}</strong></p>
+        <p className="flex justify-between gap-2"><span className="text-[#7a5a2e]">Margem desejada padrão</span><strong>{storeParams.desiredMarginPercent ? `${storeParams.desiredMarginPercent}%` : 'não configurada'}</strong></p>
+        <p className="flex justify-between gap-2"><span className="text-[#7a5a2e]">Desconto médio de fechamento</span><strong>{storeParams.closingDiscountPercent ? `${storeParams.closingDiscountPercent}%` : 'não configurado'}</strong></p>
+      </div>
+      <div className="flex justify-end gap-2 border-t border-[#f0e2c4] p-5">
+        <button type="button" onClick={() => setShowParams(false)} className={secondary}>Cancelar</button>
+        <button type="button" onClick={applyStoreParams} className={primary}><Calculator className="h-4 w-4" />Aplicar aos custos</button>
+      </div>
+    </PortalModal>
   </div>;
 }

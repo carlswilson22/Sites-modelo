@@ -8,7 +8,7 @@ const REQUIRED_TEXT = {
 };
 
 // Os mesmos limites numéricos do servidor, com campos essenciais obrigatórios no painel.
-export function validateVehicleForm(vehicle, currentYear = new Date().getFullYear(), { requireEntryDate = false, requireOwnershipDetails = false } = {}) {
+export function validateVehicleForm(vehicle, currentYear = new Date().getFullYear(), { requireEntryDate = false, requireOwnershipDetails = false, supportsArmoring = true } = {}) {
   const errors = {};
   for (const [field, [label, max]] of Object.entries(REQUIRED_TEXT)) {
     const value = String(vehicle[field] ?? '').trim();
@@ -51,9 +51,9 @@ export function validateVehicleForm(vehicle, currentYear = new Date().getFullYea
   }
   if (String(vehicle.notes ?? '').length > 2000) errors.notes = 'A descrição deve ter no máximo 2.000 caracteres.';
   if (requireOwnershipDetails) {
-    Object.assign(errors, validateExtraVehicleFields(vehicle));
+    Object.assign(errors, validateExtraVehicleFields(vehicle, { supportsArmoring }));
   } else {
-    const extra = validateExtraVehicleFields({ ...vehicle, ownership_type: 'proprio', blindado: false, armored: false });
+    const extra = validateExtraVehicleFields({ ...vehicle, ownership_type: 'proprio', blindado: false, armored: false }, { supportsArmoring });
     Object.assign(errors, extra);
   }
   return errors;

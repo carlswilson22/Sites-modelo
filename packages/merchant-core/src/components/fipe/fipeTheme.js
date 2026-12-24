@@ -6,5 +6,5 @@ export const secondary = 'inline-flex min-h-11 items-center gap-2 rounded-lg bor
 export const label = 'block text-sm font-medium text-[#5b3a12]';
 export const hint = 'mt-1 block text-xs font-normal text-[#8a6a3a]';
 export const sectionTitle = 'flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-[#8a6a3a]';
-export const positive = 'text-[#1f7a3d]';
-export const negative = 'text-[#a8321f]';
+export const positive = 'text-[#7a4a12]';
+export const negative = 'text-[#b3261e]';

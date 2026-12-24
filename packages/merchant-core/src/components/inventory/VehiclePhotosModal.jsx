@@ -6,12 +6,15 @@ import { MerchantModalTransition } from '../common/MerchantModalTransition';
 import { VehiclePhotoInspection } from '../common/VehiclePhotoInspection';
 import { VehicleImage } from '../common/VehicleImage';
 import { isRemote } from '../../services/remote';
-import { RECOMMENDED_PHOTO_ANGLES } from '../../utils/inventoryLifecycle';
+import { recommendedPhotoAngles } from '../../utils/inventoryLifecycle';
+import { getStoreCapabilities } from '../../utils/storeCapabilities';
 import { processVehiclePhotos, blurPlateRegion, MAX_VEHICLE_PHOTOS } from '../../utils/vehiclePhotos';
 
 export function VehiclePhotosModal({
   open,
   vehicle,
+  storeKey = '',
+  supportsArmoring,
   photos = [],
   setPhotos,
   photoReview,
@@ -27,11 +30,12 @@ export function VehiclePhotosModal({
   onClose,
   onSave
 }) {
+  const photoAngles = recommendedPhotoAngles({ supportsArmoring: supportsArmoring ?? getStoreCapabilities(storeKey).supportsArmoring });
   const [dragIndex, setDragIndex] = useState(null);
   const [dropActive, setDropActive] = useState(false);
   const [blurringIndex, setBlurringIndex] = useState(null);
   const [checkedAngles, setCheckedAngles] = useState(() => new Set(
-    RECOMMENDED_PHOTO_ANGLES.slice(0, Math.min(photos.length, RECOMMENDED_PHOTO_ANGLES.length)).map(a => a.id)
+    photoAngles.slice(0, Math.min(photos.length, photoAngles.length)).map(a => a.id)
   ));
 
   const processFiles = async (files) => {
@@ -252,13 +256,13 @@ export function VehiclePhotosModal({
                   <div className="text-xs font-bold uppercase tracking-wide text-[#8a6a3a]">Roteiro de Ângulos</div>
                   <p className="text-[11px] text-[#7a5a2e]">Conferência visual para aumentar a conversão do anúncio:</p>
                   <ul className="space-y-1.5">
-                    {RECOMMENDED_PHOTO_ANGLES.map(angle => {
+                    {photoAngles.map(angle => {
                       const done = checkedAngles.has(angle.id);
                       return (
                         <li key={angle.id}>
                           <label className="flex items-center gap-2 text-xs text-[#4a3413] cursor-pointer">
                             <input type="checkbox" checked={done} onChange={() => toggleAngle(angle.id)} />
-                            <span className={done ? 'font-semibold text-[#0f7a52]' : ''}>{angle.label}</span>
+                            <span className={done ? 'font-semibold text-[#7a4a12]' : ''}>{angle.label}</span>
                           </label>
                         </li>
                       );

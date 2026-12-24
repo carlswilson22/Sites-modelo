@@ -1,9 +1,11 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Paperclip, Save, X } from 'lucide-react';
 import {
   ACQUISITION_ROLES, FINANCE_CATEGORIES, FINANCE_KINDS, PAYMENT_METHODS, PAYMENT_STATUS, RESPONSIBILITIES,
   formatBrl, maskAmountInput, parseAmount, validateEntry
 } from '../../utils/financeLedger.js';
+import { useFormDraft } from '../../hooks/useFormDraft.js';
+import { FormDraftBanner } from '../common/FormDraftBanner.jsx';
 import { finField, finHint, finLabel, finPrimary, finSecondary } from './financeTheme.js';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -18,23 +20,49 @@ export function blankEntry(scope = 'vehicle') {
   };
 }
 
-export function FinanceEntryForm({ scope = 'vehicle', vehicleId = null, consigned = false, initial, onSubmit, onCancel, saving = false }) {
-  const [form, setForm] = useState(() => initial || blankEntry(scope));
+export function FinanceEntryForm({
+  storeKey = 'default',
+  recordId = 'novo',
+  scope = 'vehicle',
+  vehicleId = null,
+  consigned = false,
+  initial,
+  onSubmit,
+  onCancel,
+  saving = false
+}) {
+  const baseline = useMemo(() => initial || blankEntry(scope), [initial, scope]);
+  const [form, setForm] = useState(() => baseline);
   const [error, setError] = useState('');
   const fileRef = useRef(null);
   const set = patch => setForm(current => ({ ...current, ...patch }));
   const categories = Object.entries(FINANCE_CATEGORIES)
     .filter(([, meta]) => (scope === 'store' ? meta.group === 'fixa' : meta.group !== 'fixa'));
 
-  const submit = event => {
+  const draft = useFormDraft({
+    storeKey,
+    formId: `finance_${scope}`,
+    recordId: `${vehicleId || 'store'}_${recordId || 'novo'}`,
+    value: form,
+    baseline,
+    onRestore: restored => setForm({ ...baseline, ...restored })
+  });
+
+  const submit = async event => {
     event.preventDefault();
     try {
       const clean = validateEntry(form, { vehicleId: scope === 'store' ? null : vehicleId, consigned });
       setError('');
-      onSubmit(clean);
+      await onSubmit(clean);
+      draft.clearDraft();
     } catch (failure) {
       setError(failure.message);
     }
+  };
+
+  const handleCancel = () => {
+    draft.clearDraft();
+    onCancel?.();
   };
 
   const attach = file => {
@@ -47,6 +75,13 @@ export function FinanceEntryForm({ scope = 'vehicle', vehicleId = null, consigne
   };
 
   return <form onSubmit={submit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div className="sm:col-span-2">
+      <FormDraftBanner
+        hasDraft={draft.hasDraft}
+        quotaWarning={draft.quotaWarning}
+        onDiscard={() => draft.discardDraft(() => setForm(baseline))}
+      />
+    </div>
     <label className={finLabel}>Tipo de lançamento
       <select value={form.kind} onChange={event => set({ kind: event.target.value })} className={finField}>
         {FINANCE_KINDS.filter(kind => scope === 'store' ? kind.id !== 'aquisicao' : true)
@@ -113,19 +148,19 @@ export function FinanceEntryForm({ scope = 'vehicle', vehicleId = null, consigne
       <span className={finHint}>Gastos abatidos do repasse não reduzem a receita líquida da loja.</span>
     </label>}
     {form.category === 'comissao_dsr' && <label className="flex items-start gap-2 text-sm text-[#5b3a12] sm:col-span-2">
-      <input type="checkbox" checked={form.auto} onChange={event => set({ auto: event.target.checked })} className="mt-1 h-4 w-4 accent-[#0f7a52]" />
+      <input type="checkbox" checked={form.auto} onChange={event => set({ auto: event.target.checked })} className="mt-1 h-4 w-4 accent-[#7a4a12]" />
       <span>Automático — já calculada na aba DRE &amp; Comissionamento<span className={finHint}>Marcado como automático, o lançamento não entra em dobro no CMV nem nas despesas variáveis da DRE.</span></span>
     </label>}
     {scope === 'store' && <label className="flex items-start gap-2 text-sm text-[#5b3a12] sm:col-span-2">
-      <input type="checkbox" checked={form.recurring} onChange={event => set({ recurring: event.target.checked })} className="mt-1 h-4 w-4 accent-[#0f7a52]" />
+      <input type="checkbox" checked={form.recurring} onChange={event => set({ recurring: event.target.checked })} className="mt-1 h-4 w-4 accent-[#7a4a12]" />
       <span>Recorrente mensal<span className={finHint}>Gera provisão “A pagar” para o próximo mês ao salvar.</span></span>
     </label>}
-    <label className={`${finLabel} sm:col-span-2`}>Observações internas
-      <textarea rows={2} maxLength={500} value={form.notes} onChange={event => set({ notes: event.target.value })} className={finField} />
+    <label className={`${finLabel} sm:col-span-2`}>Comentário interno (uso exclusivo da equipe)
+      <textarea rows={2} maxLength={500} aria-label="Comentário interno" value={form.notes || ''} onChange={event => set({ notes: event.target.value })} className={finField} placeholder="Anote detalhes internos de negociação/oficina. Nunca sai em fichas ou PDFs de cliente." />
     </label>
     {error && <p role="alert" className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-sm text-rose-700 sm:col-span-2">{error}</p>}
     <div className="flex justify-end gap-3 sm:col-span-2">
-      <button type="button" onClick={onCancel} className={finSecondary}>Cancelar</button>
+      <button type="button" onClick={handleCancel} className={finSecondary}>Cancelar</button>
       <button type="submit" disabled={saving} className={finPrimary}><Save className="h-4 w-4" />{saving ? 'Salvando…' : 'Salvar lançamento'}</button>
     </div>
   </form>;
