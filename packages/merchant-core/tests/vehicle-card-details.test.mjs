@@ -65,6 +65,7 @@ test('VehicleCardDetails remove pílulas/fundos coloridos, evita quebras e respe
       stdin: {
         contents: `
           export { VehicleCardDetails } from './packages/merchant-core/src/components/common/VehicleCardDetails.jsx';
+          export { ModelCard } from './sites/portal/src/components/ModelCard.jsx';
         `,
         resolveDir: process.cwd(),
         loader: 'jsx'
@@ -75,7 +76,8 @@ test('VehicleCardDetails remove pílulas/fundos coloridos, evita quebras e respe
       write: false,
       logLevel: 'silent',
       loader: { '.css': 'empty', '.jpg': 'dataurl' },
-      external: ['react', 'react-dom', 'react-dom/client', 'lucide-react']
+      external: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
+      define: { 'import.meta.env.BASE_URL': JSON.stringify('/') }
     });
     const mod = { exports: {} };
     new Function('require', 'module', 'exports', compiled.outputFiles[0].text)(require, mod, mod.exports);
@@ -113,20 +115,38 @@ test('VehicleCardDetails remove pílulas/fundos coloridos, evita quebras e respe
       assert.ok(technical.textContent.includes('1.2 Turbo 3 cil.'));
       assert.ok(technical.textContent.includes('133 cv'));
 
-      // 4. Camada 3 — lista vertical compacta sem pílula, até 2 itens + contador +N
+      // 4. Camada 3 — lista vertical compacta sem pílula, até 2 itens e sem indicador "+N itens no anúncio"
       const optionsList = details.querySelector('ul[aria-label="Opcionais em destaque"]');
       const items = [...optionsList.querySelectorAll('li')];
       assert.equal(items.length, 2);
       assert.ok(items.every(li => li.className.includes('text-left') && !li.className.includes('rounded-full')));
       assert.ok(items[1].textContent.includes('Alerta de Colisão Frontal com Frenagem Autônoma'));
+      assert.equal(/item no anúncio|itens no anúncio/i.test(details.textContent), false, `${themeVariant}: não deve exibir +N itens no anúncio`);
 
       if (themeVariant === 'editorial') {
         assert.equal(details.textContent.includes('Blindagem'), false, 'editorial não deve exibir referência de blindagem');
-        assert.ok(details.textContent.includes('+1 item no anúncio'));
-      } else {
-        assert.ok(details.textContent.includes('+2 itens no anúncio'));
       }
     }
+
+    // 5. Portal Hub ModelCard sem ícones de correto ao lado dos destaques
+    await act(async () => {
+      root.render(React.createElement(mod.exports.ModelCard, {
+        model: {
+          id: 'auto-dealership',
+          title: 'Enterprise Basic',
+          tagline: 'Vitrine direta',
+          tier: 'Basic',
+          badge: 'Pacote Basic',
+          status: 'available',
+          path: 'auto-dealership/',
+          description: 'Descrição teste',
+          features: ['Item 1', 'Item 2']
+        }
+      }));
+    });
+    const portalFeatures = container.querySelector('ul');
+    assert.ok(portalFeatures);
+    assert.equal(portalFeatures.querySelector('svg'), null, 'Destaques do Portal Hub não devem conter ícones SVG ao lado');
 
     await act(async () => { root.unmount(); });
   } finally {

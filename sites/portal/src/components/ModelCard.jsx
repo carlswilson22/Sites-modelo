@@ -1,5 +1,5 @@
 import React from 'react';
-import { ExternalLink, Check, Clock } from 'lucide-react';
+import { ExternalLink, Clock } from 'lucide-react';
 import { ModelPreview } from './ModelPreview';
 
 export const ModelCard = ({ model }) => {
@@ -34,9 +34,8 @@ export const ModelCard = ({ model }) => {
 
       <div className="mx-6 mt-6 mb-6 sm:mx-7">
         <h3 className="text-sm font-bold text-slate-700 mb-3">Destaques inclusos</h3>
-        <ul className="space-y-3">
-          {model.features.map((feature, index) => <li key={index} className="flex items-start gap-2 text-sm leading-relaxed text-slate-700">
-            <Check className="w-4 h-4 text-emerald-700 shrink-0 mt-1" aria-hidden="true" />
+        <ul className="space-y-2.5">
+          {model.features.map((feature, index) => <li key={index} className="text-sm leading-relaxed text-slate-700">
             <span>{feature}</span>
           </li>)}
         </ul>

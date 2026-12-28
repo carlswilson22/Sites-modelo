@@ -37,7 +37,6 @@ export function VehicleCardDetails({ vehicle, themeVariant = '', maxOptions = MA
   )];
 
   const visibleOptions = uniqueOptions.slice(0, maxOptions);
-  const extraOptionsCount = Math.max(0, uniqueOptions.length - visibleOptions.length);
 
   return (
     <div
@@ -88,7 +87,7 @@ export function VehicleCardDetails({ vehicle, themeVariant = '', maxOptions = MA
 
       {/* Camada 3 — Opcionais em lista vertical compacta sem pílulas */}
       {visibleOptions.length > 0 && (
-        <div data-card-layer="options" className="space-y-1 pt-0.5">
+        <div data-card-layer="options" className="pt-0.5">
           <ul
             aria-label="Opcionais em destaque"
             className="space-y-1 text-xs leading-snug"
@@ -101,11 +100,6 @@ export function VehicleCardDetails({ vehicle, themeVariant = '', maxOptions = MA
               </li>
             ))}
           </ul>
-          {extraOptionsCount > 0 && (
-            <p className="pl-[22px] text-[11px] font-medium" style={{ color: 'var(--store-copy)' }}>
-              +{extraOptionsCount} {extraOptionsCount === 1 ? 'item no anúncio' : 'itens no anúncio'}
-            </p>
-          )}
         </div>
       )}
     </div>
