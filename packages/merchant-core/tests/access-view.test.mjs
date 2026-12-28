@@ -293,7 +293,7 @@ test('AccessView em modo demonstração respeita visibilidade por perfil, sideba
     assert.equal(container.textContent.includes('Histórico de acessos e eventos de segurança'), false);
     await act(async () => { root.unmount(); root = null; });
 
-    // Atendente: NÃO vê lista de usuários, histórico nem Matriz de permissões; vê apenas Minha conta e próprias sessões
+    // Atendente: NÃO vê lista de usuários, sessões ativas, histórico nem Matriz de permissões; vê apenas Minha conta
     window.sessionStorage.setItem(
       'store_access_autoelite',
       JSON.stringify({
@@ -313,7 +313,9 @@ test('AccessView em modo demonstração respeita visibilidade por perfil, sideba
         )
       );
     });
-    await wait(() => container.textContent.includes('Sessões ativas e dispositivos conectados'), 'sessões para atendente');
+    await wait(() => container.textContent.includes('Minha conta e segurança pessoal'), 'minha conta para atendente');
+    assert.equal(container.textContent.includes('Sessões ativas e dispositivos conectados'), false);
+    assert.equal(container.textContent.includes('Encerrar todas as outras sessões'), false);
     assert.equal(container.textContent.includes('Usuários do painel'), false);
     assert.equal(container.textContent.includes('Histórico de acessos e eventos de segurança'), false);
     assert.equal(container.textContent.includes('Matriz de permissões por perfil'), false);

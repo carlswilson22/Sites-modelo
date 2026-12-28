@@ -43,13 +43,13 @@ export function AccessView({ storeKey = 'default', onDirtyChange }) {
       const ov = await apiClient.getAccessOverview(storeKey, user);
       setOverview(ov);
 
-      const sessRes = await apiClient.getAccessSessions(storeKey, user);
-      setSessions(sessRes?.sessions || []);
-
       if (canManageUsers) {
+        const sessRes = await apiClient.getAccessSessions(storeKey, user);
+        setSessions(sessRes?.sessions || []);
         const uRes = await apiClient.getAccessUsers(storeKey, user);
         setUsersData(uRes);
       } else {
+        setSessions([]);
         setUsersData({ users: [], capacity: null, manageableRoles: [] });
       }
 
@@ -190,7 +190,9 @@ export function AccessView({ storeKey = 'default', onDirtyChange }) {
             )}
           </div>
           <p className="text-sm text-slate-300">
-            Controle de equipe, troca de senha, sessões ativas e transparência de permissões do painel da loja.
+            {canManageUsers
+              ? 'Controle de equipe, troca de senha, sessões ativas e transparência de permissões do painel da loja.'
+              : 'Dados da sua conta e alteração de senha do painel da loja.'}
           </p>
         </div>
 
@@ -332,13 +334,15 @@ export function AccessView({ storeKey = 'default', onDirtyChange }) {
             />
           )}
 
-          {/* Sessões ativas e dispositivos conectados */}
-          <AccessSessionsSection
-            actorRole={role}
-            sessions={sessions}
-            onRevokeSession={handleRevokeSession}
-            onRevokeOthers={handleRevokeOthers}
-          />
+          {/* Sessões ativas e dispositivos conectados (somente proprietário e gerente) */}
+          {canManageUsers && (
+            <AccessSessionsSection
+              actorRole={role}
+              sessions={sessions}
+              onRevokeSession={handleRevokeSession}
+              onRevokeOthers={handleRevokeOthers}
+            />
+          )}
 
           {/* Histórico de acessos e segurança (exclusivo proprietário) */}
           {isOwner && (
