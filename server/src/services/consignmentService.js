@@ -15,6 +15,7 @@ import {
   validateAndNormalizeConsignmentInput
 } from './consignmentsCalculator.js';
 import { audit, parseJson } from '../routes/util.js';
+import { storeIsoDate } from '../../../packages/merchant-core/src/utils/exportNaming.js';
 
 const CONSIGNMENT_STATUSES = ['ativo', 'liquidado', 'cancelado', 'devolvido'];
 const DAY = 86400000;
@@ -206,9 +207,9 @@ export function createOrUpdateConsignment(db, user, rawBody, ip) {
 
   const n = validation.normalized;
   const existing = db.prepare('SELECT id, contract_code FROM consignments WHERE vehicle_id = ?').get(parsedVehicleId);
-  const year = new Date().getFullYear();
+  const issuedAt = storeIsoDate();
+  const year = Number(issuedAt.slice(0, 4));
   const contractCode = existing?.contract_code || nextConsignmentCode(db, year);
-  const issuedAt = new Date().toISOString().slice(0, 10);
 
   const settlement = calculateConsignmentSettlement({
     vehiclePrice: n.advertised_price,

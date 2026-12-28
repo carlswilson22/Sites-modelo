@@ -188,12 +188,7 @@ test('Mercado, funil e exportação', async () => {
   assert.ok(found && found.suggestedDiscountPercent === 7 && found.suggestedNewPrice === 27900);
   assert.ok(funnel.staleVehiclesAlert.rule.includes('regra fixa'));
 
-  const exported = await (await call('GET', '/api/tier3/portals/export', undefined, manager)).json();
-  assert.deepStrictEqual(exported.manifest.availablePortals, [], 'sem prometer adaptadores de portais');
-  assert.ok(!JSON.stringify(exported).includes('adaptador_pronto'));
-  const csv = await call('GET', '/api/tier3/portals/export?format=csv', undefined, manager);
-  assert.ok((await csv.text()).startsWith('ID;Titulo'));
-  assert.strictEqual((await call('GET', '/api/tier3/portals/export', undefined, attendant)).status, 403);
+  assert.strictEqual((await call('GET', '/api/tier3/portals/export', undefined, owner)).status, 404);
 });
 
 test('Instagram: não registra publicação sem veículo válido e nunca simula sucesso', async () => {

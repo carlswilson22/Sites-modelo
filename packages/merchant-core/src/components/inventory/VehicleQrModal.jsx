@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { QrCode, X, Copy, Printer, Check } from 'lucide-react';
-import { MerchantModalTransition } from '../common/MerchantModalTransition';
+import { PortalModal } from '../common/PortalModal';
 import { encodeQr, qrSvgMarkup } from '../../utils/qrCode';
 import { formatVehicleDisplayName } from '../../utils/inventoryLifecycle';
 
@@ -33,16 +33,13 @@ export function VehicleQrModal({ open, vehicle, url = '', onClose, onPrint }) {
   };
 
   return (
-    <MerchantModalTransition open={open}>
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70">
-          <div
-            data-vehicle-qr-modal
-            role="dialog"
-            aria-modal="true"
-            aria-label="QR Code de pátio"
-            className="w-full max-w-md rounded-2xl border border-[#d8bd85] bg-[#fffaf0] text-[#4a3413] shadow-2xl overflow-hidden"
-          >
+    <PortalModal
+      open={open}
+      onClose={onClose}
+      ariaLabel="QR Code de pátio"
+      panelClassName="my-4 w-full max-w-md overflow-hidden rounded-2xl border border-[#d8bd85] bg-[#fffaf0] text-[#4a3413] shadow-2xl"
+      dialogProps={{ 'data-vehicle-qr-modal': '' }}
+    >
             <div className="flex items-center justify-between gap-3 border-b border-[#e8d5a8] bg-[#fdf3df] p-4">
               <h2 className="flex items-center gap-2 text-base font-bold">
                 <QrCode className="h-5 w-5 text-[#7a4a12]" aria-hidden="true" />
@@ -95,9 +92,6 @@ export function VehicleQrModal({ open, vehicle, url = '', onClose, onPrint }) {
                 </button>
               </div>
             </div>
-          </div>
-        </div>
-      )}
-    </MerchantModalTransition>
+    </PortalModal>
   );
 }

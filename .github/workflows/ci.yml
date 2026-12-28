@@ -32,13 +32,28 @@ jobs:
         run: npm install -D @rollup/rollup-linux-x64-gnu || true
 
       - name: Test merchant data and persistence
+        env:
+          TZ: UTC
         run: npm run test:merchant
+
+      - name: Test backend API and database
+        env:
+          TZ: UTC
+        run: npm run test:server
+
+      - name: Check OpenAPI alignment
+        run: npm run openapi:check
 
       - name: Check site and panel rendering
         run: npm run check:ui
 
       - name: Build all sites
         run: node scripts/build-all.mjs
+
+      - name: Validate production startup
+        env:
+          TZ: UTC
+        run: npm run check:runtime
 
       - name: Verify dist output
         run: |

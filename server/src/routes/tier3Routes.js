@@ -1,7 +1,7 @@
 /**
  * server/src/routes/tier3Routes.js
- * Módulos do Premium: consignação, contratos avançados, financeiro completo, mercado,
- * funil e giro, Stories/Instagram, auditoria e LGPD, exportação do estoque.
+ * Módulos do Premium: consignação, financeiro completo, mercado,
+ * funil e giro, Stories/Instagram, auditoria e LGPD.
  * Acesso e cargo são verificados na política central (policy.js); aqui ficam as regras de negócio.
  */
 import { getDb } from '../database/db.js';
@@ -21,14 +21,11 @@ import {
   updateConsignmentStatus
 } from '../services/consignmentService.js';
 import { calculateSellerCommission } from '../services/commissionCalculator.js';
-import { generateAdvancedContractHtml, generateContractCode } from '../services/advancedContractGenerator.js';
 import { calculateMarketPricing } from '../services/marketPricingService.js';
 import { getInstagramConfigStatus, dispatchInstagramStory } from '../services/instagramAdapter.js';
-import { getPortalAdaptersManifest, exportVehiclesToCsv, exportVehiclesToJson } from '../services/portalExportAdapter.js';
 import { audit, daysInStockSql, sendJson } from './util.js';
 
 const DAY = 86400000;
-const CONTRACT_TYPES = ['consignacao', 'compra_venda_troca', 'termo_aditivo'];
 
 const toId = value => (typeof value === 'string' && /^\d{1,9}$/.test(value) ? Number(value) : value);
 const isId = value => Number.isInteger(value) && value > 0;
@@ -100,54 +97,6 @@ export async function handleTier3Routes(req, res, pathname, body) {
     return sendJson(res, 200, getConsignmentAlerts(db));
   }
 
-  // ---------- Contratos avançados ----------
-  if (pathname === '/api/tier3/contracts/advanced' && req.method === 'POST') {
-    const auth = authenticate(req);
-    if (!auth.authenticated) return sendJson(res, auth.status, { error: auth.error });
-    const { type, tradeVehicle, terms } = body || {};
-    const vehicleId = toId(body?.vehicle_id), clientId = toId(body?.client_id), parentId = toId(body?.parent_contract_id);
-
-    if (!CONTRACT_TYPES.includes(type)) return sendJson(res, 400, { error: `Tipo inválido. Use: ${CONTRACT_TYPES.join(', ')}.` });
-    if (!isId(vehicleId) || !isId(clientId)) return sendJson(res, 400, { error: 'Informe o veículo e o cliente.' });
-    if (terms !== undefined && (typeof terms !== 'object' || terms === null || Array.isArray(terms) || JSON.stringify(terms).length > 20000)) return sendJson(res, 400, { error: 'Termos inválidos.' });
-    if (tradeVehicle !== undefined && (typeof tradeVehicle !== 'object' || tradeVehicle === null || JSON.stringify(tradeVehicle).length > 4000)) return sendJson(res, 400, { error: 'Veículo da troca inválido.' });
-
-    const vehicle = db.prepare('SELECT * FROM vehicles WHERE id = ?').get(vehicleId);
-    const client = db.prepare('SELECT * FROM clients WHERE id = ?').get(clientId);
-    if (!vehicle || !client) return sendJson(res, 404, { error: 'Veículo ou cliente não localizado.' });
-
-    let parent = null;
-    if (type === 'termo_aditivo') {
-      if (typeof terms?.amendmentReason !== 'string' || terms.amendmentReason.trim().length < 5) return sendJson(res, 400, { error: 'Descreva a alteração acordada no termo aditivo (terms.amendmentReason).' });
-      if (!isId(parentId)) return sendJson(res, 400, { error: 'O termo aditivo precisa do contrato original (parent_contract_id).' });
-      parent = db.prepare('SELECT id, code, client_id FROM contracts WHERE id = ?').get(parentId);
-      if (!parent || parent.client_id !== clientId) return sendJson(res, 400, { error: 'Contrato original não encontrado para este cliente.' });
-    }
-
-    const store = storeIdentity();
-    if (!store.cnpj) return sendJson(res, 409, { error: 'Cadastre o CNPJ e o endereço da loja em Configurações antes de emitir contratos.' });
-
-    let saved = null;
-    for (let attempt = 0; attempt < 3 && !saved; attempt += 1) {
-      const next = (db.prepare('SELECT COALESCE(MAX(id), 0) AS last FROM contracts').get().last || 0) + 1 + attempt;
-      const code = generateContractCode('CTR-EXP', next);
-      const html = generateAdvancedContractHtml({
-        type, code, parentCode: parent?.code || null, vehicle, tradeVehicle, terms: terms || {}, store,
-        client: { ...client, cpf_masked: maskCPF(decryptSensitive(client.cpf_encrypted)), address: decryptSensitive(client.address_encrypted) }
-      });
-      try {
-        const result = db.prepare(`INSERT INTO contracts (code, type, vehicle_id, client_id, parent_contract_id, terms_data, status, created_by)
-          VALUES (?, ?, ?, ?, ?, ?, 'emitido', ?)`).run(code, type, vehicleId, clientId, parent?.id || null, JSON.stringify(terms || {}), auth.user.id);
-        saved = { id: Number(result.lastInsertRowid), code, html };
-      } catch (error) {
-        if (!/UNIQUE/i.test(error.message)) throw error;
-      }
-    }
-    if (!saved) return sendJson(res, 409, { error: 'Não foi possível gerar um número único. Tente novamente.' });
-    audit(auth.user, 'EMISSAO_CONTRATO_AVANCADO', 'contracts', saved.id, { code: saved.code, type }, ip());
-    return sendJson(res, 201, saved);
-  }
-
   // ---------- Financeiro completo ----------
   if (pathname === '/api/tier3/financial/full' && req.method === 'GET') {
     const auth = authenticate(req);
@@ -168,13 +117,13 @@ export async function handleTier3Routes(req, res, pathname, body) {
       FROM vehicles v WHERE v.ownership_type = 'parceiro' AND COALESCE(v.lifecycle_status, v.status) NOT IN ('vendido', 'devolvido', 'arquivado')
     `).get();
 
-    // Vendas dos últimos 12 meses, pelo preço efetivamente vendido
+    // Vendas dos últimos 12 meses, pelo preço efetivamente vendido (fuso America/Sao_Paulo)
     const sold = db.prepare(`
       SELECT v.id, v.title, v.ownership_type, v.sold_at, COALESCE(v.sale_price, v.price) AS sale_price,
         COALESCE((SELECT SUM(e.amount) FROM vehicle_expenses e WHERE e.vehicle_id = v.id), 0) AS total_cost,
-        (SELECT COUNT(*) FROM vehicle_expenses e WHERE e.vehicle_id = v.id AND e.category = 'compra') AS has_purchase_cost
+        (SELECT COUNT(*) FROM vehicle_expenses e WHERE e.vehicle_id = v.id AND e.category IN ('compra', 'aquisicao')) AS has_purchase_cost
       FROM vehicles v
-      WHERE v.status = 'vendido' AND COALESCE(v.sold_at, v.updated_at) >= date('now', '-12 months')
+      WHERE COALESCE(v.lifecycle_status, v.status) = 'vendido' AND COALESCE(v.sold_at, v.updated_at) >= datetime('now', '-3 hours', '-12 months')
     `).all();
 
     let grossSales = 0, storeRevenue = 0, result = 0, missingCost = 0, consignedWithoutContract = 0;
@@ -456,29 +405,6 @@ export async function handleTier3Routes(req, res, pathname, body) {
       anonimizados: { cadastro_de_cliente: 1, ...scrubbed },
       mantidos: 'Contratos já emitidos e registros de auditoria são mantidos pelo prazo de guarda legal (art. 16 da LGPD); os documentos emitidos podem conter o nome do titular e devem ser tratados pela loja conforme sua política de retenção.'
     });
-  }
-
-  // ---------- Exportação do estoque (arquivo genérico) ----------
-  if (pathname === '/api/tier3/portals/export' && req.method === 'GET') {
-    const auth = authenticate(req);
-    if (!auth.authenticated) return sendJson(res, auth.status, { error: auth.error });
-    const url = new URL(req.url, 'http://localhost');
-    const format = url.searchParams.get('format') || 'json';
-
-    const vehicles = db.prepare(`
-      SELECT v.*, ${daysInStockSql('v')} AS days_in_stock, (SELECT COUNT(*) FROM vehicle_photos p WHERE p.vehicle_id = v.id AND p.kind = 'photo') AS photos_count
-      FROM vehicles v WHERE v.status = 'disponivel' AND v.is_published = 1
-    `).all();
-
-    if (format === 'csv') {
-      res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="estoque.csv"' });
-      return res.end('﻿' + exportVehiclesToCsv(vehicles));
-    }
-    for (const vehicle of vehicles) {
-      vehicle.photos = db.prepare("SELECT url FROM vehicle_photos WHERE vehicle_id = ? AND kind = 'photo' ORDER BY is_cover DESC, order_index, id").all(vehicle.id).map(photo => photo.url);
-    }
-    const store = storeIdentity();
-    return sendJson(res, 200, { manifest: getPortalAdaptersManifest(), data: exportVehiclesToJson(vehicles, { name: store.name, cnpj: store.cnpj }) });
   }
 
   return false;

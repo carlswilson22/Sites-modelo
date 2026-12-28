@@ -3,11 +3,8 @@
  * formatado para impressão limpa e gravação em PDF nativo (@media print).
  * Todos os campos interpolados são escapados contra XSS antes da renderização.
  */
-import {
-  CONTRACT_LEGAL_DISCLAIMER,
-  escapeContractHtml,
-  formatDateBR
-} from './contractRules.js';
+import { formatDateBR, escapeContractHtml, CONTRACT_LEGAL_DISCLAIMER } from './contractRules.js';
+import { storeIsoDate } from './exportNaming.js';
 
 const money = (value) => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -69,7 +66,7 @@ function buildChecklistRows(v) {
 
 export function generateConsignmentContractHtml({
   code = 'CSG-PREVIEW',
-  issuedAt = new Date().toISOString().slice(0, 10),
+  issuedAt = storeIsoDate(),
   store = {},
   contract = {},
   settlement = null

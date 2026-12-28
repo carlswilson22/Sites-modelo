@@ -9,6 +9,7 @@ import {
   Settings2, ShieldAlert, TrendingUp, Users, Wallet, X
 } from 'lucide-react';
 import { downloadBlob } from '../utils/storyArt.js';
+import { PortalModal } from '../components/common/PortalModal.jsx';
 import { summarizeVehicleFinancial } from '../utils/financial.js';
 import { mergeFixedExpenses } from '../utils/financeLedger.js';
 import { storeSync } from '../services/storeSync.js';
@@ -22,6 +23,8 @@ import {
 } from '../utils/commissionPolicy.js';
 import { buildExportFilename, resolveStoreDisplayName } from '../utils/exportNaming.js';
 import { exportCommissionsCsv, exportDreCsv, exportInventoryCsv } from '../utils/financialExport.js';
+import { buildCommissionExtractPdfBlob } from '../utils/pdfReport.js';
+import { getStoreCapabilities } from '../utils/storeCapabilities.js';
 
 const money = value => (value === null || value === undefined ? '—' : Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }));
 const percent = value => (value === null || value === undefined ? '—' : `${Number(value).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`);
@@ -52,8 +55,8 @@ function NumberField({ label, value, onChange, hint, suffix }) {
 }
 
 function Modal({ title, subtitle, onClose, children, wide }) {
-  return <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={title}>
-    <div className={`my-8 w-full ${wide ? 'max-w-4xl' : 'max-w-2xl'} rounded-2xl border border-[#e8d5a8] bg-[#fffaf0] shadow-2xl`}>
+  return <PortalModal open onClose={onClose} ariaLabel={title} maxWidthClass={wide ? 'max-w-4xl' : 'max-w-2xl'}>
+    <div>
       <div className="flex items-start justify-between gap-4 border-b border-[#f0e2c4] p-5">
         <div>
           <h2 className="text-lg font-bold text-[#4a3413]">{title}</h2>
@@ -63,7 +66,7 @@ function Modal({ title, subtitle, onClose, children, wide }) {
       </div>
       <div className="max-h-[70vh] overflow-y-auto p-5">{children}</div>
     </div>
-  </div>;
+  </PortalModal>;
 }
 
 export function FullFinancialView({ dealership = {}, vehicles = [], storeKey = 'autoelite' }) {
@@ -566,7 +569,30 @@ export function FullFinancialView({ dealership = {}, vehicles = [], storeKey = '
         <p className="text-xs text-[#8a6a3a]">Comissão base {money(detailSeller.commissionBase)} · DSR {money(detailSeller.dsr)} · Total {money(detailSeller.totalGross)}</p>
         <div className="flex gap-2">
           <button type="button" className={secondary} onClick={() => download(exportCommissionsCsv([detailSeller], storeDisplayName, { demo: meta.demo, period: statement.period.label }), buildExportFilename({ dealership, storeKey, docType: `extrato-${detailSeller.name}`, periodLabel: statement.period.label, ext: 'csv' }))}>Exportar Extrato (CSV)</button>
-          <button type="button" className={secondary} onClick={() => window.print()}>Exportar Extrato (PDF)</button>
+          <button type="button" className={secondary} onClick={() => {
+            const themeVariant = getStoreCapabilities(storeKey).variant;
+            const salesRows = detailSeller.sales.map(sale => {
+              const commission = computeSaleCommission(sale, policy, {});
+              return {
+                date: sale.date,
+                vehicle: `${sale.vehicle}${sale.plate ? ` · ${sale.plate}` : ''}`,
+                origin: sale.consigned ? 'Consignado' : 'Próprio',
+                salePrice: sale.salePrice,
+                margin: commission.margin,
+                commissionAmount: commission.amount,
+                fiBonus: commission.fiBonus,
+                statusLabel: COMMISSION_STATUSES.find(item => item.id === sale.status)?.label || '—'
+              };
+            });
+            const blob = buildCommissionExtractPdfBlob({
+              seller: detailSeller,
+              periodLabel: statement.period.label,
+              storeName: storeDisplayName,
+              themeVariant,
+              salesRows
+            });
+            downloadBlob(blob, buildExportFilename({ dealership, storeKey, docType: `extrato-${detailSeller.name}`, periodLabel: statement.period.label, ext: 'pdf' }));
+          }}>Exportar Extrato (PDF)</button>
         </div>
       </div>
     </Modal>}

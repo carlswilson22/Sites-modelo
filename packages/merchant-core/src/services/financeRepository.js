@@ -28,6 +28,29 @@ function sanitize(record, storeKey) {
   };
 }
 
+const SERVER_CATEGORY_MAP = {
+  compra: 'compra',
+  aquisicao: 'compra',
+  aquisicao_veiculo: 'compra',
+  preparacao: 'estetica',
+  pneus_vidros: 'pecas',
+  laudo: 'documentacao',
+  documentacao: 'documentacao',
+  funilaria: 'funilaria',
+  mecanica: 'mecanica',
+  pecas: 'pecas',
+  estetica: 'estetica'
+};
+
+function toServerExpense(record) {
+  return {
+    ...record,
+    vehicle_id: Number(record.vehicle_id),
+    category: SERVER_CATEGORY_MAP[record.category] || 'outros',
+    expense_date: record.expense_date || record.competence_date
+  };
+}
+
 export const financeRepository = {
   get mode() {
     return storeSync.isRemote ? 'cloud' : 'local';
@@ -51,16 +74,23 @@ export const financeRepository = {
       return this.list(storeKey, 'vehicle').filter(item => String(item.vehicle_id) === String(vehicleId));
     }
     const response = await apiClient.getVehicleFinancial(vehicleId);
-    return Array.isArray(response?.expenses) ? response.expenses : [];
+    const list = Array.isArray(response?.expenses) ? response.expenses : [];
+    return list.map(item => ({
+      ...item,
+      competence_date: item.competence_date || item.expense_date || '',
+      payment_date: item.payment_date || item.expense_date || '',
+      status: item.status || 'pago'
+    }));
   },
 
   async save(storeKey, scope, record) {
     if (storeSync.isRemote) {
+      const payload = toServerExpense(record);
       if (record.id) {
-        await apiClient.updateVehicleExpense(record.id, { ...record, vehicle_id: Number(record.vehicle_id) });
+        await apiClient.updateVehicleExpense(record.id, payload);
         return [];
       }
-      await apiClient.createVehicleExpense({ ...record, vehicle_id: Number(record.vehicle_id) });
+      await apiClient.createVehicleExpense(payload);
       return [];
     }
     return storeSync.saveRecord(storeKey, collectionFor(scope), { ...record, store_id: storeKey });

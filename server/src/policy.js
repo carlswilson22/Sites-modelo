@@ -15,7 +15,7 @@ export const POLICY = [
   ['POST', /^\/api\/auth\/change-password$/, { access: 'staff' }],
   // Consulta por placa e exportação: antes da regra pública de /api/vehicles/:slug, senão seriam lidos como slug.
   ['GET', /^\/api\/vehicles\/lookup$/, { access: 'staff', module: 'inventory' }],
-  ['GET', /^\/api\/vehicles\/export$/, { access: 'staff', module: 'inventory' }],
+  ['GET', /^\/api\/vehicles\/export$/, { access: 'staff', roles: GP, module: 'inventory' }],
   ['GET', /^\/api\/vehicles(\/[\w-]+)?$/, { access: 'public' }],
   ['POST', /^\/api\/leads$/, { access: 'public' }],
   ['POST', /^\/api\/track$/, { access: 'public' }],
@@ -112,8 +112,7 @@ export const POLICY = [
   ['POST', /^\/api\/tier3\/instagram\/queue$/, { access: 'staff', roles: GP, module: 'stories' }],
   ['GET', /^\/api\/tier3\/audit$/, { access: 'staff', roles: OWNER, module: 'audit_lgpd' }],
   ['GET', /^\/api\/tier3\/lgpd\/export\/\d+$/, { access: 'staff', roles: OWNER, module: 'audit_lgpd' }],
-  ['POST', /^\/api\/tier3\/lgpd\/anonymize\/\d+$/, { access: 'staff', roles: OWNER, module: 'audit_lgpd' }],
-  ['GET', /^\/api\/tier3\/portals\/export$/, { access: 'staff', roles: GP, module: 'inventory' }]
+  ['POST', /^\/api\/tier3\/lgpd\/anonymize\/\d+$/, { access: 'staff', roles: OWNER, module: 'audit_lgpd' }]
 ];
 
 export function findPolicy(method, pathname) {

@@ -15,10 +15,8 @@ import test from 'node:test';
 import assert from 'node:assert';
 import { calculateConsignmentSettlement, checkConsignmentStatus } from '../src/services/consignmentsCalculator.js';
 import { calculateSellerCommission } from '../src/services/commissionCalculator.js';
-import { generateAdvancedContractHtml, generateContractCode } from '../src/services/advancedContractGenerator.js';
 import { calculateMarketPricing } from '../src/services/marketPricingService.js';
 import { getInstagramConfigStatus, dispatchInstagramStory } from '../src/services/instagramAdapter.js';
-import { exportVehiclesToCsv, exportVehiclesToJson } from '../src/services/portalExportAdapter.js';
 import { assertTier } from '../src/middlewares/tierGate.js';
 import { encryptSensitive, decryptSensitive } from '../src/security/crypto.js';
 
@@ -60,26 +58,6 @@ test('Lote 3 (A1): Regras e cálculos de consignação completa', () => {
   const pastDate = new Date(Date.now() - 5 * 86400000).toISOString().split('T')[0];
   assert.strictEqual(checkConsignmentStatus(futureDate).isExpired, false);
   assert.strictEqual(checkConsignmentStatus(pastDate).isExpired, true);
-});
-
-test('Lote 3 (A2): Contratos avançados com aviso legal e numeração', () => {
-  const code = generateContractCode('CTR-EXP', 42);
-  assert.strictEqual(code, `CTR-EXP-${new Date().getFullYear()}-0042`);
-
-  const html = generateAdvancedContractHtml({
-    type: 'consignacao',
-    code,
-    client: { name: 'João Proprietário', cpf_masked: '123.***.***-99', phone: '1199999999' },
-    vehicle: { title: 'Porsche Macan GTS', price: 540000, km: 15000, year: '2023' },
-    terms: { remunerationType: 'percentual', remunerationValue: 5, serviceFee: 500, dailyStorageFee: 25 }
-  });
-
-  // Validação do aviso legal obrigatório
-  assert.ok(html.includes('minuta-modelo'), 'Contrato deve incluir aviso legal');
-  assert.ok(html.includes('revisada e adequada ao caso concreto por advogado'), 'Deve exigir revisão de advogado');
-  assert.ok(html.includes('CONTRATO DE CONSIGNAÇÃO MERCANTIL'), 'Deve ter o título correto');
-  assert.ok(html.includes('Porsche Macan GTS'), 'Deve conter os dados do veículo');
-  assert.ok(html.includes('1ª testemunha'), 'Deve conter espaço para testemunhas');
 });
 
 test('Lote 3 (A3): Comissionamento de vendedores', () => {
@@ -139,22 +117,6 @@ test('Lote 3 (A7): Adaptador oficial de Instagram sem credenciais', async () => 
   assert.strictEqual(result.success, false);
   assert.strictEqual(result.status, 'nao_configurado');
   assert.strictEqual(result.canManualShare, true);
-});
-
-test('Lote 3 (Export): Exportação de estoque para integração de portais (JSON e CSV)', () => {
-  const dummyVehicles = [
-    { id: 1, title: 'Audi RS6 Avant', version: '4.0 V8 Biturbo', category: 'station_wagon', year: '2022', km: 18000, price: 920000, status: 'disponivel', ownership_type: 'proprio' },
-    { id: 2, title: 'BMW M3 Competition', version: '3.0 Biturbo', category: 'sedan', year: '2023', km: 9500, price: 780000, status: 'disponivel', ownership_type: 'consignado' }
-  ];
-
-  const csv = exportVehiclesToCsv(dummyVehicles);
-  assert.ok(csv.includes('Audi RS6 Avant'));
-  assert.ok(csv.includes('920000'));
-  assert.ok(csv.includes('proprio'));
-
-  const json = exportVehiclesToJson(dummyVehicles, { name: 'Apex Luxury' });
-  assert.strictEqual(json.totalVehicles, 2);
-  assert.strictEqual(json.vehicles[0].priceBrl, 920000);
 });
 
 test('Lote 3 - Barreira de Níveis: Endpoints de Nível 3 retornam 404 em Tier 1 e Tier 2', () => {

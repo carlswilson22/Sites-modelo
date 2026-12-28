@@ -19,7 +19,7 @@ import { buildInventoryCsv } from '../../../packages/merchant-core/src/utils/inv
 const PUBLIC_COLUMNS = [
   'id', 'slug', 'title', 'version', 'brand', 'category', 'year', 'km',
   'transmission', 'fuel', 'color', 'doors', 'engine', 'power', 'price',
-  'original_price', 'highlight', 'status', 'armored', 'tags', 'features',
+  'original_price', 'highlight', 'status', 'tags', 'features',
   'spec_sheet', 'report_data', 'dossier'
 ];
 
@@ -126,8 +126,6 @@ export async function handleInventoryRoutes(req, res, pathname, body) {
       if (ownership) { query += ' AND v.ownership_type = ?'; params.push(ownership); }
       const published = url.searchParams.get('published');
       if (published !== null && published !== '') { query += ' AND v.is_published = ?'; params.push(published === '1' || published === 'true' ? 1 : 0); }
-      const armored = url.searchParams.get('armored');
-      if (armored !== null && armored !== '') { query += ' AND v.armored = ?'; params.push(armored === '1' || armored === 'true' ? 1 : 0); }
     }
     const sort = {
       price_asc: 'v.price ASC',
@@ -142,8 +140,7 @@ export async function handleInventoryRoutes(req, res, pathname, body) {
     // Fotos de todos os veículos da página em uma única consulta (o front monta a galeria sem uma chamada por carro)
     const media = new Map();
     if (rows.length) {
-      const enabled = enabledModules();
-      const wanted = staff || enabled.includes('viewer360') ? "('photo', 'frame360')" : "('photo')";
+      const wanted = staff ? "('photo', 'frame360')" : "('photo')";
       const found = db.prepare(`SELECT id, vehicle_id, url, is_cover, order_index, kind FROM vehicle_photos
         WHERE kind IN ${wanted} AND vehicle_id IN (${rows.map(() => '?').join(',')}) ORDER BY order_index, id`).all(...rows.map(row => row.id));
       for (const item of found) {
@@ -157,7 +154,7 @@ export async function handleInventoryRoutes(req, res, pathname, body) {
       cover_photo: row.cover_photo,
       photos_count: row.photos_count,
       photos: media.get(row.id)?.photos || [],
-      frames360: media.get(row.id)?.frames360 || []
+      frames360: staff ? (media.get(row.id)?.frames360 || []) : []
     })));
   }
 
@@ -177,8 +174,8 @@ export async function handleInventoryRoutes(req, res, pathname, body) {
     }
     const detailOut = { ...hydrate(row, { internal: staff, role: auth.user?.role }), ...mediaFor(db, row.id) };
     if (!staff) {
+      detailOut.frames360 = [];
       const enabled = enabledModules();
-      if (!enabled.includes('viewer360')) detailOut.frames360 = [];
       if (enabled.includes('tco')) {
         const costs = db.prepare('SELECT city_consumption, road_consumption, tank_capacity, avg_maintenance, annual_insurance FROM vehicle_costs WHERE vehicle_id = ?').get(row.id);
         if (costs) detailOut.costs = costs;
@@ -276,10 +273,15 @@ export async function handleInventoryRoutes(req, res, pathname, body) {
       const expiresAt = String(body?.expires_at || '').trim();
       const deposit = Number(body?.deposit_amount || 0);
       if (deposit < 0 || !Number.isFinite(deposit)) return sendJson(res, 400, { error: 'Valor de sinal inválido.' });
+      const prevRes = parseJson(existing.reservation_data, {}) || {};
+      const hasDepositReceipt = body?.has_deposit_receipt !== undefined ? Boolean(body.has_deposit_receipt) : Boolean(prevRes.has_deposit_receipt);
       reservationJson = JSON.stringify({
+        ...prevRes,
         client_name: String(body?.client_name || '').trim().slice(0, 120),
         expires_at: expiresAt.slice(0, 20),
-        deposit_amount: deposit
+        deposit_amount: deposit,
+        has_deposit_receipt: hasDepositReceipt,
+        ...(hasDepositReceipt ? { deposit_receipt_marked_at: prevRes.deposit_receipt_marked_at || new Date().toISOString() } : {})
       });
     } else if (nextLifecycle === 'vendido') {
       const finalPrice = body?.sale_price !== undefined && body?.sale_price !== '' ? Number(body.sale_price) : Number(existing.price);
@@ -343,7 +345,7 @@ export async function handleInventoryRoutes(req, res, pathname, body) {
     // Venda: guarda o preço efetivamente vendido e a data (usados no financeiro, comissões e consignação)
     const previous = db.prepare('SELECT status, lifecycle_status, price, created_at, days_in_stock FROM vehicles WHERE id = ?').get(id);
     if (values.days_in_stock !== undefined && values.entry_date === undefined) {
-      values.days_in_stock = Math.max(0, Number(values.days_in_stock) - (effectiveDaysInStock({ ...previous, days_in_stock: 0 })));
+      values.days_in_stock = Math.max(0, Number(values.days_in_stock) - (effectiveDaysInStock({ ...previous, days_in_stock: 0 }) ?? 0));
     }
     if ((values.lifecycle_status === 'vendido' || values.status === 'vendido') && previous.status !== 'vendido') {
       const informed = body && body.sale_price !== undefined && body.sale_price !== '' ? Number(body.sale_price) : null;

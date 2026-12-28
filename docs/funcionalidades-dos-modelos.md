@@ -60,20 +60,22 @@ Showroom editorial em tons âmbar, com veículos de maior valor, fotos amplas e 
 
 10. **Consignação:** consignante, comissão, taxas, diárias, vigência,
     prazo e cálculo de repasse; gravação local na demonstração.
-11. **Contratos avançados e troca:** disponíveis em Contratos e termos para gerente
-    e proprietário; minutas de consignação, compra/venda com troca e aditivos.
-12. **DRE e comissões:** demonstrativos e relatório bancário com números de
-    exemplo; não consolidam operações locais. Inclui exportação do catálogo
-    em CSV local, sem publicação em portais. Exclusivo do proprietário.
+11. **Contratos e termos (unificado):** disponíveis em Contratos e termos (Recibo de Sinal
+    presencial com marcação automática no estoque, Termo de Vistoria Simples e Contrato de Compra e Venda).
+12. **DRE e comissões:** demonstrativos e relatório bancário calculados sobre o estoque, vendas
+    e lançamentos financeiros da loja (exclusivo do proprietário; gerente visualiza margem bruta
+    e capital imobilizado no Painel de Controle).
 13. **Precificador de mercado e leilão:** referência e concorrentes manuais,
     leilão, liquidez, preparação e margem; cálculo compartilhado com servidor.
     Não pesquisa mercado ou leilões automaticamente. Exibe faixa e mediana dos preços informados, ajustes e estimativa de lance máximo considerando comissão, taxas e transporte.
 14. **Funil de vendas e giro:** etapas, conversão, resposta e estoque parado
-    com números de exemplo; não consolida contatos locais.
+    calculados sobre os contatos e o estoque da loja.
 15. **Estúdio de Stories:** estoque da loja, três layouts, preço/enquadramento
     e PNG 1080 × 1920. Publicação fictícia local, histórico e arte salva;
     não publica no Instagram real.
-Consignações, minutas avançadas, publicações e ações sobre titulares de exemplo
+16. **Gestão de estoque uniforme nos 3 modelos:** sem opções/filtros de blindagem e com opção de
+    marcar/desmarcar **Recibo de Sinal** em veículos reservados.
+Consignações, contratos, publicações e ações sobre titulares de exemplo
 são persistidas por loja no navegador. Limpar os dados pode removê-las.
 As [integrações](manuais-de-integracao.md) detalham servidor e pendências.
 

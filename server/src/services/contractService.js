@@ -343,14 +343,17 @@ export function generateContractTransaction(db, user, rawBody, ip) {
     try {
       const { clientId, clientAction } = upsertBuyerInTransaction(db, input.buyer);
 
+      const code = nextContractCode(db, year, attempt);
+      const issuedAt = new Date().toISOString();
+
       let vehicleStatusUpdate = null;
       if (input.vehicle.vehicleId) {
-        const stockVehicle = db.prepare('SELECT id, title, status, price FROM vehicles WHERE id = ?').get(input.vehicle.vehicleId);
+        const stockVehicle = db.prepare('SELECT id, title, status, lifecycle_status, price, reservation_data FROM vehicles WHERE id = ?').get(input.vehicle.vehicleId);
         if (!stockVehicle) {
           db.exec('ROLLBACK');
           return { status: 404, data: { error: 'Veículo selecionado do estoque não encontrado.' } };
         }
-        if (input.documentType !== 'vistoria_simples' && stockVehicle.status === 'vendido') {
+        if (input.documentType !== 'vistoria_simples' && (stockVehicle.status === 'vendido' || stockVehicle.lifecycle_status === 'vendido')) {
           db.exec('ROLLBACK');
           return {
             status: 409,
@@ -364,26 +367,40 @@ export function generateContractTransaction(db, user, rawBody, ip) {
           if (nextVehicleStatus === 'vendido') {
             db.prepare(`
               UPDATE vehicles
-              SET status = 'vendido', sale_price = ?, sold_at = COALESCE(sold_at, CURRENT_TIMESTAMP), updated_at = CURRENT_TIMESTAMP
+              SET status = 'vendido', lifecycle_status = 'vendido', sale_price = ?, sold_at = COALESCE(sold_at, CURRENT_TIMESTAMP), updated_at = CURRENT_TIMESTAMP
               WHERE id = ?
             `).run(Number((input.commercial.totalCents / 100).toFixed(2)), stockVehicle.id);
+          } else if (nextVehicleStatus === 'reservado') {
+            let prevRes = {};
+            try { prevRes = JSON.parse(stockVehicle.reservation_data || '{}') || {}; } catch { prevRes = {}; }
+            const nextRes = JSON.stringify({
+              ...prevRes,
+              client_name: input.buyer.name,
+              deposit_amount: Number((input.commercial.depositCents / 100).toFixed(2)),
+              ...(input.documentType === 'recibo_sinal'
+                ? { has_deposit_receipt: true, deposit_receipt_code: code, deposit_receipt_marked_at: issuedAt }
+                : {})
+            });
+            db.prepare(`
+              UPDATE vehicles
+              SET status = 'reservado', lifecycle_status = 'reservado', reservation_data = ?, updated_at = CURRENT_TIMESTAMP
+              WHERE id = ?
+            `).run(nextRes, stockVehicle.id);
           } else {
             db.prepare(`
               UPDATE vehicles
-              SET status = ?, updated_at = CURRENT_TIMESTAMP
+              SET status = ?, lifecycle_status = ?, updated_at = CURRENT_TIMESTAMP
               WHERE id = ?
-            `).run(nextVehicleStatus, stockVehicle.id);
+            `).run(nextVehicleStatus, nextVehicleStatus, stockVehicle.id);
           }
           vehicleStatusUpdate = {
             vehicleId: stockVehicle.id,
-            previousStatus: stockVehicle.status,
+            previousStatus: stockVehicle.lifecycle_status || stockVehicle.status,
             newStatus: nextVehicleStatus
           };
         }
       }
 
-      const code = nextContractCode(db, year, attempt);
-      const issuedAt = new Date().toISOString();
       const model = buildStructuredContractModel(input, { code, issuedAt });
       const snapshot = { ...input, buyer: { ...input.buyer, clientId }, model };
       const snapshotEncrypted = encryptSensitive(JSON.stringify(snapshot));

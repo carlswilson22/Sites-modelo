@@ -8,10 +8,10 @@
 import { getDb } from './database/db.js';
 import { getStoreTier } from './middlewares/tierGate.js';
 
-const BASIC = ['dashboard', 'inventory', 'leads', 'financing', 'contracts', 'users', 'settings', 'customers', 'audit_lgpd', 'store_profile', 'access_control'];
+const BASIC = ['dashboard', 'inventory', 'leads', 'agenda', 'financing', 'contracts', 'users', 'settings', 'customers', 'audit_lgpd', 'store_profile', 'access_control'];
 // 04/12/2026: Expert mais valioso (Premium como âncora de preço) e alinhado ao visual panorâmico de referência:
 // funil e giro, comparador, TCO, dossiê, alerta de preço e consultor virtual passaram ao Expert. O 360° foi retirado.
-const EXPERT = [...BASIC, 'clients', 'fipe', 'financial', 'analytics', 'trade_in', 'services', 'favorites', 'funnel',
+const EXPERT = [...BASIC, 'clients', 'olx', 'fipe', 'financial', 'analytics', 'trade_in', 'services', 'favorites', 'funnel',
   'compare', 'tco', 'dossier', 'price_alert', 'virtual_consultant', 'consignments'];
 const PREMIUM = [...EXPERT, 'financial_full', 'market_pricing', 'stories'];
 

@@ -18,7 +18,6 @@ export { FipePricingView } from './pages/FipePricingView';
 export { ContractsView } from './pages/ContractsView';
 export { FinancialView } from './pages/FinancialView';
 export { ConsignmentsView } from './pages/ConsignmentsView';
-export { AdvancedContractsView } from './pages/AdvancedContractsView';
 export { FullFinancialView } from './pages/FullFinancialView';
 export { MarketPricingView } from './pages/MarketPricingView';
 export { SalesFunnelView } from './pages/SalesFunnelView';

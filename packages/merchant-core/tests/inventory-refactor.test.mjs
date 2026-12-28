@@ -252,7 +252,7 @@ test('QR de pátio abre modal com SVG desenhado e URL rastreável', async () => 
       .find(button => button.textContent.includes('QR Code de pátio'));
     assert.ok(qrItem, 'item QR Code de pátio deve existir no menu');
     await click(qrItem);
-    const modal = container.querySelector('[data-vehicle-qr-modal]');
+    const modal = dom.window.document.querySelector('[data-vehicle-qr-modal]');
     return {
       hasModal: Boolean(modal),
       rects: modal ? modal.querySelectorAll('[data-vehicle-qr-image] svg rect').length : 0,

@@ -35,7 +35,7 @@ export const vehiclePrice = vehicle => Number(pick(vehicle, 'price', 'preco')) |
 export const vehicleKm = vehicle => Math.max(0, Number(pick(vehicle, 'km')) || 0);
 export const vehicleYear = vehicle => String(pick(vehicle, 'year', 'ano') || '');
 export const vehiclePlate = vehicle => String(pick(vehicle, 'plate', 'placa') || '');
-export const vehicleDaysInStock = vehicle => getDaysInStock(vehicle) ?? 0;
+export const vehicleDaysInStock = vehicle => getDaysInStock(vehicle);
 export const vehicleStatus = vehicle => vehicleLifecycleStatus(vehicle);
 export const vehicleOrigin = vehicle => ({ proprio: 'Próprio', consignado: 'Consignado', parceiro: 'Parceiro' }[vehicleOwnershipType(vehicle)] || 'Próprio');
 export const vehiclePhotos = vehicle => (Array.isArray(vehicle?.photos) ? vehicle.photos : Array.isArray(vehicle?.imagens) ? vehicle.imagens : []);

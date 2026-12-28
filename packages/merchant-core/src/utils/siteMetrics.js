@@ -1,3 +1,5 @@
+import { storeIsoDate } from './exportNaming.js';
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const EVENT_TYPES = ['page_view', 'vehicle_view', 'whatsapp_click', 'financing_sim', 'trade_eval', 'visit_schedule', 'phone_click', 'route_click', 'share_click', 'search'];
@@ -176,8 +178,10 @@ export function summarizeMetrics(events, vehicles = [], options = {}) {
   const buckets = new Map();
   for (const event of current) {
     const date = new Date(Date.parse(event.created_at));
-    const key = monthly ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}` : date.toISOString().slice(0, 10);
-    const bucket = buckets.get(key) || { key, label: monthly ? `${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}` : `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}`, views: 0, contacts: 0 };
+    const iso = storeIsoDate(date);
+    const key = monthly ? iso.slice(0, 7) : iso;
+    const label = monthly ? `${iso.slice(5, 7)}/${iso.slice(0, 4)}` : `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+    const bucket = buckets.get(key) || { key, label, views: 0, contacts: 0 };
     if (event.type === 'vehicle_view') bucket.views++;
     if (event.type === 'whatsapp_click') bucket.contacts++;
     buckets.set(key, bucket);

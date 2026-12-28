@@ -99,7 +99,11 @@ const localStoreSync = {
       updated_at: new Date().toISOString()
     };
     const updated = [saved, ...records.filter(item => item.id !== saved.id)];
-    localStorage.setItem(`store_${collection}_${storeKey}`, JSON.stringify(updated));
+    try {
+      localStorage.setItem(`store_${collection}_${storeKey}`, JSON.stringify(updated));
+    } catch {
+      throw new Error('Não foi possível salvar os dados neste navegador. Libere espaço no armazenamento e tente novamente.');
+    }
     window.dispatchEvent(new CustomEvent(`${EVENT_PREFIX}${storeKey}`, {
       detail: { type: `${collection.toUpperCase()}_UPDATED`, [collection]: updated }
     }));
@@ -109,7 +113,11 @@ const localStoreSync = {
   deleteRecord(storeKey, collection, recordId) {
     const records = this.getRecords(storeKey, collection);
     const updated = records.filter(record => record.id !== recordId);
-    localStorage.setItem(`store_${collection}_${storeKey}`, JSON.stringify(updated));
+    try {
+      localStorage.setItem(`store_${collection}_${storeKey}`, JSON.stringify(updated));
+    } catch {
+      throw new Error('Não foi possível atualizar os dados neste navegador.');
+    }
     window.dispatchEvent(new CustomEvent(`${EVENT_PREFIX}${storeKey}`, {
       detail: { type: `${collection.toUpperCase()}_UPDATED`, [collection]: updated }
     }));

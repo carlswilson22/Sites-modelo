@@ -184,9 +184,38 @@ test('Estoque servidor: entry_date (71 dias), busca por placa/chassi, bloqueio D
   assert.equal(archived.status, 200);
   assert.equal((await api('GET', `/api/vehicles/${vid}`)).status, 404);
 
-  // Exportação CSV
+  // Exportação CSV restrita a Gerente/Proprietário (atendente recebe 403)
+  const attendantToken = await login('atendente@lojaexemplo.com.br');
+  const attCsvRes = await fetch(`${base}/api/vehicles/export`, { headers: { Authorization: `Bearer ${attendantToken}` } });
+  assert.equal(attCsvRes.status, 403);
+
   const csvRes = await fetch(`${base}/api/vehicles/export`, { headers: { Authorization: `Bearer ${managerToken}` } });
   assert.equal(csvRes.status, 200);
   const csvText = await csvRes.text();
   assert.ok(csvText.includes('MGA6B30') && csvText.includes('Codigo Interno'));
+
+  // API pública não expõe campo 'armored' e transição de reserva persiste has_deposit_receipt
+  const resCreated = await api('POST', '/api/vehicles', {
+    brand: 'Toyota',
+    title: 'Corolla XEi',
+    year: '2024/2024',
+    price: 155000,
+    ownership_type: 'proprio',
+    is_published: 1,
+    entry_date: entryDateFromDaysAgo(5)
+  }, managerToken);
+  assert.equal(resCreated.status, 201);
+  const pubCar = await api('GET', `/api/vehicles/${resCreated.data.id}`);
+  assert.equal(pubCar.status, 200);
+  assert.equal('armored' in pubCar.data, false);
+
+  const reserved = await api('POST', `/api/vehicles/${resCreated.data.id}/transition`, {
+    action: 'reservar',
+    client_name: 'Cliente Sinal',
+    deposit_amount: 5000,
+    has_deposit_receipt: true
+  }, managerToken);
+  assert.equal(reserved.status, 200);
+  const internalAfter = await api('GET', `/api/vehicles/${resCreated.data.id}`, undefined, managerToken);
+  assert.equal(internalAfter.data.reservation_data?.has_deposit_receipt, true);
 });

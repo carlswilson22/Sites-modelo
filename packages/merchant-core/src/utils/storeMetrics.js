@@ -14,6 +14,7 @@ import { summarizeMetrics } from './siteMetrics.js';
 import { summarizeVehicleLedger } from './financeLedger.js';
 import {
   getDaysInStock,
+  isActiveInventory,
   isConsignedStock,
   isOwnStock,
   isPartnerStock,
@@ -42,8 +43,6 @@ export const CHART_METRICS = [
 ];
 
 export const DEFAULT_GOALS = { unitsMonth: 0, revenueMonth: 0, netMarginMonth: 0, slaMinutes: 0, staleDays: 60 };
-
-const INACTIVE_STATUS = ['vendido', 'devolvido', 'consignacao_encerrada', 'encerrado'];
 
 export const brl = value => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 export const pct = value => (Number.isFinite(Number(value)) ? `${Number(value).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%` : '—');
@@ -189,7 +188,7 @@ export function saleRecords(vehicles = [], expenses = [], { now = Date.now() } =
 }
 
 export function stockSnapshot(vehicles = [], expenses = [], { now = Date.now(), staleDays = 60 } = {}) {
-  const active = vehicles.filter(vehicle => !INACTIVE_STATUS.includes(vehicleStatus(vehicle)));
+  const active = vehicles.filter(isActiveInventory);
   const own = active.filter(isOwnStock);
   const consigned = active.filter(isConsignedStock);
   const partner = active.filter(isPartnerStock);
@@ -352,7 +351,7 @@ export function buildStoreMetrics({
 
   const hub = readOlxHub(storeKey);
   const listings = hub?.listings || {};
-  const activeVehicles = vehicles.filter(vehicle => !INACTIVE_STATUS.includes(vehicleStatus(vehicle)));
+  const activeVehicles = vehicles.filter(isActiveInventory);
   const notPublished = activeVehicles.filter(vehicle => !listings[String(vehicle.id)] || listings[String(vehicle.id)].status !== 'publicado').length;
   const outdated = activeVehicles.filter(vehicle => {
     const listing = listings[String(vehicle.id)];
@@ -378,8 +377,23 @@ export function buildStoreMetrics({
     period: { start: period.start, end: period.end }, previous: { start: before.start, end: before.end },
   });
 
-  const team = Object.values(leads.reduce((acc, lead) => {
-    const seller = String(lead.seller || lead.vendedor || '').trim();
+  const salesBySeller = new Map();
+  for (const sale of current) {
+    const key = String(sale.seller || '').trim();
+    if (!key) continue;
+    const item = salesBySeller.get(key) || { sales: 0, volume: 0 };
+    item.sales += 1;
+    item.volume += Number(sale.value) || 0;
+    salesBySeller.set(key, item);
+  }
+
+  const periodLeads = leads.filter(lead => {
+    const start = receivedAt(lead);
+    return Number.isFinite(start) ? (start >= period.start && start <= period.end) : true;
+  });
+
+  const team = Object.values(periodLeads.reduce((acc, lead) => {
+    const seller = String(lead.seller || lead.assignedTo || lead.assigned_to || '').trim();
     if (!seller) return acc;
     acc[seller] = acc[seller] || { seller, sales: 0, volume: 0, won: 0, received: 0, slaSum: 0, slaCount: 0 };
     const entry = acc[seller];
@@ -392,11 +406,16 @@ export function buildStoreMetrics({
       entry.slaCount += 1;
     }
     return acc;
-  }, {})).map(entry => ({
-    ...entry,
-    conversion: entry.received ? (entry.won / entry.received) * 100 : null,
-    slaMinutes: entry.slaCount ? Math.round(entry.slaSum / entry.slaCount) : null,
-  })).sort((a, b) => b.won - a.won || b.received - a.received);
+  }, {})).map(entry => {
+    const soldStats = salesBySeller.get(entry.seller) || { sales: 0, volume: 0 };
+    return {
+      ...entry,
+      sales: soldStats.sales,
+      volume: soldStats.volume,
+      conversion: entry.received ? (entry.won / entry.received) * 100 : null,
+      slaMinutes: entry.slaCount ? Math.round(entry.slaSum / entry.slaCount) : null,
+    };
+  }).sort((a, b) => b.won - a.won || b.received - a.received);
 
   return {
     period, previousPeriod: before, goals, settings, demo,
@@ -454,9 +473,10 @@ const csvCell = value => {
 
 const decimalPtBr = value => Number(value || 0).toFixed(2).replace('.', ',');
 
-export function dashboardCsv(summary, { dealership = {}, storeKey = '', tier = 1, canSeeMargin = false, now = new Date() } = {}) {
+export function dashboardCsv(summary, { dealership = {}, storeKey = '', tier = 1, canSeeMargin = false, canSeeGross = false, now = new Date() } = {}) {
   const storeName = resolveStoreDisplayName(dealership, storeKey);
-  const showMargin = tier >= 3 && canSeeMargin;
+  const showNetDre = tier >= 3 && canSeeMargin;
+  const showMargin = showNetDre || (tier >= 2 && canSeeGross);
   const ticket = summary.sales.current.length ? summary.sales.revenue / summary.sales.current.length : 0;
 
   const lines = [
@@ -468,10 +488,13 @@ export function dashboardCsv(summary, { dealership = {}, storeKey = '', tier = 1
     ['Vendas no período', summary.sales.current.length, 'unidades fechadas'],
     ['Faturamento no período (R$)', decimalPtBr(summary.sales.revenue), 'BRL'],
     ['Ticket médio (R$)', decimalPtBr(ticket), 'BRL'],
-    ...(showMargin ? [
+    ...(showNetDre ? [
       ['Receita líquida DRE (R$)', decimalPtBr(summary.dre.netRevenue), 'BRL'],
       ['Lucro bruto DRE (R$)', decimalPtBr(summary.dre.gross), 'BRL'],
       ['Resultado líquido DRE (R$)', decimalPtBr(summary.dre.netResult), 'BRL'],
+      ['Capital imobilizado próprio (R$)', decimalPtBr(summary.stock.ownCost), 'BRL'],
+    ] : showMargin ? [
+      ['Lucro bruto (R$)', decimalPtBr(summary.dre.gross), 'BRL'],
       ['Capital imobilizado próprio (R$)', decimalPtBr(summary.stock.ownCost), 'BRL'],
     ] : []),
     ['Carros ativos em estoque', summary.stock.total, `${summary.stock.own} próprios / ${summary.stock.consigned} consignados / ${summary.stock.partner || 0} parceiros`],

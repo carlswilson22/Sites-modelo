@@ -9,7 +9,7 @@ import { FinanceSummaryCards } from '../components/finance/FinanceSummaryCards.j
 import {
   FINANCE_CATEGORIES, formatBrl, formatCount, parseAmount, summarizeVehicleLedger, toCsv
 } from '../utils/financeLedger.js';
-import { buildExportFilename, resolveStoreDisplayName } from '../utils/exportNaming.js';
+import { buildExportFilename, resolveStoreDisplayName, storeIsoDate } from '../utils/exportNaming.js';
 import {
   finCard, finField, finGhost, finMuted, finPrimary, finSecondary, finSubCard, finTabActive, finTabIdle
 } from '../components/finance/financeTheme.js';
@@ -80,6 +80,17 @@ function FinancialWorkspace({ storeKey, vehicles, dealership }) {
   const summary = useMemo(() => summarizeVehicleLedger({ vehicle: currentVehicle, entries: vehicleEntries, params }), [currentVehicle, vehicleEntries, params]);
 
   useEffect(() => {
+    let active = true;
+    if (isRemote) {
+      if (!currentVehicle?.id) {
+        setVehicleEntries([]);
+        return () => { active = false; };
+      }
+      financeRepository.listVehicle(storeKey, currentVehicle.id)
+        .then(records => { if (active) { setVehicleEntries(records); setError(''); } })
+        .catch(failure => { if (active) setError(failure.message || 'Não foi possível carregar os lançamentos.'); });
+      return () => { active = false; };
+    }
     try {
       setVehicleEntries(financeRepository.list(storeKey, 'vehicle'));
       setStoreEntries(financeRepository.list(storeKey, 'store'));
@@ -89,11 +100,15 @@ function FinancialWorkspace({ storeKey, vehicles, dealership }) {
       if (scope === 'vehicle') setVehicleEntries(records);
       if (scope === 'store') setStoreEntries(records);
     });
-  }, [storeKey]);
+  }, [storeKey, isRemote, currentVehicle?.id]);
 
   useEffect(() => { setShowForm(false); setEditing(null); setFeedback(''); }, [currentVehicle?.id]);
 
-  const reload = () => {
+  const reload = async () => {
+    if (isRemote && currentVehicle?.id) {
+      setVehicleEntries(await financeRepository.listVehicle(storeKey, currentVehicle.id));
+      return;
+    }
     setVehicleEntries(financeRepository.list(storeKey, 'vehicle'));
     setStoreEntries(financeRepository.list(storeKey, 'store'));
   };
@@ -104,14 +119,15 @@ function FinancialWorkspace({ storeKey, vehicles, dealership }) {
       const record = { ...payload, id: id || undefined, vehicle_id: scope === 'store' ? null : currentVehicle?.id };
       await financeRepository.save(storeKey, scope, record);
       if (scope === 'store' && payload.recurring && payload.status === 'pago') {
-        const next = new Date(payload.competence_date);
-        next.setMonth(next.getMonth() + 1);
+        const [y, m, d] = String(payload.competence_date || storeIsoDate()).split('-').map(Number);
+        const nextUtc = new Date(Date.UTC(y, m, d));
+        const nextIso = storeIsoDate(nextUtc);
         await financeRepository.save(storeKey, 'store', {
           ...record, id: undefined, status: 'a_pagar', payment_date: '', payment_method: '',
-          due_date: next.toISOString().slice(0, 10), competence_date: next.toISOString().slice(0, 10)
+          due_date: nextIso, competence_date: nextIso
         });
       }
-      reload();
+      await reload();
       setError(''); setFeedback(id ? 'Lançamento atualizado.' : 'Lançamento registrado.');
       setShowForm(false); setEditing(null);
     } catch (failure) { setError(failure.message); throw failure; }
@@ -124,7 +140,7 @@ function FinancialWorkspace({ storeKey, vehicles, dealership }) {
     if (!reason.trim()) { setError('Informe o motivo da exclusão para manter a trilha de auditoria.'); return; }
     try {
       await financeRepository.remove(storeKey, scope, item.id);
-      reload();
+      await reload();
       setError(''); setFeedback(`Lançamento excluído. Motivo registrado: ${reason.trim()}`);
     } catch (failure) { setError(failure.message); }
   };
@@ -132,9 +148,9 @@ function FinancialWorkspace({ storeKey, vehicles, dealership }) {
   const markPaid = async item => {
     try {
       await financeRepository.save(storeKey, item.vehicle_id ? 'vehicle' : 'store', {
-        ...item, status: 'pago', payment_date: new Date().toISOString().slice(0, 10), payment_method: item.payment_method || 'PIX'
+        ...item, status: 'pago', payment_date: storeIsoDate(), payment_method: item.payment_method || 'PIX'
       });
-      reload();
+      await reload();
       setError(''); setFeedback('Lançamento marcado como pago.');
     } catch (failure) { setError(failure.message); }
   };

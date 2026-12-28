@@ -219,6 +219,7 @@ export function buildDashboardPdfBlob({
   themeVariant = 'classic',
   tier = 1,
   canSeeMargin = false,
+  canSeeGross = false,
   actorName = 'Equipe',
   chartMetric = 'qtd'
 } = {}) {
@@ -234,16 +235,22 @@ export function buildDashboardPdfBlob({
   const brl = value => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   const num = value => Number(value || 0).toLocaleString('pt-BR');
   const pct = value => (Number.isFinite(Number(value)) ? `${Number(value).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%` : '-');
-  const showMargin = tier >= 3 && canSeeMargin;
+  const showNetDre = tier >= 3 && canSeeMargin;
+  const showGross = showNetDre || (tier >= 2 && canSeeGross);
+  const showMargin = showGross;
 
   ctx.sectionHeading('Indicadores Gerais (KPIs)');
   const kpiPairs = [
     ['Vendas no período', `${num(summary.sales.current.length)} unidade(s)`],
     ['Faturamento no período', brl(summary.sales.revenue)],
     ['Ticket médio', brl(summary.sales.current.length ? summary.sales.revenue / summary.sales.current.length : 0)],
-    ...(showMargin ? [['Margem / Resultado líquido DRE', `${brl(summary.dre.netResult)} (bruta ${brl(summary.dre.gross)})`]] : []),
+    ...(showNetDre
+      ? [['Margem / Resultado líquido DRE', `${brl(summary.dre.netResult)} (bruta ${brl(summary.dre.gross)})`]]
+      : showGross
+        ? [['Margem bruta', brl(summary.dre.gross)]]
+        : []),
     ['Estoque ativo', `${num(summary.stock.total)} veículos (${summary.stock.own} próprios, ${summary.stock.consigned} consignados${summary.stock.partner ? `, ${summary.stock.partner} parceiros` : ''})`],
-    ...(showMargin ? [['Capital imobilizado (próprio)', brl(summary.stock.ownCost)]] : []),
+    ...(showGross ? [['Capital imobilizado (próprio)', brl(summary.stock.ownCost)]] : []),
     ['Valor anunciado em estoque', brl(summary.stock.retail)],
     ['Tempo médio / Parados > meta', `${summary.stock.averageDays} dias · ${summary.stock.stale} acima de ${summary.goals?.staleDays || 60}d`],
     ['Contatos recebidos / Ganhos', `${num(summary.leads.received)} recebidos · ${num(summary.leads.ganho)} ganhos (${pct(summary.leads.conversion)})`],
@@ -486,6 +493,102 @@ export function buildFipeProposalPdfBlob({ proposal, storeName = 'Loja', themeVa
     ['Validade da proposta', `${safeProposal.validityDays} dias (até ${storeDateBr(safeProposal.expiresAt)})`],
     ...(safeProposal.approvedNotes ? [['Observações comerciais', safeProposal.approvedNotes]] : [])
   ]);
+
+  return ctx.finalize();
+}
+
+/** Extrato individual de comissionamento em PDF A4 (substitui window.print() do navegador). */
+export function buildCommissionExtractPdfBlob({
+  seller,
+  periodLabel = 'Período',
+  storeName = 'Loja',
+  themeVariant = 'classic',
+  salesRows = [],
+  summary = {}
+} = {}) {
+  if (!seller) throw new Error('Dados do vendedor indisponíveis para gerar extrato.');
+  const brl = value => (value === null || value === undefined ? '-' : Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }));
+  const ctx = createPdfContext({
+    title: `Extrato de Comissionamento — ${seller.name || 'Consultor'}`,
+    subtitle: `Período: ${periodLabel}`,
+    storeName,
+    themeVariant,
+    footerNote: 'Extrato gerencial gerado pelo painel administrativo. Valores sujeitos à conferência contábil e regras vigentes da loja.'
+  });
+
+  ctx.sectionHeading('Resumo do Período');
+  ctx.drawKeyValueGrid([
+    ['Consultor / Vendedor', seller.name || 'Não informado'],
+    ['Unidades vendidas', `${Number(seller.sales?.length || 0)}`],
+    ['Comissão base', brl(summary.commissionBase ?? seller.commissionBase)],
+    ['DSR estimado', brl(summary.dsr ?? seller.dsr)],
+    ['Total bruto do extrato', brl(summary.totalGross ?? seller.totalGross)]
+  ]);
+
+  ctx.sectionHeading('Vendas e Apuração');
+  ctx.drawTable(
+    ['Data', 'Veículo', 'Origem', 'Venda', 'Margem', 'Comissão', 'F&I', 'Situação'],
+    (salesRows || []).map(row => [
+      orEmpty(row.date),
+      orEmpty(row.vehicle),
+      orEmpty(row.origin),
+      brl(row.salePrice),
+      brl(row.margin),
+      brl(row.commissionAmount),
+      brl(row.fiBonus),
+      orEmpty(row.statusLabel)
+    ]),
+    { colWidths: [20, 44, 20, 24, 24, 22, 16, 12], rightAlignCols: [3, 4, 5, 6] }
+  );
+
+  return ctx.finalize();
+}
+
+/** Relatório de Métricas do Site em PDF A4 (substitui exportação em HTML). */
+export function buildAnalyticsPdfBlob({
+  summary,
+  rows = [],
+  periodLabel = 'Período',
+  channelLabels = {},
+  storeName = 'Loja',
+  themeVariant = 'classic'
+} = {}) {
+  if (!summary) throw new Error('Resumo de métricas indisponível para gerar PDF.');
+  const num = value => Number(value || 0).toLocaleString('pt-BR');
+  const pct = value => (value === null || value === undefined || !Number.isFinite(Number(value))
+    ? '-'
+    : `${Number(value).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`);
+  const ctx = createPdfContext({
+    title: `Relatório de Métricas da Vitrine (${periodLabel})`,
+    subtitle: 'Tráfego, conversão e desempenho por anúncio',
+    storeName,
+    themeVariant,
+    footerNote: 'Indicadores consolidados de eventos registrados na vitrine da loja.'
+  });
+
+  ctx.sectionHeading('Indicadores Gerais');
+  ctx.drawKeyValueGrid([
+    ['Páginas acessadas', num(summary.kpis?.pageViews?.total)],
+    ['Anúncios abertos', num(summary.kpis?.vehicleViews?.total)],
+    ['Cliques em WhatsApp', num(summary.kpis?.whatsapp?.total)],
+    ['Intenções de contato', num(summary.kpis?.intentions?.total)],
+    ['Conversão geral', pct(summary.kpis?.conversion?.value)]
+  ]);
+
+  ctx.sectionHeading('Desempenho por Veículo');
+  ctx.drawTable(
+    ['Veículo', 'Views', 'Únicas', 'WhatsApp', 'Conversão', 'Origem', 'Diagnóstico'],
+    (rows || []).slice(0, 60).map(item => [
+      orEmpty(item.title),
+      num(item.views),
+      num(item.uniqueViews),
+      num(item.whatsapp),
+      pct(item.conversion),
+      orEmpty(item.topChannel ? channelLabels[item.topChannel] || item.topChannel : '-'),
+      orEmpty(item.diagnosis?.label || '-')
+    ]),
+    { colWidths: [54, 16, 16, 20, 20, 24, 32], rightAlignCols: [1, 2, 3, 4] }
+  );
 
   return ctx.finalize();
 }

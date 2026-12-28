@@ -7,6 +7,9 @@ import {
   resolvePeriod, previousPeriod, summarizeMetrics, formatBrl, formatPct, formatNumber, formatVariation,
 } from '../utils/siteMetrics.js';
 import { buildExportFilename, resolveStoreDisplayName } from '../utils/exportNaming.js';
+import { buildAnalyticsPdfBlob } from '../utils/pdfReport.js';
+import { downloadBlob } from '../utils/storyArt.js';
+import { getStoreCapabilities } from '../utils/storeCapabilities.js';
 
 const card = 'bg-white border border-[#e8d5a8] rounded-2xl';
 const label = 'text-[11px] font-semibold uppercase tracking-wide text-[#8a6a3a]';
@@ -19,7 +22,7 @@ function Tooltip({ text }) {
 }
 
 function Kpi({ title, value, detail, variation, hint }) {
-  const tone = variation === null || variation === undefined ? 'text-[#8a6a3a]' : variation >= 0 ? 'text-emerald-700' : 'text-rose-700';
+  const tone = variation === null || variation === undefined ? 'text-[#8a6a3a]' : variation >= 0 ? 'text-[#1f3448]' : 'text-[#b3261e]';
   return <div className={`${card} p-4`}>
     <p className={label}>{title}<Tooltip text={hint} /></p>
     <p className="mt-1 text-2xl font-black text-[#4a3218]">{value}</p>
@@ -106,8 +109,16 @@ export function AnalyticsView({ storeKey = 'autoelite', vehicles = [], dealershi
     download(buildExportFilename({ dealership, storeKey, docType: 'metricas', periodLabel: preset, ext: 'csv' }), [header, ...lines].map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(';')).join('\n'));
   };
   const exportPdf = () => {
-    const html = `<!doctype html><meta charset="utf-8"><title>${storeName} — Resumo de métricas</title><style>body{font-family:system-ui;padding:32px;color:#4a3218}h1{font-size:20px}table{width:100%;border-collapse:collapse;font-size:12px}td,th{border-bottom:1px solid #e8d5a8;padding:6px;text-align:left}</style><h1>${storeName} · Resumo de métricas (${period.label})</h1><p>Páginas ${formatNumber(summary.kpis.pageViews.total)} · Anúncios ${formatNumber(summary.kpis.vehicleViews.total)} · WhatsApp ${formatNumber(summary.kpis.whatsapp.total)} · Conversão ${formatPct(summary.kpis.conversion.value)}</p><table><tr><th>Veículo</th><th>Views</th><th>WhatsApp</th><th>Conversão</th><th>Diagnóstico</th></tr>${rows.map(item => `<tr><td>${item.title}</td><td>${item.views}</td><td>${item.whatsapp}</td><td>${formatPct(item.conversion)}</td><td>${item.diagnosis.label}</td></tr>`).join('')}</table>`;
-    download(buildExportFilename({ dealership, storeKey, docType: 'resumo-metricas', periodLabel: preset, ext: 'html' }), html, 'text/html;charset=utf-8');
+    const themeVariant = getStoreCapabilities(storeKey).variant;
+    const blob = buildAnalyticsPdfBlob({
+      summary,
+      rows,
+      periodLabel: period.label,
+      channelLabels: CHANNEL_LABELS,
+      storeName,
+      themeVariant
+    });
+    downloadBlob(blob, buildExportFilename({ dealership, storeKey, docType: 'resumo-metricas', periodLabel: preset, ext: 'pdf' }));
   };
   const copyUtm = async item => {
     const link = `${typeof window !== 'undefined' ? window.location.origin : ''}/?utm_source=instagram&utm_medium=social&utm_campaign=estoque&veiculo=${item.id}`;
@@ -115,7 +126,7 @@ export function AnalyticsView({ storeKey = 'autoelite', vehicles = [], dealershi
   };
 
   return <section data-analytics-view className="space-y-5">
-    <div className={`rounded-2xl border px-4 py-3 text-sm ${mode === 'server' ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-amber-300 bg-amber-50 text-amber-900'}`} role="status">
+    <div className={`rounded-2xl border px-4 py-3 text-sm ${mode === 'server' ? 'border-[#d6e0ec] bg-[#f4f7fb] text-[#1f3448]' : 'border-[#e8d5a8] bg-[#fdf3df] text-[#6b4310]'}`} role="status">
       {mode === 'server' ? 'Coleta ativa do site — eventos recebidos por endpoint first-party.' : 'Modo local (teste) — registra apenas acessos deste navegador. Conecte a coleta do site para ver visitantes reais.'}
     </div>
 
@@ -231,13 +242,13 @@ export function AnalyticsView({ storeKey = 'autoelite', vehicles = [], dealershi
           {rows.length ? rows.map(item => <tr key={item.id} className="border-t border-[#f0e2c4] text-[#4a3218]">
             <td className="p-2"><span className="font-semibold">{item.title}</span><br /><span className="text-[11px] text-[#8a6a3a]">{item.plate || item.id} · {item.consigned ? 'Consignado' : 'Próprio'}</span></td>
             <td className="p-2">{formatBrl(item.price)}<br /><span className="text-[11px] text-[#8a6a3a]">{item.status}</span></td>
-            <td className={`p-2 ${item.days >= thresholds.agingCriticalDays ? 'font-bold text-rose-700' : item.days >= thresholds.agingDays ? 'font-semibold text-amber-700' : ''}`}>{item.days}</td>
+            <td className={`p-2 ${item.days >= thresholds.agingCriticalDays ? 'font-bold text-[#b3261e]' : item.days >= thresholds.agingDays ? 'font-semibold text-[#8d560d]' : ''}`}>{item.days}</td>
             <td className="p-2">{formatNumber(item.views)}<br /><span className="text-[11px] text-[#8a6a3a]">{formatNumber(item.uniqueViews)} únicas</span></td>
             <td className="p-2">{formatNumber(item.whatsapp)}</td>
             <td className="p-2" title={Object.entries(item.actions).map(([type, value]) => `${INTENTION_LABELS[type] || type}: ${value}`).join(' · ') || 'Sem outras ações'}>{formatNumber(item.otherTotal)}</td>
             <td className="p-2">{formatPct(item.conversion)}</td>
             <td className="p-2">{item.topChannel ? CHANNEL_LABELS[item.topChannel] : '—'}</td>
-            <td className="p-2"><span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${item.diagnosis.tone === 'warn' ? 'bg-amber-100 text-amber-800' : item.diagnosis.tone === 'good' ? 'bg-emerald-100 text-emerald-800' : 'bg-[#f3ead6] text-[#7a5a2e]'}`}>{item.diagnosis.label}</span></td>
+            <td className="p-2"><span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${item.diagnosis.tone === 'warn' ? 'bg-[#fbeae8] text-[#b3261e]' : item.diagnosis.tone === 'good' ? 'bg-[#eef3f8] text-[#1f3448]' : 'bg-[#f3ead6] text-[#7a5a2e]'}`}>{item.diagnosis.label}</span></td>
             <td className="p-2"><div className="flex flex-wrap gap-1"><button type="button" className={btnGhost} onClick={() => copyUtm(item)}>UTM</button></div></td>
           </tr>) : <tr><td colSpan={10} className="p-6 text-center text-[#7a5a2e]">Nenhuma interação com anúncios neste período. Abra a vitrine e um veículo para começar.<div className="mt-2"><button type="button" className={btn} onClick={() => copyUtm({ id: 'vitrine' })}>Abrir vitrine / Copiar link</button></div></td></tr>}
         </tbody>

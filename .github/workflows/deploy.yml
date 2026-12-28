@@ -32,9 +32,12 @@ jobs:
           npm install -D @rollup/rollup-linux-x64-gnu || true
 
       - name: Validate source
+        env:
+          TZ: UTC
         run: |
           npm run test:merchant
           npm run test:server
+          npm run openapi:check
           npm run check:ui
 
       - name: Build

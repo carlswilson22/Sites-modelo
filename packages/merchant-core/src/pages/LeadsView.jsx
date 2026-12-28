@@ -14,6 +14,7 @@ import { readOlxHub, saveOlxHub, pauseListing } from '../services/olxHub.js';
 import { readEvaluations } from '../utils/fipeHistory.js';
 import { printDocument } from '../utils/printDocument.js';
 import { MerchantModalTransition } from '../components/common/MerchantModalTransition';
+import { PortalModal } from '../components/common/PortalModal';
 import { FormDraftBanner } from '../components/common/FormDraftBanner';
 import { useFormDraft } from '../hooks/useFormDraft';
 import { MerchantProposalChat } from '../components/common/ProposalChat';
@@ -21,6 +22,7 @@ import { pendingPriceAlerts, priceAlertMessage, whatsappLink } from '../utils/pr
 import { leadSourceLabel, leadStatusLabels } from '../utils/leadHistory';
 import { leadBooking } from '../utils/leadAgenda';
 import { formatBrl, formatPct, resolveFunnelPeriod, stageOf, LOST_REASONS } from '../utils/salesFunnel.js';
+import { storeIsoDate } from '../utils/exportNaming.js';
 import {
   CRM_STAGES, STAGE_LABELS, ORIGIN_ENTRIES, CHANNEL_FILTERS, SORT_OPTIONS, PROPOSAL_STATUSES,
   PAYMENT_METHODS, CREDIT_STATUSES, POST_SALE_ITEMS, labelOf, plural, receivedAt, firstResponseAt,
@@ -197,8 +199,8 @@ export function ProposalDrawer({ lead, vehicles = [], expenses = [], commissionP
     catch (failure) { setError(failure.message || 'Não foi possível gerar o PDF.'); }
   };
 
-  return <div role="dialog" aria-modal="true" aria-labelledby="proposal-title" data-proposal-drawer className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-4">
-    <div className={`${card} my-6 w-full max-w-3xl space-y-4 p-5`}>
+  return <PortalModal open onClose={onClose} ariaLabelledBy="proposal-title" maxWidthClass="max-w-3xl" dialogProps={{ 'data-proposal-drawer': '' }}>
+    <div className="space-y-4 p-5">
       <div className="flex items-start justify-between gap-3 border-b border-[#e8d5a8] pb-3">
         <div>
           <h3 id="proposal-title" className="text-lg font-black text-[#4a3218]">Proposta &amp; Negociação</h3>
@@ -301,7 +303,7 @@ export function ProposalDrawer({ lead, vehicles = [], expenses = [], commissionP
         </ol>
       </div>}
     </div>
-  </div>;
+  </PortalModal>;
 }
 
 export function StatusModal({ lead, vehicles = [], sellers = [], onClose, onSave, busy, error }) {
@@ -310,7 +312,7 @@ export function StatusModal({ lead, vehicles = [], sellers = [], onClose, onSave
   const [lostReason, setLostReason] = useState('');
   const [saleVehicleId, setSaleVehicleId] = useState(lead.vehicle_id ?? lead.vehicleId ?? '');
   const [saleValue, setSaleValue] = useState('');
-  const [saleDate, setSaleDate] = useState(new Date().toISOString().slice(0, 10));
+  const [saleDate, setSaleDate] = useState(() => storeIsoDate());
   const [saleSeller, setSaleSeller] = useState(lead.assignedTo || '');
   const [localError, setLocalError] = useState('');
 
@@ -327,8 +329,8 @@ export function StatusModal({ lead, vehicles = [], sellers = [], onClose, onSave
     } catch (failure) { setLocalError(failure.message || 'Não foi possível salvar.'); }
   };
 
-  return <div role="dialog" aria-modal="true" aria-labelledby="lead-status-title" className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4">
-    <div className={`${card} w-full max-w-lg space-y-4 p-5`}>
+  return <PortalModal open onClose={onClose} ariaLabelledBy="lead-status-title" maxWidthClass="max-w-lg">
+    <div className="space-y-4 p-5">
       <h3 id="lead-status-title" className="text-lg font-black text-[#4a3218]">Mudar situação</h3>
       <p className="text-xs text-[#7a5a2e]">{lead.name} · {formatPhoneBR(lead.phone)}</p>
       {(error || localError) && <p role="alert" className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-800">{localError || error}</p>}
@@ -376,7 +378,7 @@ export function StatusModal({ lead, vehicles = [], sellers = [], onClose, onSave
         <button type="button" disabled={busy} onClick={submit} className={btn}>{busy ? 'Salvando...' : 'Confirmar'}</button>
       </div>
     </div>
-  </div>;
+  </PortalModal>;
 }
 
 export function CancelSaleModal({ lead, onClose, onSave, busy, error }) {
@@ -398,8 +400,8 @@ export function CancelSaleModal({ lead, onClose, onSave, busy, error }) {
       onSave(updates);
     } catch (failure) { setLocalError(failure.message || 'Não foi possível cancelar a venda.'); }
   };
-  return <div role="dialog" aria-modal="true" aria-labelledby="cancel-sale-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-    <div className={`${card} w-full max-w-md space-y-3 p-5`}>
+  return <PortalModal open onClose={onClose} ariaLabelledBy="cancel-sale-title" maxWidthClass="max-w-md">
+    <div className="space-y-3 p-5">
       <h3 id="cancel-sale-title" className="text-lg font-black text-[#4a3218]">Cancelar venda / Estornar</h3>
       <p className="text-xs text-[#7a5a2e]">A venda de {lead.name} está fechada. Excluir o contato quebraria a DRE e as comissões; registre o estorno com motivo.</p>
       {(error || localError) && <p role="alert" className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-800">{localError || error}</p>}
@@ -412,7 +414,7 @@ export function CancelSaleModal({ lead, onClose, onSave, busy, error }) {
         <button type="button" disabled={busy} onClick={submit} className="rounded-xl bg-rose-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{busy ? 'Estornando...' : 'Confirmar estorno'}</button>
       </div>
     </div>
-  </div>;
+  </PortalModal>;
 }
 
 export function LeadsView({ storeKey = 'autoelite', onOpenContractWithClient, tier = 1, vehicles = [], dealership = {}, onNavigateTo }) {
@@ -939,8 +941,8 @@ export function NewContactModal({ leads = [], vehicles = [], sellers = [], store
     finally { setBusy(false); }
   };
 
-  return <div role="dialog" aria-modal="true" aria-labelledby="new-contact-title" className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-4">
-    <div className={`${card} my-6 w-full max-w-2xl space-y-3 p-5`}>
+  return <PortalModal open onClose={onClose} ariaLabelledBy="new-contact-title" maxWidthClass="max-w-2xl">
+    <div className="space-y-3 p-5">
       <div className="flex items-start justify-between gap-3 border-b border-[#e8d5a8] pb-3">
         <div>
           <h3 id="new-contact-title" className="text-lg font-black text-[#4a3218]">Novo contato / proposta</h3>
@@ -992,5 +994,5 @@ export function NewContactModal({ leads = [], vehicles = [], sellers = [], store
         <button type="button" disabled={busy} onClick={create} className={btn}>{busy ? 'Salvando...' : 'Registrar contato'}</button>
       </div>
     </div>
-  </div>;
+  </PortalModal>;
 }

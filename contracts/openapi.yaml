@@ -498,12 +498,11 @@ paths:
       tags:
         - "Estoque"
       summary: "Exportar estoque em CSV"
-      description: "Equipe autenticada (todos os perfis). Exige o módulo `inventory`."
+      description: "Equipe autenticada: proprietário, gerente. Exige o módulo `inventory`."
       x-access: "staff"
       x-roles:
         - "proprietario"
         - "gerente"
-        - "atendente"
       x-module: "inventory"
       security:
         - staffSession: []
@@ -512,6 +511,8 @@ paths:
           description: "Sucesso."
         "401":
           description: "Sem sessão válida."
+        "403":
+          description: "Perfil sem permissão."
         "404":
           description: "Não encontrado ou módulo não contratado."
   "/api/vehicles/import":
@@ -785,28 +786,6 @@ paths:
           description: "Sucesso."
         "401":
           description: "Sem sessão válida."
-        "404":
-          description: "Não encontrado ou módulo não contratado."
-  "/api/tier3/portals/export":
-    get:
-      tags:
-        - "Estoque"
-      summary: "Exportar catálogo (CSV/JSON)"
-      description: "Equipe autenticada: proprietário, gerente. Exige o módulo `inventory`."
-      x-access: "staff"
-      x-roles:
-        - "proprietario"
-        - "gerente"
-      x-module: "inventory"
-      security:
-        - staffSession: []
-      responses:
-        "200":
-          description: "Sucesso."
-        "401":
-          description: "Sem sessão válida."
-        "403":
-          description: "Perfil sem permissão."
         "404":
           description: "Não encontrado ou módulo não contratado."
   "/api/leads/{id}":

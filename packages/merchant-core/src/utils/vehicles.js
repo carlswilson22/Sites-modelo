@@ -89,6 +89,10 @@ export function isActiveInventory(vehicle) {
   return !INACTIVE_VEHICLE_STATUSES.includes(vehicleLifecycleStatus(vehicle));
 }
 
+export function hasDepositReceipt(vehicle) {
+  return Boolean(vehicle?.reservation_data?.has_deposit_receipt);
+}
+
 /**
  * Única função compartilhada do monorepo para calcular os dias em estoque (aging).
  * - Prioriza `entry_date` / `data_entrada` no fuso America/Sao_Paulo.
@@ -172,6 +176,12 @@ export function normalizeVehicle(vehicle) {
   result.internal_code = vehicle.internal_code ? String(vehicle.internal_code) : (vehicle.id ? `EST-${String(vehicle.id).replace(/\D/g, '').padStart(4, '0') || vehicle.id}` : '');
   result.blindado = Boolean(vehicle.blindado ?? vehicle.armored);
   result.armored = result.blindado;
+  if (vehicle.reservation_data && typeof vehicle.reservation_data === 'object') {
+    result.reservation_data = {
+      ...vehicle.reservation_data,
+      has_deposit_receipt: Boolean(vehicle.reservation_data.has_deposit_receipt)
+    };
+  }
   result.is_published = ([0, false, '0'].includes(result.is_published) || !ACTIVE_VEHICLE_STATUSES.includes(normalizedStatus) || normalizedStatus === 'em_preparacao') ? 0 : 1;
   return result;
 }

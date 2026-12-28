@@ -143,3 +143,12 @@ test('CSV do resumo respeita o período ativo', () => {
   assert.match(csv, /"Período";"Ano"/);
   assert.match(csv, /"Faturamento no período \(R\$\)";"640000,00"/);
 });
+
+test('veículos arquivados não entram no estoque ativo', () => {
+  const stock = stockSnapshot([
+    ...vehicles,
+    { id: 99, title: 'Arquivado Teste', year: 2020, price: 300000, status: 'arquivado', lifecycle_status: 'arquivado', ownership_type: 'proprio', days_in_stock: 40 }
+  ], expenses, { now, staleDays: 60 });
+  assert.equal(stock.total, 3);
+  assert.equal(stock.own, 2);
+});

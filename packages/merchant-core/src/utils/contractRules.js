@@ -4,6 +4,7 @@
  * estruturado de contratos (Recibo de Sinal, Termo de Vistoria Simples e Compra e Venda).
  * Compartilhado entre front-end (@autodealership/merchant-core) e back-end (Node/SQLite).
  */
+import { storeIsoDate } from './exportNaming.js';
 import {
   STORE_UFS,
   formatCurrencyFromCents,
@@ -331,7 +332,7 @@ export function defaultDeclarations() {
 }
 
 export function emptyContractFormState({ documentType = 'compra_venda', seller = {}, todayIso } = {}) {
-  const today = todayIso || new Date().toISOString().slice(0, 10);
+  const today = todayIso || storeIsoDate();
   const place = [seller.address_city, seller.address_state].filter(Boolean).join('/');
   return {
     documentType,

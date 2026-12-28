@@ -3,6 +3,7 @@ import { Car, X, Upload, Shield, FileText, DollarSign, Layers, ClipboardCheck } 
 import { QuickPlateRegistration } from '../common/QuickPlateRegistration';
 import { VehiclePhotoInspection } from '../common/VehiclePhotoInspection';
 import { FormDraftBanner } from '../common/FormDraftBanner';
+import { PortalModal } from '../common/PortalModal';
 import { useFormDraft } from '../../hooks/useFormDraft';
 import { isRemote } from '../../services/remote';
 import { toStoreIsoDate } from '../../utils/vehicles';
@@ -312,8 +313,13 @@ export function VehicleForm({
   const docValue = slotKey => (formData.internal_docs || []).find(item => item.slot === slotKey)?.reference || '';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 animate-fadeIn">
-      <div role="dialog" aria-modal="true" aria-label={selectedVehicle ? 'Editar Veículo' : 'Cadastrar Novo Veículo no Estoque'} className="bg-[#fffaf0] border border-[#d8bd85] rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-[#4a3413]">
+    <PortalModal
+      open
+      onClose={closeForm}
+      closeOnBackdrop={!saving}
+      ariaLabel={selectedVehicle ? 'Editar Veículo' : 'Cadastrar Novo Veículo no Estoque'}
+      panelClassName="my-4 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden rounded-2xl border border-[#d8bd85] bg-[#fffaf0] text-[#4a3413] shadow-2xl"
+    >
         <div className="p-4 sm:p-5 border-b border-[#e8d5a8] bg-[#fdf3df] flex items-center justify-between gap-3">
           <h2 className="font-bold text-[#4a3413] text-base sm:text-lg flex items-center gap-2">
             <Car className="w-5 h-5 text-[#7a4a12]" />
@@ -840,7 +846,6 @@ export function VehicleForm({
             </div>
           </fieldset>
         </form>
-      </div>
-    </div>
+    </PortalModal>
   );
 }

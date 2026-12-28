@@ -64,18 +64,18 @@ export function OlxListingsTab({
           <div className="min-w-0 flex-1">
             <strong className="block truncate text-[#4a3413]">{vehicleTitle(vehicle)}</strong>
             <span className="block text-sm text-[#7a5a2e]">
-              {brl(vehiclePrice(vehicle))} · {vehicleYear(vehicle) || 'ano —'} · {kmText(vehicleKm(vehicle))} · {vehicleOrigin(vehicle)} · {vehicleDaysInStock(vehicle)} dias em estoque
+              {brl(vehiclePrice(vehicle))} · {vehicleYear(vehicle) || 'ano —'} · {kmText(vehicleKm(vehicle))} · {vehicleOrigin(vehicle)} · {vehicleDaysInStock(vehicle) === null ? 'Sem data' : `${vehicleDaysInStock(vehicle)} dias em estoque`}
             </span>
             <span className="flex flex-wrap items-center gap-2 text-xs text-[#8a6a3a]">
               <span className="inline-flex items-center gap-1"><ImageIcon aria-hidden="true" className="h-3 w-3" />{photos} foto{photos === 1 ? '' : 's'}</span>
               {divergence.diverged && <span data-olx-divergence className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-900">Publicado {brl(divergence.publishedPrice)} · estoque {brl(divergence.stockPrice)}</span>}
-              {ready ? <span className="inline-flex items-center gap-1 text-emerald-700"><CheckCircle2 aria-hidden="true" className="h-3 w-3" />Pronto para publicar</span>
-                : <span className="inline-flex items-center gap-1 text-amber-800"><AlertTriangle aria-hidden="true" className="h-3 w-3" />{pending.length} pendência{pending.length === 1 ? '' : 's'}</span>}
+              {ready ? <span className="inline-flex items-center gap-1 font-semibold text-[#1f3448]"><CheckCircle2 aria-hidden="true" className="h-3 w-3" />Pronto para publicar</span>
+                : <span className="inline-flex items-center gap-1 font-semibold text-[#8d560d]"><AlertTriangle aria-hidden="true" className="h-3 w-3" />{pending.length} pendência{pending.length === 1 ? '' : 's'}</span>}
             </span>
             {listing && status !== 'nao_publicado' && <span className="mt-1 block text-xs text-[#8a6a3a]">
               {metrics.views} visualizações · {metrics.clicks} cliques · {metrics.favorites} favoritos · {metrics.leads} leads
             </span>}
-            {status === 'erro' && listing?.error && <span className="mt-1 block text-xs font-semibold text-rose-700">Motivo: {listing.error}</span>}
+            {status === 'erro' && listing?.error && <span className="mt-1 block text-xs font-semibold text-[#b3261e]">Motivo: {listing.error}</span>}
           </div>
           <span data-olx-status={status} className={`rounded-full px-3 py-1 text-xs font-semibold ${olxStatusStyle[status]}`}>{listingStatusLabels[status]}</span>
           <span className="flex flex-wrap gap-2">

@@ -136,6 +136,7 @@ export function useFormDraft({
     quotaWarning,
     persistNow,
     clearDraft,
-    discardDraft
+    discardDraft,
+    confirmDiscard: discardDraft
   };
 }

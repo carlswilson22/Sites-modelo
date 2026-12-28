@@ -202,7 +202,7 @@ test('DashboardView usa PortalModal em document.body, oculta Margem fora de Tier
   try {
     dom.window.sessionStorage.setItem(
       'store_access_autoelite',
-      JSON.stringify({ storeKey: 'autoelite', user: { id: 2, name: 'Gerente', email: 'gerente@demo.invalid', role: 'gerente', demo: true }, expiresAt: Date.now() + 3600000 })
+      JSON.stringify({ storeKey: 'autoelite', user: { id: 2, name: 'Gerente', email: 'gerente@demo.invalid', role: 'gerente', demo: true }, expiresAt: Date.now() + 3600000, lastSeenAt: Date.now() })
     );
     const compiled = buildSync({
       stdin: {
@@ -231,7 +231,7 @@ test('DashboardView usa PortalModal em document.body, oculta Margem fora de Tier
     await act(async () => {
       root.render(React.createElement(
         mod.exports.TierProvider,
-        { initialTier: 2 },
+        { tier: 2 },
         React.createElement(
           mod.exports.AuthProvider,
           { storeKey: 'autoelite', idleTimeoutMs: 0 },
@@ -245,7 +245,9 @@ test('DashboardView usa PortalModal em document.body, oculta Margem fora de Tier
 
     const chart = container.querySelector('[data-sales-evolution-chart]');
     assert.ok(chart);
-    assert.equal(container.textContent.includes('Margem bruta (R$)'), false, 'Margem bruta deve ficar oculta para Tier 2 / Gerente');
+    assert.equal(container.textContent.includes('Margem bruta (R$)'), true, 'Gerente em Tier 2+ visualiza Margem bruta (R$)');
+    assert.equal(container.textContent.includes('Capital imobilizado'), true, 'Gerente em Tier 2+ visualiza Capital imobilizado');
+    assert.equal(container.textContent.includes('Margem / Resultado DRE'), false, 'Gerente não visualiza Resultado líquido global da DRE');
 
     const metasBtn = [...container.querySelectorAll('button')].find(b => b.textContent.includes('Configurar metas'));
     await act(async () => { metasBtn.click(); });

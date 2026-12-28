@@ -52,7 +52,6 @@ export const OPERATIONS = [
   ['DELETE', '/api/vehicles/{id}/media/{mediaId}', 'Estoque', 'Remover mídia'],
   ['GET', '/api/vehicles/{id}/costs', 'Estoque', 'Custos de uso (TCO)'],
   ['POST', '/api/vehicles/{id}/costs', 'Estoque', 'Gravar custos de uso (TCO)'],
-  ['GET', '/api/tier3/portals/export', 'Estoque', 'Exportar catálogo (CSV/JSON)'],
 
   ['GET', '/api/leads', 'CRM', 'Listar contatos'],
   ['DELETE', '/api/leads/{id}', 'CRM', 'Excluir contato'],

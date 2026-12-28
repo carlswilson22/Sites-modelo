@@ -2,6 +2,7 @@
  * Cálculos, validações matemáticas e regras de negócio compartilhadas
  * de Consignação Mercantil (Contrato Estimatório — Nível 3 / A1).
  */
+import { storeIsoDate } from './exportNaming.js';
 import {
   formatPlate,
   isPlainContractText,
@@ -370,8 +371,8 @@ export function checkConsignmentStatus(
   };
 }
 
-export function buildEmptyConsignmentForm(vehicle = null, todayIso = new Date().toISOString().slice(0, 10)) {
-  const start = isValidIsoDate(todayIso) ? todayIso : new Date().toISOString().slice(0, 10);
+export function buildEmptyConsignmentForm(vehicle = null, todayIso = storeIsoDate()) {
+  const start = isValidIsoDate(todayIso) ? todayIso : storeIsoDate();
   const price = vehicle ? Number(vehicle.price ?? vehicle.preco ?? 0) || '' : '';
   const floor = price ? Math.round(Number(price) * 0.94) : '';
   return {
@@ -447,7 +448,7 @@ export function buildEmptyConsignmentForm(vehicle = null, todayIso = new Date().
   };
 }
 
-export function buildDemoConsignmentForm(vehicle = null, todayIso = new Date().toISOString().slice(0, 10)) {
+export function buildDemoConsignmentForm(vehicle = null, todayIso = storeIsoDate()) {
   const base = buildEmptyConsignmentForm(vehicle, todayIso);
   const price = Number(vehicle?.price ?? vehicle?.preco ?? 120000) || 120000;
   return {

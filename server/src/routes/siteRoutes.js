@@ -41,7 +41,7 @@ export async function handleSiteRoutes(req, res, pathname, body) {
       return sendJson(res, 400, { error: 'Informe modelo e ano do veículo usado.' });
     }
     if (consent !== true) return sendJson(res, 400, { error: 'É necessário aceitar o aviso de privacidade.' });
-    const data = JSON.stringify({ brand: vehicle.brand, model: vehicle.model, year: vehicle.year, km: vehicle.km, armored: Boolean(vehicle.armored) });
+    const data = JSON.stringify({ brand: vehicle.brand, model: vehicle.model, year: vehicle.year, km: vehicle.km });
     if (data.length > 2000) return sendJson(res, 400, { error: 'Dados do veículo grandes demais.' });
 
     const lead = db.prepare(`INSERT INTO leads (vehicle_id, name, phone, email, source, temperature, status, message, consent_lgpd, consent_version, consent_at)

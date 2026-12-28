@@ -193,19 +193,10 @@ export const apiClient = {
   // E6: Registro de Contato (Leads do site)
   async captureLead(leadData) {
     if (isRemote) return apiFetch('/leads', { method: 'POST', body: leadData });
+    const scope = String(leadData?.storeKey || 'default').replace(/[^a-zA-Z0-9_-]/g, '') || 'default';
     try {
-      const res = await fetch(`${API_BASE_URL}/leads`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(leadData)
-      });
-      if (res.ok) return await res.json();
-    } catch {
-      // Fallback para persistência em LocalStorage no GitHub Pages
-    }
-
-    try {
-      const stored = JSON.parse(localStorage.getItem('merchant_leads') || '[]');
+      const key = `merchant_leads_${scope}`;
+      const stored = JSON.parse(localStorage.getItem(key) || '[]');
       const newLead = {
         id: Date.now(),
         ...leadData,
@@ -214,7 +205,7 @@ export const apiClient = {
         created_at: new Date().toISOString()
       };
       stored.unshift(newLead);
-      localStorage.setItem('merchant_leads', JSON.stringify(stored));
+      localStorage.setItem(key, JSON.stringify(stored));
       return { success: true, lead: newLead };
     } catch {
       return { success: true };
@@ -254,11 +245,6 @@ export const apiClient = {
       const list = (await loadSamples()).consignments(storeKey, vehicles);
       return { uncontractedVehicles: [], expiringConsignments: list.filter(item => item.expiry.isExpired || item.expiry.daysRemaining <= 7) };
     });
-  },
-
-  // A2: Contratos Avançados
-  async createAdvancedContract(data, storeKey, vehicles = [], dealership = {}) {
-    return toolApi('/tier3/contracts/advanced', jsonPost(data), async () => (await loadSamples()).createContract(storeKey, data, vehicles, dealership));
   },
 
   // A3: Financeiro Completo & DRE

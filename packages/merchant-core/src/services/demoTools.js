@@ -1,5 +1,6 @@
 import { createRecordId } from '../utils/recordId.js';
 import { normalizeVehicle } from '../utils/vehicles.js';
+import { storeIsoDate } from '../utils/exportNaming.js';
 import {
   buildConsignmentStoreSummary,
   calculateConsignmentSettlement,
@@ -71,8 +72,8 @@ export const demoTools = {
   consignments(storeKey, vehicles = [], storage) {
     const data = read(storeKey, storage);
     const first = vehicles[0] && normalizeVehicle(vehicles[0]);
-    const records = data.consignments.length || !first ? data.consignments : [{ id: 'sample-consignment', contract_code: 'CSG-EXEMPLO', vehicle_id: first.id, owner_name: 'Fernando Prado de Almeida', remuneration_type: 'percentual', remuneration_value: 6, min_remuneration: 3500, service_fee: 350, preparation_charge_rule: 'on_sale_only', daily_storage_fee: 15, storage_grace_days: 5, contract_start: new Date().toISOString().slice(0, 10), contract_end: new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10), payout_deadline_days: 5 }];
-    const today = new Date().toISOString().slice(0, 10);
+    const records = data.consignments.length || !first ? data.consignments : [{ id: 'sample-consignment', contract_code: 'CSG-EXEMPLO', vehicle_id: first.id, owner_name: 'Fernando Prado de Almeida', remuneration_type: 'percentual', remuneration_value: 6, min_remuneration: 3500, service_fee: 350, preparation_charge_rule: 'on_sale_only', daily_storage_fee: 15, storage_grace_days: 5, contract_start: storeIsoDate(), contract_end: storeIsoDate(new Date(Date.now() + 5 * 86400000)), payout_deadline_days: 5 }];
+    const today = storeIsoDate();
     return records.map(record => {
       const vehicle = vehicles.find(item => String(item.id) === String(record.vehicle_id));
       const car = vehicle ? normalizeVehicle(vehicle) : { title: record.vehicle_title, price: record.vehicle_price };
@@ -115,7 +116,7 @@ export const demoTools = {
       preparationChargeRule: normalized.preparation_charge_rule,
       settlementEvent: 'projection'
     });
-    const html = generateConsignmentContractHtml({ code: contractCode, issuedAt: new Date().toISOString().slice(0, 10), store, contract: normalized, settlement });
+    const html = generateConsignmentContractHtml({ code: contractCode, issuedAt: storeIsoDate(), store, contract: normalized, settlement });
     const record = {
       id: existing?.id || createRecordId(),
       contract_code: contractCode,

@@ -14,7 +14,6 @@ import { encryptSensitive, decryptSensitive, maskCPF } from '../security/crypto.
 import { calculatePriceFinancing } from '../services/financeCalculator.js';
 import { generateVehicleDescription, estimateVehicleCosts } from '../services/aiDescriptionAdapter.js';
 import { lookupFipe, calculatePricing } from '../services/fipeAdapter.js';
-import { generateContractDocument } from '../services/contractGenerator.js';
 import { handleContractRoutes, isContractRoute } from './contractRoutes.js';
 
 export async function handleTier2Routes(req, res, pathname, body) {
@@ -212,68 +211,6 @@ export async function handleTier2Routes(req, res, pathname, body) {
     return sendJson(res, 200, pricing);
   }
 
-  // 7. I7: GET/POST /api/contracts - Emissão e Histórico de Contratos
-  if (pathname === '/api/contracts' && req.method === 'GET') {
-    const auth = authenticate(req);
-    if (!auth.authenticated) return sendJson(res, auth.status, { error: auth.error });
-
-    const contracts = db.prepare(`
-      SELECT c.*, cl.name as client_name, v.title as vehicle_title, v.price as vehicle_price
-      FROM contracts c
-      JOIN clients cl ON cl.id = c.client_id
-      JOIN vehicles v ON v.id = c.vehicle_id
-      ORDER BY c.created_at DESC
-    `).all();
-
-    return sendJson(res, 200, contracts);
-  }
-
-  if (pathname === '/api/contracts/generate' && req.method === 'POST') {
-    const auth = authenticate(req);
-    if (!auth.authenticated) return sendJson(res, auth.status, { error: auth.error });
-
-    const { type, clientId, vehicleId, terms } = body || {};
-    if (type && !['compra_venda', 'recibo_sinal', 'vistoria_simples'].includes(type)) {
-      return sendJson(res, 400, { error: 'Tipo de documento básico inválido.' });
-    }
-
-    const client = db.prepare('SELECT * FROM clients WHERE id = ?').get(clientId);
-    const vehicle = db.prepare('SELECT * FROM vehicles WHERE id = ?').get(vehicleId);
-
-    if (!client || !vehicle) {
-      return sendJson(res, 400, { error: 'Cliente e Veículo válidos são obrigatórios.' });
-    }
-
-    const rawCpf = decryptSensitive(client.cpf_encrypted);
-    const clientFormatted = { ...client, cpfMasked: maskCPF(rawCpf) };
-
-    const savedStore = readSetting('store', {}) || {};
-    const dealership = {
-      nome: savedStore.name || config.store.name,
-      cnpj: savedStore.cnpj || config.store.cnpj,
-      cidade: savedStore.city || config.store.city,
-      uf: savedStore.uf || config.store.uf
-    };
-
-    const doc = generateContractDocument({
-      type: type || 'compra_venda',
-      dealership,
-      client: clientFormatted,
-      vehicle,
-      terms
-    });
-
-    const resDb = db.prepare(`
-      INSERT INTO contracts (code, type, vehicle_id, client_id, terms_data, status, created_by)
-      VALUES (?, ?, ?, ?, ?, 'emitido', ?)
-    `).run(doc.code, doc.type, vehicleId, clientId, JSON.stringify(terms || {}), auth.user.id);
-
-    return sendJson(res, 201, {
-      id: resDb.lastInsertRowid,
-      document: doc
-    });
-  }
-
   // 8. I8: GET/POST /api/financial/vehicles/:id - Despesas e Margem (Apenas PROPRIETÁRIO)
   const finVehicleMatch = pathname.match(/^\/api\/financial\/vehicles\/(\d+)$/);
   if (finVehicleMatch) {
@@ -285,7 +222,7 @@ export async function handleTier2Routes(req, res, pathname, body) {
     if (!roleCheck.allowed) return sendJson(res, roleCheck.status, { error: 'Resultado financeiro restrito ao perfil de Proprietário.' });
 
     const vehicleId = parseInt(finVehicleMatch[1], 10);
-    const vehicle = db.prepare('SELECT id, title, price, status FROM vehicles WHERE id = ?').get(vehicleId);
+    const vehicle = db.prepare('SELECT id, title, price, sale_price, status, lifecycle_status FROM vehicles WHERE id = ?').get(vehicleId);
     if (!vehicle) return sendJson(res, 404, { error: 'Veículo não encontrado.' });
 
     const expenses = db.prepare(`
@@ -293,16 +230,18 @@ export async function handleTier2Routes(req, res, pathname, body) {
     `).all(vehicleId);
 
     const totalCost = expenses.reduce((acc, curr) => acc + curr.amount, 0);
-    const expectedProfit = Math.round((vehicle.price - totalCost) * 100) / 100;
+    const isSold = (vehicle.lifecycle_status || vehicle.status) === 'vendido';
+    const effectivePrice = Number(isSold && Number(vehicle.sale_price) > 0 ? vehicle.sale_price : vehicle.price) || 0;
+    const expectedProfit = Math.round((effectivePrice - totalCost) * 100) / 100;
 
     return sendJson(res, 200, {
       vehicle,
       expenses,
       summary: {
-        salePrice: vehicle.price,
+        salePrice: effectivePrice,
         totalExpenses: totalCost,
         netMargin: expectedProfit,
-        marginPct: vehicle.price > 0 ? Math.round((expectedProfit / vehicle.price) * 1000) / 10 : 0
+        marginPct: effectivePrice > 0 ? Math.round((expectedProfit / effectivePrice) * 1000) / 10 : 0
       }
     });
   }
@@ -370,15 +309,35 @@ function sendJson(res, status, data) {
 }
 
 const EXPENSE_CATEGORIES = ['compra', 'documentacao', 'funilaria', 'mecanica', 'pecas', 'estetica', 'outros'];
+const LEDGER_CATEGORY_MAP = {
+  aquisicao: 'compra',
+  aquisicao_veiculo: 'compra',
+  preparacao: 'estetica',
+  pneus_vidros: 'pecas',
+  laudo: 'documentacao',
+  frete_compra: 'outros',
+  debitos_entrada: 'documentacao',
+  anuncios: 'outros',
+  garantia: 'outros',
+  comissao_dsr: 'outros',
+  impostos_diretos: 'outros',
+  taxas_pagamento: 'outros',
+  juros_floorplan: 'outros',
+  retorno_bancario: 'outros',
+  comissao_consignacao: 'outros',
+  seguro_acessorios: 'outros'
+};
 
 function validateExpensePayload(body, { requireVehicleId = true } = {}) {
-  const { vehicle_id, category, description, amount, expense_date, notes } = body || {};
+  const { vehicle_id, category, description, amount, expense_date, competence_date, notes } = body || {};
+  const mappedCategory = EXPENSE_CATEGORIES.includes(category) ? category : LEDGER_CATEGORY_MAP[category];
+  const rawDate = expense_date ?? competence_date;
   const value = Number(amount);
-  if ((requireVehicleId && !Number.isInteger(vehicle_id)) || !EXPENSE_CATEGORIES.includes(category) || !Number.isFinite(value) || value <= 0 || value > 100000000) {
+  if ((requireVehicleId && !Number.isInteger(vehicle_id)) || !EXPENSE_CATEGORIES.includes(mappedCategory) || !Number.isFinite(value) || value <= 0 || value > 100000000) {
     return { error: `Informe o veículo, uma categoria (${EXPENSE_CATEGORIES.join(', ')}) e um valor maior que zero.` };
   }
   if ((description !== undefined && (typeof description !== 'string' || description.length > 300)) ||
-      (expense_date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(expense_date))) {
+      (rawDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(rawDate))) {
     return { error: 'Descrição (até 300 caracteres) ou data (AAAA-MM-DD) inválida.' };
   }
   if (notes !== undefined && notes !== null) {
@@ -389,10 +348,10 @@ function validateExpensePayload(body, { requireVehicleId = true } = {}) {
   return {
     data: {
       vehicle_id,
-      category,
+      category: mappedCategory,
       description: description || '',
       amount: value,
-      expense_date: expense_date || new Date().toISOString().split('T')[0],
+      expense_date: rawDate || new Date().toISOString().split('T')[0],
       notes: typeof notes === 'string' ? notes.trim() : ''
     }
   };

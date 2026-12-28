@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   Image as ImageIcon, X, Upload, ArrowLeft, ArrowRight, Star, CheckSquare, AlertTriangle, GripVertical
 } from 'lucide-react';
-import { MerchantModalTransition } from '../common/MerchantModalTransition';
+import { PortalModal } from '../common/PortalModal';
 import { VehiclePhotoInspection } from '../common/VehiclePhotoInspection';
 import { VehicleImage } from '../common/VehicleImage';
 import { isRemote } from '../../services/remote';
@@ -125,10 +125,13 @@ export function VehiclePhotosModal({
   const belowMin = photos.length < minPhotos;
 
   return (
-    <MerchantModalTransition open={open}>
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75">
-          <div data-photo-manager className="bg-[#fffaf0] border border-[#d8bd85] rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-[#4a3413]">
+    <PortalModal
+      open={open}
+      onClose={onClose}
+      ariaLabel={`Fotos do Veículo (${photos.length} / ${MAX_VEHICLE_PHOTOS})`}
+      panelClassName="my-4 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden rounded-2xl border border-[#d8bd85] bg-[#fffaf0] text-[#4a3413] shadow-2xl"
+      dialogProps={{ 'data-photo-manager': '' }}
+    >
             <div className="p-4 sm:p-5 border-b border-[#e8d5a8] bg-[#fdf3df] flex items-center justify-between">
               <div>
                 <h2 className="font-bold text-[#4a3413] text-base sm:text-lg flex items-center gap-2">
@@ -283,9 +286,6 @@ export function VehiclePhotosModal({
                 Salvar Galeria de Fotos
               </button>
             </div>
-          </div>
-        </div>
-      )}
-    </MerchantModalTransition>
+    </PortalModal>
   );
 }

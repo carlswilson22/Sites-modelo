@@ -5,7 +5,7 @@
  */
 import { summarizeVehicleFinancial } from './financial.js';
 import { computeSaleCommission, computeDsr, computeCharges, normalizeCommissionPolicy } from './commissionPolicy.js';
-import { getDaysInStock, isActiveInventory, isConsignedStock, isOwnStock, isPartnerStock } from './vehicles.js';
+import { getDaysInStock, isActiveInventory, isConsignedStock, isOwnStock, isPartnerStock, vehicleLifecycleStatus } from './vehicles.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const round2 = value => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
@@ -102,7 +102,7 @@ function collectMetrics({ vehicles, expenses, params, range, regime, origin }) {
   const wantsConsigned = origin === 'all' || origin === 'consigned';
   const wantsFi = origin === 'all' || origin === 'fi';
 
-  const sold = vehicles.filter(vehicle => vehicle.status === 'vendido');
+  const sold = vehicles.filter(vehicle => vehicleLifecycleStatus(vehicle) === 'vendido');
   let unitsSoFar = 0;
   let revenueSoFar = 0;
   for (const vehicle of sold) {

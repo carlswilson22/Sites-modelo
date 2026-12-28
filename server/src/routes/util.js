@@ -54,9 +54,10 @@ export const daysInStockSql = (alias = '') => {
 };
 export function effectiveDaysInStock(row) {
   if (row?.entry_date) return getDaysInStock(row);
-  const since = Math.max(0, Math.floor((Date.now() - Date.parse(String(row.created_at).replace(' ', 'T') + (String(row.created_at).includes('Z') ? '' : 'Z'))) / 86400000));
-  if (row.days_in_stock == null) return null;
-  return Number(row.days_in_stock || 0) + (Number.isFinite(since) ? since : 0);
+  if (row?.days_in_stock == null || !(Number(row.days_in_stock) > 0)) return null;
+  const created = String(row.created_at || '');
+  const since = Math.max(0, Math.floor((Date.now() - Date.parse(created.replace(' ', 'T') + (created.includes('Z') ? '' : 'Z'))) / 86400000));
+  return Number(row.days_in_stock) + (Number.isFinite(since) ? since : 0);
 }
 
 export { slugify } from '../services/slug.js';

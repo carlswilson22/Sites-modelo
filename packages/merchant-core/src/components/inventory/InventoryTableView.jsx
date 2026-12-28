@@ -1,5 +1,5 @@
 import React from 'react';
-import { Edit2, Image as ImageIcon, Eye, EyeOff } from 'lucide-react';
+import { Edit2, Image as ImageIcon, Eye, EyeOff, FileCheck2, AlertTriangle } from 'lucide-react';
 import { VehicleImage } from '../common/VehicleImage';
 import {
   LIFECYCLE_STATUS_META,
@@ -7,16 +7,18 @@ import {
   formatVehicleDisplayName,
   warrantyStatus
 } from '../../utils/inventoryLifecycle';
-import { vehicleLifecycleStatus, vehicleOwnershipType } from '../../utils/vehicles';
+import { hasDepositReceipt, vehicleLifecycleStatus, vehicleOwnershipType } from '../../utils/vehicles';
 
 const brl = value => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
 
 export function InventoryTableView({
   vehicles,
   healthById,
+  canToggleReceipt = false,
   onEdit,
   onOpenPhotos,
   onTogglePublish,
+  onToggleDepositReceipt,
   onOpenAction
 }) {
   return (
@@ -66,6 +68,36 @@ export function InventoryTableView({
                     <span className={`inline-block rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${statusMeta.badgeClass}`}>
                       {statusMeta.label}
                     </span>
+                    {status === 'reservado' && (() => {
+                      const receiptDone = hasDepositReceipt(car);
+                      const tone = receiptDone
+                        ? 'border-[#4a3413] bg-white text-[#4a3413]'
+                        : 'border-[#b3261e] bg-[#fdf3df] text-[#b3261e]';
+                      if (canToggleReceipt && onToggleDepositReceipt) {
+                        return (
+                          <button
+                            type="button"
+                            data-inventory-deposit-receipt
+                            data-receipt-state={receiptDone ? 'sim' : 'nao'}
+                            onClick={() => onToggleDepositReceipt(car)}
+                            className={`mt-1 inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold ${tone}`}
+                          >
+                            {receiptDone ? <FileCheck2 className="w-3 h-3" aria-hidden="true" /> : <AlertTriangle className="w-3 h-3" aria-hidden="true" />}
+                            {receiptDone ? 'Sinal: Com recibo' : 'Sinal: Sem recibo'}
+                          </button>
+                        );
+                      }
+                      return (
+                        <span
+                          data-inventory-deposit-receipt
+                          data-receipt-state={receiptDone ? 'sim' : 'nao'}
+                          className={`mt-1 inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold ${tone}`}
+                        >
+                          {receiptDone ? <FileCheck2 className="w-3 h-3" aria-hidden="true" /> : <AlertTriangle className="w-3 h-3" aria-hidden="true" />}
+                          {receiptDone ? 'Sinal: Com recibo' : 'Sinal: Sem recibo'}
+                        </span>
+                      );
+                    })()}
                     {status === 'vendido' && (() => {
                       const warranty = warrantyStatus(car);
                       if (!warranty) return null;

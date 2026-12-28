@@ -76,7 +76,8 @@ function AlertRow({ icon: Icon, text, count, onClick }) {
 export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVehicles = EMPTY, dealership = {} }) {
   const { tier } = useTier();
   const { hasRole, user } = useAuth();
-  const canSeeMargin = tier >= 3 && hasRole(['proprietario']);
+  const canSeeDreNet = tier >= 3 && hasRole(['proprietario']);
+  const canSeeGross = canSeeDreNet || (tier >= 2 && hasRole(['gerente']));
   const storeName = resolveStoreDisplayName(dealership, storeKey);
   const storeCaps = getStoreCapabilities(storeKey);
   const [raw, setRaw] = useState({ vehicles: [], leads: [], expenses: [], consignments: [], reminders: [] });
@@ -109,10 +110,10 @@ export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVeh
     return () => { alive = false; unsub?.(); };
   }, [storeKey, syncKey, defaultVehicles]);
 
-  const effectiveChartMetric = !canSeeMargin && chartMetric === 'margem' ? 'qtd' : chartMetric;
+  const effectiveChartMetric = !canSeeGross && chartMetric === 'margem' ? 'qtd' : chartMetric;
   const visibleChartMetrics = useMemo(
-    () => CHART_METRICS.filter(item => item.id !== 'margem' || canSeeMargin),
-    [canSeeMargin]
+    () => CHART_METRICS.filter(item => item.id !== 'margem' || canSeeGross),
+    [canSeeGross]
   );
 
   const summary = useMemo(() => {
@@ -137,7 +138,7 @@ export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVeh
   const go = view => () => onNavigateTo?.(view);
 
   const exportCsv = () => {
-    const content = dashboardCsv(summary, { dealership, storeKey, tier, canSeeMargin });
+    const content = dashboardCsv(summary, { dealership, storeKey, tier, canSeeMargin: canSeeDreNet, canSeeGross });
     const filename = buildExportFilename({
       dealership,
       storeKey,
@@ -156,7 +157,8 @@ export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVeh
       storeName,
       themeVariant: storeCaps.variant,
       tier,
-      canSeeMargin,
+      canSeeMargin: canSeeDreNet,
+      canSeeGross,
       actorName: user?.name || user?.email || 'Equipe',
       chartMetric: effectiveChartMetric
     });
@@ -243,7 +245,11 @@ export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVeh
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
           <Kpi title={periodLabelFor(period, 'Vendas')} value={num(sales.current.length)} hint="unidades fechadas" variation={sales.countVariation} tone="neutral" onClick={go('funnel')} />
           <Kpi title={periodLabelFor(period, 'Faturamento')} value={brl(sales.revenue)} hint="valor vendido" variation={sales.variation} tone="neutral" onClick={go('financial_full')} />
-          <Kpi title="Margem / Resultado DRE" value={brl(dre.netResult)} hint={`bruta ${brl(dre.gross)} · ${pct(dre.grossPct)}`} tone="neutral" onClick={go('financial_full')} />
+          {canSeeDreNet ? (
+            <Kpi title="Margem / Resultado DRE" value={brl(dre.netResult)} hint={`bruta ${brl(dre.gross)} · ${pct(dre.grossPct)}`} tone="neutral" onClick={go('financial_full')} />
+          ) : canSeeGross ? (
+            <Kpi title="Margem bruta" value={brl(dre.gross)} hint={`${pct(dre.grossPct)} sobre vendas`} tone="neutral" onClick={go('financial')} />
+          ) : null}
           <Kpi title="Contatos novos / SLA vencido" value={`${num(leadStats.novo)} / ${num(alerts.sla)}`} hint={`meta ${summary.sla.targetMinutes} min`} tone="rose" onClick={go('leads')} />
           <Kpi title="Carros em estoque" value={num(stock.total)} hint={`${stock.own} próprios · ${stock.consigned} consignados${stock.partner ? ` · ${stock.partner} parceiros` : ''}`} tone="neutral" badge="Posição atual" onClick={go('inventory')} />
         </div>
@@ -275,7 +281,9 @@ export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVeh
         <h2 className="text-sm font-bold text-[#4a3413]">Vendas e resultados</h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Kpi title="Ticket médio" value={brl(ticket)} hint={periodLabelFor(period, 'no período')} tone="neutral" />
-          <Kpi title="Capital imobilizado" value={brl(stock.ownCost)} hint="custo real do estoque próprio" tone="neutral" badge="Posição atual" />
+          {canSeeGross && (
+            <Kpi title="Capital imobilizado" value={brl(stock.ownCost)} hint="custo real do estoque próprio" tone="neutral" badge="Posição atual" />
+          )}
           <Kpi title="Valor anunciado" value={brl(stock.retail)} hint={`próprio ${brl(stock.ownRetail)} · consignado ${brl(stock.consignedGmv)}${stock.partnerGmv ? ` · parceiro ${brl(stock.partnerGmv)}` : ''}`} tone="neutral" badge="Posição atual" />
           <div className={`${card} p-4`}>
             <span className={label}>Aging do pátio</span>
@@ -323,7 +331,7 @@ export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVeh
                           height: `${barHeightPx}px`,
                           backgroundColor: barHeightPx > 0 ? storeCaps.chartAltColor : 'transparent'
                         }}
-                        title={`${bucket.label}: ${bucket.count} venda(s) · ${brl(bucket.revenue)}${canSeeMargin ? ` · margem ${brl(bucket.margin)}` : ''}${vehiclesTooltip}`}
+                        title={`${bucket.label}: ${bucket.count} venda(s) · ${brl(bucket.revenue)}${canSeeGross ? ` · margem ${brl(bucket.margin)}` : ''}${vehiclesTooltip}`}
                       />
                     </div>
                     <span className="text-center text-[10px] text-[#8a6a3a]">{bucket.label}</span>
@@ -350,7 +358,9 @@ export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVeh
                     </button>
                     <div className="text-right">
                       <div className="text-sm font-bold tabular-nums text-[#4a3413]">{brl(sale.value)}</div>
-                      <div className="text-[11px] tabular-nums text-[#8a6a3a]">margem {sale.margin === null ? '—' : brl(sale.margin)}</div>
+                      {canSeeGross && (
+                        <div className="text-[11px] tabular-nums text-[#8a6a3a]">margem {sale.margin === null ? '—' : brl(sale.margin)}</div>
+                      )}
                     </div>
                   </li>
                 ))}
@@ -405,7 +415,7 @@ export function DashboardView({ onNavigateTo, storeKey = 'autoelite', defaultVeh
             {contacts.slice(0, 6).map(lead => {
               const item = contactTab === 'novos'
                 ? lead
-                : { id: lead.id, name: lead.name, phone: formatPhoneBR(lead.phone), origin: originLabel(lead.source), vehicle: lead.vehicle_title || '', seller: lead.seller || '', minutes: null, duplicate: false };
+                : { id: lead.id, name: lead.name, phone: formatPhoneBR(lead.phone), origin: originLabel(lead.source), vehicle: lead.vehicle_title || lead.vehicleName || '', seller: lead.seller || lead.assignedTo || lead.assigned_to || '', minutes: null, duplicate: false };
               return (
                 <li key={item.id} className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">

@@ -6,9 +6,10 @@ import {
 } from '../../utils/financeLedger.js';
 import { useFormDraft } from '../../hooks/useFormDraft.js';
 import { FormDraftBanner } from '../common/FormDraftBanner.jsx';
+import { storeIsoDate } from '../../utils/exportNaming.js';
 import { finField, finHint, finLabel, finPrimary, finSecondary } from './financeTheme.js';
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => storeIsoDate();
 const MAX_RECEIPT = 1.5 * 1024 * 1024;
 
 export function blankEntry(scope = 'vehicle') {

@@ -103,10 +103,16 @@ export const vehiclesRepository = {
     };
 
     if (nextLifecycle === 'reservado') {
+      const hasReceipt = Boolean(transition.has_deposit_receipt);
       patch.reservation_data = {
+        ...(vehicle.reservation_data && typeof vehicle.reservation_data === 'object' ? vehicle.reservation_data : {}),
         client_name: String(transition.client_name || '').trim(),
         expires_at: String(transition.expires_at || '').trim(),
-        deposit_amount: Number(transition.deposit_amount) || 0
+        deposit_amount: Number(transition.deposit_amount) || 0,
+        has_deposit_receipt: hasReceipt,
+        ...(hasReceipt
+          ? { deposit_receipt_marked_at: vehicle.reservation_data?.deposit_receipt_marked_at || new Date().toISOString() }
+          : { deposit_receipt_marked_at: undefined, deposit_receipt_code: undefined })
       };
       if (transition.expires_at) {
         try {
@@ -180,6 +186,20 @@ export const vehiclesRepository = {
       syncVehicleChangeToOlx(storeKey, saved, 'pause');
     }
     return updatedList;
+  },
+
+  async toggleDepositReceipt(storeKey, vehicle, nextValue, defaultVehicles = []) {
+    if (!vehicle) return this.getAll(storeKey, defaultVehicles);
+    const current = vehicle.reservation_data && typeof vehicle.reservation_data === 'object' ? vehicle.reservation_data : {};
+    const hasReceipt = Boolean(nextValue);
+    const nextReservation = {
+      ...current,
+      has_deposit_receipt: hasReceipt,
+      ...(hasReceipt
+        ? { deposit_receipt_marked_at: current.deposit_receipt_marked_at || new Date().toISOString() }
+        : { deposit_receipt_marked_at: undefined, deposit_receipt_code: undefined })
+    };
+    return this.saveVehicle(storeKey, { ...vehicle, reservation_data: nextReservation }, defaultVehicles);
   },
 
   canDeleteVehicle(storeKey, vehicle) {

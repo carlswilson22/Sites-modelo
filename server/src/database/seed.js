@@ -4,6 +4,7 @@
  * Nunca utiliza nomes, documentos ou contatos reais.
  */
 import { backfillSlugs } from '../services/slug.js';
+import { storeIsoDate } from '../../../packages/merchant-core/src/utils/exportNaming.js';
 import { getDb } from './db.js';
 import { hashPassword, encryptSensitive } from '../security/crypto.js';
 import {
@@ -33,7 +34,7 @@ export async function runSeed(tier = 1) {
   insertUser.run('Lucas Lima (Atendente)', 'atendente@lojaexemplo.com.br', defaultPassword, 'atendente', tier);
 
   // 2. Veículos Fictícios de Demonstração
-  const isoDaysAgo = (days) => new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+  const isoDaysAgo = (days) => storeIsoDate(new Date(Date.now() - days * 86400000));
   const insertVehicle = db.prepare(`
     INSERT INTO vehicles (title, version, category, year, km, transmission, fuel, color, doors, engine, power, price, status, lifecycle_status, ownership_type, is_published, days_in_stock, entry_date, notes, fipe_reference_price, fipe_code)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)

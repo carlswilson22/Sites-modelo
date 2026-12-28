@@ -5,11 +5,12 @@
  * Vendas sem valor de venda ou sem custo de compra entram com aviso, nunca com número inventado.
  */
 import { summarizeVehicleFinancial } from './financial.js';
-import { isActiveInventory, isConsignedStock, isOwnStock, isPartnerStock } from './vehicles.js';
+import { isActiveInventory, isConsignedStock, isOwnStock, isPartnerStock, vehicleLifecycleStatus } from './vehicles.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const round = value => Math.round(value * 100) / 100;
 const soldAt = vehicle => Date.parse(vehicle?.soldAt || vehicle?.sold_at || vehicle?.updatedAt || '');
+const isAcquisitionExpense = item => item && item.status !== 'cancelado' && ['compra', 'aquisicao', 'aquisicao_veiculo'].includes(String(item.category || '').toLowerCase());
 
 /**
  * @param vehicles estoque da loja; @param expenses gastos lançados no financeiro;
@@ -22,7 +23,7 @@ export function computeFullFinancial({ vehicles = [], expenses = [], commissionR
   const consigned = active.filter(isConsignedStock);
   const partner = active.filter(isPartnerStock);
   // Demonstração: sem nenhum custo lançado pela loja, usa custo de compra de exemplo (proporção do preço), identificado na nota.
-  const useSampleCosts = Number.isFinite(sampleCostRatio) && sampleCostRatio > 0 && !expenses.some(item => item?.category === 'compra');
+  const useSampleCosts = Number.isFinite(sampleCostRatio) && sampleCostRatio > 0 && !expenses.some(isAcquisitionExpense);
   const sampleExpenses = useSampleCosts
     ? vehicles.map(vehicle => ({ vehicle_id: vehicle.id, category: 'compra', amount: Math.round((Number(vehicle.price ?? vehicle.preco) || 0) * sampleCostRatio) })).filter(item => item.amount > 0)
     : [];
@@ -31,7 +32,7 @@ export function computeFullFinancial({ vehicles = [], expenses = [], commissionR
   const price = vehicle => Number(vehicle.price ?? vehicle.preco) || 0;
 
   const warnings = [];
-  const sold = vehicles.filter(vehicle => vehicle.status === 'vendido' && (!Number.isFinite(soldAt(vehicle)) || soldAt(vehicle) >= yearAgo));
+  const sold = vehicles.filter(vehicle => vehicleLifecycleStatus(vehicle) === 'vendido' && (!Number.isFinite(soldAt(vehicle)) || soldAt(vehicle) >= yearAgo));
   const sales = sold.map(vehicle => {
     const summary = summaries.get(vehicle.id);
     if (!summary.hasConfirmedSale) warnings.push(`${vehicle.title || vehicle.nome}: venda sem valor final registrado; usado o preço anunciado.`);

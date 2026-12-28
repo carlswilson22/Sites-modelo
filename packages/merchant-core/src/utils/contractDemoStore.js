@@ -205,14 +205,30 @@ export function generateDemoContract(storeKey, {
   };
   storeSync.saveRecord(storeKey, 'clients', clientRecord);
 
+  const existingContracts = storeSync.getRecords(storeKey, 'contracts');
+  const code = nextDemoContractCode(existingContracts);
+  const issuedAt = new Date().toISOString();
+
   if (linkedVehicle && nextVehicleStatus) {
-    const previousStatus = linkedVehicle.status || 'disponivel';
+    const previousStatus = linkedVehicle.lifecycle_status || linkedVehicle.status || 'disponivel';
+    const prevRes = linkedVehicle.reservation_data && typeof linkedVehicle.reservation_data === 'object' ? linkedVehicle.reservation_data : {};
     const patch = {
       ...linkedVehicle,
       status: nextVehicleStatus,
+      lifecycle_status: nextVehicleStatus,
+      ...(nextVehicleStatus === 'reservado' ? {
+        reservation_data: {
+          ...prevRes,
+          client_name: input.buyer.name,
+          deposit_amount: Number((input.commercial.depositCents / 100).toFixed(2)),
+          ...(input.documentType === 'recibo_sinal'
+            ? { has_deposit_receipt: true, deposit_receipt_code: code, deposit_receipt_marked_at: issuedAt }
+            : {})
+        }
+      } : {}),
       ...(nextVehicleStatus === 'vendido' ? {
         sale_price: Number((input.commercial.totalCents / 100).toFixed(2)),
-        soldAt: linkedVehicle.soldAt || new Date().toISOString()
+        soldAt: linkedVehicle.soldAt || issuedAt
       } : {})
     };
     storeSync.saveVehicle(storeKey, patch, defaultVehicles);
@@ -223,9 +239,6 @@ export function generateDemoContract(storeKey, {
     };
   }
 
-  const existingContracts = storeSync.getRecords(storeKey, 'contracts');
-  const code = nextDemoContractCode(existingContracts);
-  const issuedAt = new Date().toISOString();
   const model = buildStructuredContractModel(input, { code, issuedAt });
   const docHtml = renderStructuredContractHtml(model);
   const recordId = createRecordId();

@@ -7,7 +7,7 @@ import {
   Car, Plus, Search, Eye, EyeOff, Image as ImageIcon, Edit2, Clock,
   Download, Layers, LayoutGrid, List, Shield, MoreVertical, ChevronDown,
   AlertTriangle, CheckCircle2, Trash2, Archive, RotateCcw, Copy, ExternalLink, Wallet, Calculator,
-  QrCode, FileText, ShieldCheck
+  QrCode, FileText, ShieldCheck, FileCheck2
 } from 'lucide-react';
 import { storeSync } from '../services/storeSync';
 import { isRemote } from '../services/remote';
@@ -21,17 +21,20 @@ import { normalizeOlxSettings } from '../utils/olxSettings';
 import { getVehicleGallery } from '../utils/vehicleGallery';
 import { useAuth } from '../context/AuthContext';
 import { VehicleImage } from '../components/common/VehicleImage';
+import { PortalModal } from '../components/common/PortalModal';
 import { VehicleForm } from '../components/inventory/VehicleForm';
 import { VehiclePhotosModal } from '../components/inventory/VehiclePhotosModal';
 import { VehicleQrModal } from '../components/inventory/VehicleQrModal';
 import { VehicleTransitionModal } from '../components/inventory/VehicleTransitionModal';
 import { InventoryTableView } from '../components/inventory/InventoryTableView';
 import {
+  hasDepositReceipt,
   isActiveInventory,
   isConsignedStock,
   isOwnStock,
   isPartnerStock,
   isPublishedVehicle,
+  toStoreIsoDate,
   vehicleLifecycleStatus,
   vehicleOwnershipType
 } from '../utils/vehicles';
@@ -72,7 +75,7 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
   const supportsArmoring = storeCaps.supportsArmoring;
   const canManage = caps.canBatch;
   const canSeeCosts = caps.canSeeCosts;
-  const storeName = resolveStoreDisplayName(storeKey, dealership);
+  const storeName = resolveStoreDisplayName(dealership, storeKey);
   const [vehicles, setVehicles] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [leads, setLeads] = useState([]);
@@ -267,11 +270,15 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
       if (!(amount > 0)) continue;
       const already = existing.some(item => String(item.vehicle_id) === String(saved.id) && item.preparation_item === key);
       if (already) continue;
+      const todayDate = toStoreIsoDate();
       await financeRepository.save(storeKey, 'vehicle', {
         vehicle_id: saved.id,
+        kind: 'custo',
         category: 'preparacao',
         description: `Preparação: ${key}`,
         amount,
+        competence_date: todayDate,
+        due_date: todayDate,
         status: 'a_pagar',
         preparation_item: key
       });
@@ -291,6 +298,22 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
     setSelectedVehicle(v);
     setIsModalOpen(true);
     setOpenMenuId(null);
+  };
+
+  const handleToggleDepositReceipt = async (car) => {
+    setOpenMenuId(null);
+    const nextValue = !hasDepositReceipt(car);
+    try {
+      const nextList = await vehiclesRepository.toggleDepositReceipt(storeKey, car, nextValue, defaultVehicles);
+      setVehicles(nextList);
+      refreshLinkedSources();
+      setError('');
+      setFeedback(nextValue
+        ? 'Recibo de sinal marcado no veículo reservado.'
+        : 'Marcação de recibo de sinal removida do veículo reservado.');
+    } catch (failure) {
+      setError(failure.message || 'Não foi possível atualizar o status do recibo de sinal.');
+    }
   };
 
   const handleTogglePublish = async (id) => {
@@ -664,9 +687,11 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
         <InventoryTableView
           vehicles={filteredVehicles}
           healthById={healthById}
+          canToggleReceipt={caps.canTransitionStatus}
           onEdit={handleOpenEdit}
           onOpenPhotos={handleOpenPhotos}
           onTogglePublish={handleTogglePublish}
+          onToggleDepositReceipt={handleToggleDepositReceipt}
           onOpenAction={(action, car) => setTransitionModal({ action, vehicle: car })}
         />
       ) : (
@@ -784,6 +809,38 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
                         {h.views} views / {h.leadsCount} leads
                       </span>
 
+                      {status === 'reservado' && (() => {
+                        const receiptDone = hasDepositReceipt(car);
+                        const receiptTone = receiptDone
+                          ? 'border-[#4a3413] bg-white text-[#4a3413]'
+                          : 'border-[#b3261e] bg-[#fdf3df] text-[#b3261e]';
+                        if (caps.canTransitionStatus) {
+                          return (
+                            <button
+                              type="button"
+                              data-inventory-deposit-receipt
+                              data-receipt-state={receiptDone ? 'sim' : 'nao'}
+                              onClick={() => handleToggleDepositReceipt(car)}
+                              title="Clique para marcar ou desmarcar se o recibo de sinal foi emitido"
+                              className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-semibold transition-colors hover:bg-[#fdf3df] ${receiptTone}`}
+                            >
+                              {receiptDone ? <FileCheck2 className="w-3 h-3" aria-hidden="true" /> : <AlertTriangle className="w-3 h-3" aria-hidden="true" />}
+                              {receiptDone ? 'Recibo de sinal: Sim' : 'Sem recibo de sinal'}
+                            </button>
+                          );
+                        }
+                        return (
+                          <span
+                            data-inventory-deposit-receipt
+                            data-receipt-state={receiptDone ? 'sim' : 'nao'}
+                            className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-semibold ${receiptTone}`}
+                          >
+                            {receiptDone ? <FileCheck2 className="w-3 h-3" aria-hidden="true" /> : <AlertTriangle className="w-3 h-3" aria-hidden="true" />}
+                            {receiptDone ? 'Recibo de sinal: Sim' : 'Sem recibo de sinal'}
+                          </span>
+                        );
+                      })()}
+
                       {status === 'vendido' && (() => {
                         const warranty = warrantyStatus(car);
                         if (!warranty) return null;
@@ -846,6 +903,12 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
 
                     {openMenuId === car.id && (
                       <div role="menu" className="absolute right-0 bottom-11 z-30 w-56 rounded-xl border border-[#d8bd85] bg-white p-1.5 shadow-xl text-xs text-[#4a3413]">
+                        {status === 'reservado' && caps.canTransitionStatus && (
+                          <button type="button" onClick={() => handleToggleDepositReceipt(car)} className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#fdf3df] flex items-center gap-2 font-semibold text-[#4a3413]">
+                            <FileCheck2 className="w-3.5 h-3.5 text-[#7a4a12]" />
+                            {hasDepositReceipt(car) ? 'Desmarcar recibo de sinal' : 'Marcar recibo de sinal'}
+                          </button>
+                        )}
                         {status !== 'reservado' && status !== 'vendido' && (
                           <button type="button" onClick={() => { setOpenMenuId(null); setTransitionModal({ action: 'reservar', vehicle: car }); }} className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#fdf3df] flex items-center gap-2">
                             <Clock className="w-3.5 h-3.5 text-[#7a4a12]" /> Marcar como Reservado
@@ -919,43 +982,41 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
       )}
 
       {/* Modal Importar / Ações em lote */}
-      {isBatchModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70">
-          <div role="dialog" aria-modal="true" aria-label="Importar e ações em lote" className="w-full max-w-lg rounded-2xl border border-[#d8bd85] bg-[#fffaf0] p-5 space-y-4 text-[#4a3413] shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#e8d5a8] pb-3">
-              <h3 className="font-bold text-base">Importar / Ações em Lote</h3>
-              <button type="button" onClick={() => setIsBatchModalOpen(false)} aria-label="Fechar ações em lote" className="rounded-lg border border-[#d8bd85] bg-white px-2.5 py-1 text-xs">Fechar</button>
-            </div>
-            {batchMessage && <p role="status" className="rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-900">{batchMessage}</p>}
-            <div className="space-y-2">
-              <span className="block text-xs font-bold uppercase text-[#8a6a3a]">Ações sobre os {filteredVehicles.length} veículo(s) filtrados</span>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => handleBatchPublish(true)} className="rounded-xl bg-[#7a4a12] px-3 py-2 text-xs font-semibold text-[#fff8ea]">Publicar todos na vitrine</button>
-                <button type="button" onClick={() => handleBatchPublish(false)} className="rounded-xl border border-[#d8bd85] bg-white px-3 py-2 text-xs font-semibold text-[#6b4310]">Ocultar todos da vitrine</button>
-                <button type="button" onClick={handleExportCsv} className="rounded-xl border border-[#d8bd85] bg-[#fdf3df] px-3 py-2 text-xs font-semibold text-[#6b4310]">Baixar CSV completo</button>
-              </div>
-            </div>
-            {isRemote && (
-              <div className="space-y-2 border-t border-[#e8d5a8] pt-3">
-                <label className="block text-xs font-semibold text-[#5b3a12]">Importar planilha CSV no servidor</label>
-                <textarea rows={4} value={batchCsv} onChange={e => setBatchCsv(e.target.value)} className="w-full rounded-xl border border-[#e2cfa4] bg-white p-2.5 text-xs" placeholder="Título;Marca;Ano;Preço;Tipo;Data de entrada..." />
-                <button
-                  type="button"
-                  onClick={async () => {
-                    try {
-                      const res = await apiClient.importStockCsv?.(batchCsv);
-                      setBatchMessage(res?.imported ? `${res.imported} veículo(s) importado(s).` : 'Conferência concluída.');
-                    } catch (err) { setBatchMessage(err.message); }
-                  }}
-                  className="rounded-xl bg-[#7a4a12] px-4 py-2 text-xs font-semibold text-[#fff8ea]"
-                >
-                  Enviar CSV
-                </button>
-              </div>
-            )}
+      <PortalModal open={isBatchModalOpen} onClose={() => setIsBatchModalOpen(false)} ariaLabel="Importar e ações em lote" maxWidthClass="max-w-lg">
+        <div className="p-5 space-y-4">
+          <div className="flex items-center justify-between border-b border-[#e8d5a8] pb-3">
+            <h3 className="font-bold text-base">Importar / Ações em Lote</h3>
+            <button type="button" onClick={() => setIsBatchModalOpen(false)} aria-label="Fechar ações em lote" className="rounded-lg border border-[#d8bd85] bg-white px-2.5 py-1 text-xs">Fechar</button>
           </div>
+          {batchMessage && <p role="status" className="rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-900">{batchMessage}</p>}
+          <div className="space-y-2">
+            <span className="block text-xs font-bold uppercase text-[#8a6a3a]">Ações sobre os {filteredVehicles.length} veículo(s) filtrados</span>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => handleBatchPublish(true)} className="rounded-xl bg-[#7a4a12] px-3 py-2 text-xs font-semibold text-[#fff8ea]">Publicar todos na vitrine</button>
+              <button type="button" onClick={() => handleBatchPublish(false)} className="rounded-xl border border-[#d8bd85] bg-white px-3 py-2 text-xs font-semibold text-[#6b4310]">Ocultar todos da vitrine</button>
+              <button type="button" onClick={handleExportCsv} className="rounded-xl border border-[#d8bd85] bg-[#fdf3df] px-3 py-2 text-xs font-semibold text-[#6b4310]">Baixar CSV completo</button>
+            </div>
+          </div>
+          {isRemote && (
+            <div className="space-y-2 border-t border-[#e8d5a8] pt-3">
+              <label className="block text-xs font-semibold text-[#5b3a12]">Importar planilha CSV no servidor</label>
+              <textarea rows={4} value={batchCsv} onChange={e => setBatchCsv(e.target.value)} className="w-full rounded-xl border border-[#e2cfa4] bg-white p-2.5 text-xs" placeholder="Título;Marca;Ano;Preço;Tipo;Data de entrada..." />
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    const res = await apiClient.importStockCsv?.(batchCsv);
+                    setBatchMessage(res?.imported ? `${res.imported} veículo(s) importado(s).` : 'Conferência concluída.');
+                  } catch (err) { setBatchMessage(err.message); }
+                }}
+                className="rounded-xl bg-[#7a4a12] px-4 py-2 text-xs font-semibold text-[#fff8ea]"
+              >
+                Enviar CSV
+              </button>
+            </div>
+          )}
         </div>
-      )}
+      </PortalModal>
 
       {isModalOpen && (
         <VehicleForm

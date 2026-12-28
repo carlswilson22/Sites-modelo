@@ -34,8 +34,8 @@ acesso à rota no frontend, desde que a edição inclua o módulo.
 
 | Rota / módulo | Enterprise Basic | Enterprise Expert | Enterprise Premium | Perfis | Operação na demonstração |
 | --- | --- | --- | --- | --- | --- |
-| `dashboard` — Início e indicadores | Sim | Sim | Sim | T/G/P | Dados locais |
-| `inventory` — Estoque | Sim | Sim | Sim | T/G/P (excluir/arquivar G/P) | Repositório único (`vehiclesRepository`), grade/tabela, CSV, galeria avançada, transições (`reservado`/`vendido`/`devolvido`/`arquivar`), data de entrada real (`America/Sao_Paulo`) e propagação para OLX/DRE/Funil |
+| `dashboard` — Início e indicadores | Sim | Sim | Sim | T/G/P | KPIs operacionais para todos; gerente (Tier 2+) vê margem bruta e capital imobilizado; proprietário (Tier 3) vê resultado DRE líquido |
+| `inventory` — Estoque | Sim | Sim | Sim | T/G/P (excluir/arquivar G/P) | Repositório único (`vehiclesRepository`), grade/tabela, CSV (G/P), galeria avançada, transições (`reservado` com flag **Recibo de Sinal**, `vendido`, `devolvido`, `arquivar`), `data_entrada` em `America/Sao_Paulo`, sem campos/filtros de blindagem |
 | Cadastro rápido por placa no estoque | Sim | Sim | Sim | T/G/P | Placas de demonstração; sem consulta oficial ou FIPE |
 | `leads` — Contatos e propostas | Sim | Sim | Sim | T/G/P | Situações, observações, histórico, conversa local e exclusão confirmada |
 | Scanner de avarias nas fotos | Não | Sim | Sim | T/G/P | IA de visão (Gemini) no servidor aponta amassados, riscos, pintura, vidros, faróis e rodas, com a área marcada na foto; exige o módulo de IA e conta na franquia. Na demonstração estática só verifica luz e tamanho |
@@ -47,9 +47,8 @@ acesso à rota no frontend, desde que a edição inclua o módulo.
 | `fipe` — Precificador FIPE | Não | Sim | Sim | T/G/P | Seleção do estoque, referência manual, custos e margem |
 | `financial` — Financeiro e margens | Não | Sim | Sim | P | Gastos locais; resultado realizado exige valor de venda |
 | `analytics` — Métricas do site | Não | Sim | Sim | G/P | Eventos do navegador, 7/30/90 dias |
-| `consignments` — Consignação | Não | Não | Sim | G/P | Dados e cálculos persistidos localmente |
-| Contratos avançados, dentro de `contracts` | Não | Não | Sim | G/P | Minutas com dados, numeração e aditivos |
-| `financial_full` — DRE e comissões | Não | Não | Sim | P | Calculado com estoque, vendas e gastos da loja; sem vendas ou custos lançados, a demonstração usa exemplos identificados na tela |
+| `consignments` — Consignação | Não | Sim | Sim | G/P | Dados e cálculos persistidos localmente; disponível nos Tiers 2 e 3 |
+| `financial_full` — DRE e comissões | Não | Não | Sim | P | Calculado com estoque, vendas e gastos da loja; extratos em CSV e PDF nativo |
 | `market_pricing` — Mercado e leilão | Não | Não | Sim | T/G/P | Entradas manuais e cálculo |
 | `funnel` — Funil e giro | Não | Sim | Sim | G/P | Calculado com os contatos e o estoque, incluindo o tempo médio de primeira resposta |
 | `stories` — Estúdio de Stories | Não | Não | Sim | T/G/P | PNG e publicação fictícia local |
