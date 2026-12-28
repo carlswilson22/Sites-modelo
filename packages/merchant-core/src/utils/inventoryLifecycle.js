@@ -97,15 +97,11 @@ export const RECOMMENDED_PHOTO_ANGLES = [
   { id: 'motor', label: 'Motor' },
   { id: 'rodas_pneus', label: 'Rodas / Pneus' },
   { id: 'porta_malas', label: 'Porta-malas' },
-  { id: 'documentos_chaves', label: 'Manual / Chaves / Blindagem' }
+  { id: 'documentos_chaves', label: 'Manual / Chaves' }
 ];
 
-export function recommendedPhotoAngles({ supportsArmoring = true } = {}) {
-  return RECOMMENDED_PHOTO_ANGLES.map(item => (
-    item.id === 'documentos_chaves' && !supportsArmoring
-      ? { ...item, label: 'Manual / Chaves' }
-      : item
-  ));
+export function recommendedPhotoAngles() {
+  return RECOMMENDED_PHOTO_ANGLES;
 }
 
 export function stripDuplicateBrandFromModel(brand, title) {

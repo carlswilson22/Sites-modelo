@@ -210,25 +210,27 @@ test('Aceite 4 e 5: bloqueio de exclusão com histórico e sincronização da BM
 
     await act(async () => { root.unmount(); });
 
-    // Confirma que Modelo 1 (classic) mantém filtro e selo Blindado
-    const classicRoot = createRoot(container);
-    await act(async () => {
-      classicRoot.render(React.createElement(
-        mod.exports.AuthProvider,
-        { storeKey: 'autoelite' },
-        React.createElement(
-          mod.exports.TierProvider,
-          { initialTier: 2 },
-          React.createElement(mod.exports.InventoryView, {
-            storeKey: 'autoelite',
-            defaultVehicles: luxuryVehicles,
-            tier: 2,
-          })
-        )
-      ));
-    });
-    assert.ok(container.textContent.includes('Blindado'), 'Modelo 1 (classic) deve manter blindagem');
-    await act(async () => { classicRoot.unmount(); });
+    // Confirma que Modelos 1 (classic) e 2 (workspace) também não exibem filtro/selo Blindado
+    for (const key of ['autoelite', 'apexluxury']) {
+      const storeRoot = createRoot(container);
+      await act(async () => {
+        storeRoot.render(React.createElement(
+          mod.exports.AuthProvider,
+          { storeKey: key },
+          React.createElement(
+            mod.exports.TierProvider,
+            { initialTier: 2 },
+            React.createElement(mod.exports.InventoryView, {
+              storeKey: key,
+              defaultVehicles: luxuryVehicles,
+              tier: 2,
+            })
+          )
+        ));
+      });
+      assert.equal(container.textContent.includes('Blindado'), false, `${key} não deve exibir filtro ou selo de blindagem`);
+      await act(async () => { storeRoot.unmount(); });
+    }
   } finally {
     restore();
   }

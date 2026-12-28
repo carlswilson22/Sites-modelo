@@ -77,12 +77,19 @@ for (const [name, Component, props] of [
     const html = renderToString(React.createElement(StoreAccessProvider, { storeKey: 'qa', storeName: 'Loja de teste' }, React.createElement(Component, props)));
     if (!html.length) throw new Error('Conteúdo vazio');
     if (name === 'portal') {
+      const seenFeatures = new Set();
       for (const model of modelsList) {
         if (model.features.length !== 5) throw new Error('Cada modelo deve apresentar cinco destaques principais');
-        const hasPlate = model.features.some(feature => /cadastro rápido por placa/i.test(feature));
-        if (!hasPlate) throw new Error('Cadastro por placa ausente dos destaques');
+        for (const feature of model.features) {
+          const normalized = feature.trim().toLowerCase();
+          if (seenFeatures.has(normalized)) throw new Error('Destaque repetido entre os modelos do portal: ' + feature);
+          seenFeatures.add(normalized);
+        }
       }
+      const hasPlate = modelsList.some(model => model.features.some(feature => /cadastro rápido por placa/i.test(feature)));
+      if (!hasPlate) throw new Error('Cadastro por placa ausente dos destaques do portal');
       if (/visualizador 360|giro 360|visão 360/i.test(html)) throw new Error('Portal ainda divulga o visualizador removido');
+      if (/blindag|blindad/i.test(html)) throw new Error('Portal ainda divulga referência à blindagem removida');
     }
     if (name === 'modelo-1') {
       const originalRandom = Math.random;

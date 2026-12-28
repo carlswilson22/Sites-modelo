@@ -7,7 +7,7 @@ import { getAccountTheme } from '../components/common/accountThemes.js';
 const CAPABILITIES_BY_VARIANT = {
   classic: {
     variant: 'classic',
-    supportsArmoring: true,
+    supportsArmoring: false,
     actionColor: '#1759b5',
     actionHover: '#0e4494',
     chartAltColor: '#5b94e6',
@@ -18,7 +18,7 @@ const CAPABILITIES_BY_VARIANT = {
   },
   workspace: {
     variant: 'workspace',
-    supportsArmoring: true,
+    supportsArmoring: false,
     actionColor: '#285a76',
     actionHover: '#1e465d',
     chartAltColor: '#6897b2',

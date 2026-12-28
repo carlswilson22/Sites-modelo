@@ -533,7 +533,7 @@ export function VehicleForm({
                     <input
                       id="vehicle-seo-description" name="seo_short_description" type="text" maxLength={160} value={formData.seo_short_description}
                       onChange={e => setFormData({ ...formData, seo_short_description: e.target.value })}
-                      className={fieldCls} placeholder={canShowArmoring ? 'BMW M4 Competition 2024, 1.850 km, blindado, único dono.' : 'BMW M4 Competition 2024, 1.850 km, único dono.'}
+                      className={fieldCls} placeholder="BMW M4 Competition 2024, 1.850 km, único dono."
                     />
                   </div>
                 </div>

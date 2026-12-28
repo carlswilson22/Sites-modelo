@@ -367,7 +367,7 @@ const catalogVehicles = [
       estrutura: "Integridade estrutural alemã 100% impecável",
       pintura: "Tratamento cerâmico de pintura 9H com garantia",
       mecanica: "Manutenção estritamente na concessionária Eurobike",
-      sinistroLeilao: "Laudo cautelar blindado sem apontamentos"
+      sinistroLeilao: "Laudo cautelar aprovado sem apontamentos"
     },
     opcionais: [
       "Pacote M Sport Aerodinâmico completo",

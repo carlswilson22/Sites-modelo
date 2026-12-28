@@ -10,19 +10,19 @@ export const modelsList = [
     path: 'auto-dealership/',
     previewImage: 'auto-dealership/images/catalog/bmw320i-front.jpg',
     presentation: 'catalog',
-    description: 'Uma loja objetiva, com abertura em duas colunas, busca rápida e uma vitrine de veículos em grade. Para quem quer levar o cliente da pesquisa ao anúncio com poucos passos.',
+    description: 'Vitrine direta em duas colunas com busca rápida e estoque em grade, integrada ao painel operacional essencial para estoque, contratos, agenda e conformidade LGPD.',
     features: [
-      'Busca rápida e catálogo de veículos',
-      'Galeria e financiamento no anúncio',
-      'Propostas e atendimento no site',
-      'Gestão de estoque e contatos',
-      'Cadastro rápido por placa no painel'
+      'Abertura em duas colunas com busca imediata por texto e categoria',
+      'Vitrine em grade direta com simulação de financiamento no anúncio',
+      'Cadastro rápido por placa no estoque, agenda e carteira de clientes',
+      'Vistoria simples e contrato de compra e venda com trilha segura',
+      'Controle de acessos (expiração em 10 min) e Auditoria/LGPD em PDF'
     ]
   },
   {
     id: 'popular-dealership',
     title: 'Enterprise Expert',
-    tagline: 'Vitrine panorâmica · Escolhas lado a lado',
+    tagline: 'Vitrine panorâmica · Descoberta interativa',
     tier: 'Expert',
     category: 'Pacote Expert',
     badge: 'Pacote Expert',
@@ -30,19 +30,19 @@ export const modelsList = [
     path: 'popular-dealership/',
     previewImage: 'popular-dealership/images/catalog/compass-front.jpg',
     presentation: 'explorer',
-    description: 'Uma vitrine panorâmica com animação em destaque, espaço para reunir suas escolhas e filtros em uma faixa horizontal. Fotos amplas e comparação de veículos ajudam o cliente a explorar antes de decidir.',
+    description: 'Vitrine panorâmica com filtros horizontais, ferramentas de decisão para o comprador e pacote gerencial completo para FIPE, funil de vendas, consignação e Central OLX.',
     features: [
-      'Busca, filtros e favoritos',
-      'Comparação e financiamento no anúncio',
-      'Análise de fotos pelo lojista',
-      'Cadastro rápido por placa no painel',
-      'Gestão de contatos, funil de vendas e ferramentas financeiras'
+      'Vitrine panorâmica com favoritos, alerta de preço e Troca Fácil',
+      'Consultor Virtual dedicado e comparador lado a lado com TCO',
+      'Precificador FIPE para captação, consignação e estoque parado',
+      'Funil de Vendas & Giro com metas de resposta e alertas de pátio',
+      'Consignação com contrato, Financeiro & Margens e Central OLX'
     ]
   },
   {
     id: 'luxury-dealership',
     title: 'Enterprise Premium',
-    tagline: 'Showroom editorial · Fotografia em destaque',
+    tagline: 'Showroom editorial · Gestão avançada',
     tier: 'Premium',
     category: 'Pacote Premium',
     badge: 'Pacote Premium',
@@ -50,14 +50,13 @@ export const modelsList = [
     path: 'luxury-dealership/',
     previewImage: 'luxury-dealership/images/catalog/porsche-911-gt3-rs-front.jpg',
     presentation: 'editorial',
-    description: 'Uma experiência de showroom: abertura cinematográfica, marca centralizada e uma coleção de veículos com fotografias amplas. A apresentação convida o cliente a explorar cada escolha com calma.',
+    description: 'Showroom editorial de alto contraste com fotografia em destaque e acervo selecionado, aliado aos módulos avançados de precificação por referências, DRE completa e Stories 1080p.',
     features: [
-      'Showroom com apresentação editorial',
-      'Comparação e financiamento no anúncio',
-      'Análise de fotos pelo lojista',
-      'Cadastro rápido por placa no painel',
-      'Gestão avançada e demonstração do chat OLX'
+      'Showroom editorial de alto contraste com ficha técnica e dossiê',
+      'Precificador de Mercado e Leilão com referências ponderadas',
+      'DRE Gerencial & Comissionamento completo com DSR e encargos',
+      'Estúdio de Stories 1080p com geração de arte para redes sociais',
+      'Relatório executivo do Painel em PDF e planilha estruturada'
     ]
   }
-
 ];

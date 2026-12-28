@@ -46,17 +46,15 @@ test('Padronização de nomes de exportação reflete loja/modelo dinâmico e da
   }
 });
 
-test('Capacidades por modelo: remove blindagem apenas no Modelo 3 (editorial) e mantém nos Modelos 1 e 2', () => {
-  assert.equal(getStoreCapabilities('autoelite').supportsArmoring, true);
-  assert.equal(getStoreCapabilities('apexluxury').supportsArmoring, true);
+test('Capacidades por modelo: blindagem desativada em todos os modelos e ficha sem item de blindagem', () => {
+  assert.equal(getStoreCapabilities('autoelite').supportsArmoring, false);
+  assert.equal(getStoreCapabilities('apexluxury').supportsArmoring, false);
   assert.equal(getStoreCapabilities('drivenow').supportsArmoring, false);
 
-  assert.ok(recommendedPhotoAngles({ supportsArmoring: true }).some(a => a.label.includes('Blindagem')));
-  assert.equal(recommendedPhotoAngles({ supportsArmoring: false }).some(a => a.label.includes('Blindagem')), false);
+  assert.equal(recommendedPhotoAngles().some(a => a.label.includes('Blindagem')), false);
 
   const car = { marca: 'Mercedes-Benz', title: 'G 63', armored: true, armored_data: { level: 'III-A' }, price: 2450000 };
-  assert.ok(buildVehicleSpecSheetHtml(car, { supportsArmoring: true }).includes('Blindagem'));
-  assert.equal(buildVehicleSpecSheetHtml(car, { supportsArmoring: false }).includes('Blindagem'), false);
+  assert.equal(buildVehicleSpecSheetHtml(car).includes('Blindagem'), false);
 });
 
 test('Rascunhos isolam por loja/formulário/registro, filtram base64 pesado e tratam QuotaExceededError', () => {

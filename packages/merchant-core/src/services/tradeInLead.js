@@ -7,6 +7,6 @@ export async function submitTradeInLead(storeKey, data) {
   if (!String(data.marca || '').trim() || !String(data.modelo || '').trim()) throw new Error('Informe a marca e o modelo do veículo.');
   await storeSync.addLead(storeKey, {
     ...contact, source: 'avaliacao_troca', consent: true, vehicle_title: String(data.interesse || '').trim(),
-    message: `Veículo na troca: ${data.marca} ${data.modelo} ${data.ano || ''} (${data.km || 'não informado'} km).${data.blindado ? ' Blindado.' : ''} Interesse: ${data.interesse || 'em aberto'}. Observações: ${data.observacoes || 'nenhuma'}`,
+    message: `Veículo na troca: ${data.marca} ${data.modelo} ${data.ano || ''} (${data.km || 'não informado'} km). Interesse: ${data.interesse || 'em aberto'}. Observações: ${data.observacoes || 'nenhuma'}`,
   });
 }
