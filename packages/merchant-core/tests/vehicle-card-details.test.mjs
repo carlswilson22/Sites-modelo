@@ -1,0 +1,154 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import { JSDOM } from 'jsdom';
+import { buildSync } from 'esbuild';
+
+const SAMPLE_VEHICLE = {
+  id: 1,
+  marca: 'Chevrolet',
+  nome: 'Chevrolet Tracker',
+  versao: '1.2 Turbo Premier AT',
+  categoria: 'suv',
+  ano: '2023/2023',
+  km: 22400,
+  cor: 'Azul',
+  combustivel: 'Flex',
+  motor: '1.2 Turbo 3 cil.',
+  potencia: '133 cv',
+  preco: 138900,
+  destaque: true,
+  imagemPrincipal: '/images/placeholder-carro.jpg',
+  opcionais: [
+    'Teto Solar Panorâmico',
+    'Alerta de Colisão Frontal com Frenagem Autônoma',
+    'Blindagem Nível III-A',
+    'Carregador por indução'
+  ]
+};
+
+function relativeLuminance(hex) {
+  const clean = hex.replace('#', '');
+  const rgb = [0, 2, 4].map(i => parseInt(clean.slice(i, i + 2), 16) / 255).map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+}
+
+function contrastRatio(fgHex, bgHex) {
+  const l1 = relativeLuminance(fgHex);
+  const l2 = relativeLuminance(bgHex);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+test('VehicleCardDetails remove pílulas/fundos coloridos, evita quebras e respeita regras nos 3 modelos', async () => {
+  const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', { url: 'http://localhost/' });
+  const require = createRequire(import.meta.url);
+  const React = require('react');
+  const { act } = require('react');
+  const { createRoot } = require('react-dom/client');
+
+  const saved = {
+    window: globalThis.window, document: globalThis.document,
+    HTMLElement: globalThis.HTMLElement, Node: globalThis.Node,
+    IS_REACT_ACT_ENVIRONMENT: globalThis.IS_REACT_ACT_ENVIRONMENT
+  };
+  Object.assign(globalThis, {
+    window: dom.window,
+    document: dom.window.document,
+    HTMLElement: dom.window.HTMLElement,
+    Node: dom.window.Node,
+    IS_REACT_ACT_ENVIRONMENT: true
+  });
+
+  try {
+    const compiled = buildSync({
+      stdin: {
+        contents: `
+          export { VehicleCardDetails } from './packages/merchant-core/src/components/common/VehicleCardDetails.jsx';
+        `,
+        resolveDir: process.cwd(),
+        loader: 'jsx'
+      },
+      bundle: true,
+      platform: 'node',
+      format: 'cjs',
+      write: false,
+      logLevel: 'silent',
+      loader: { '.css': 'empty', '.jpg': 'dataurl' },
+      external: ['react', 'react-dom', 'react-dom/client', 'lucide-react']
+    });
+    const mod = { exports: {} };
+    new Function('require', 'module', 'exports', compiled.outputFiles[0].text)(require, mod, mod.exports);
+
+    const container = dom.window.document.getElementById('root');
+    const root = createRoot(container);
+
+    for (const themeVariant of ['classic', 'workspace', 'editorial']) {
+      await act(async () => {
+        root.render(React.createElement(
+          'div',
+          { 'data-store-theme': themeVariant },
+          React.createElement(mod.exports.VehicleCardDetails, { vehicle: SAMPLE_VEHICLE, themeVariant })
+        ));
+      });
+
+      const details = container.querySelector('[data-card-details]');
+      assert.ok(details, `Card deve renderizar data-card-details em ${themeVariant}`);
+
+      // 1. Nenhuma pílula nem fundo colorido nas camadas
+      const html = details.innerHTML;
+      assert.equal(/rounded-full|var\(--store-muted\)|var\(--store-feature\)|bg-slate-800|bg-blue-|bg-amber-/.test(html), false, `${themeVariant}: não deve conter pílulas nem fundos coloridos`);
+
+      // 2. Camada 1 — dados essenciais em faixa única horizontal com whitespace-nowrap
+      const essential = details.querySelector('[data-card-layer="essential"]');
+      assert.ok(essential.textContent.includes('2023/2023'));
+      assert.ok(essential.textContent.includes('22.400 km'));
+      assert.ok(essential.textContent.includes('Azul'));
+      const nowrapItems = [...essential.children].filter(node => node.className.includes('whitespace-nowrap'));
+      assert.equal(nowrapItems.length, 3, `${themeVariant}: ano, km e cor devem usar whitespace-nowrap`);
+
+      // 3. Camada 2 — resumo técnico em linha única
+      const technical = details.querySelector('[data-card-layer="technical"]');
+      assert.ok(technical.textContent.includes('Flex'));
+      assert.ok(technical.textContent.includes('1.2 Turbo 3 cil.'));
+      assert.ok(technical.textContent.includes('133 cv'));
+
+      // 4. Camada 3 — lista vertical compacta sem pílula, até 2 itens + contador +N
+      const optionsList = details.querySelector('ul[aria-label="Opcionais em destaque"]');
+      const items = [...optionsList.querySelectorAll('li')];
+      assert.equal(items.length, 2);
+      assert.ok(items.every(li => li.className.includes('text-left') && !li.className.includes('rounded-full')));
+      assert.ok(items[1].textContent.includes('Alerta de Colisão Frontal com Frenagem Autônoma'));
+
+      if (themeVariant === 'editorial') {
+        assert.equal(details.textContent.includes('Blindagem'), false, 'editorial não deve exibir referência de blindagem');
+        assert.ok(details.textContent.includes('+1 item no anúncio'));
+      } else {
+        assert.ok(details.textContent.includes('+2 itens no anúncio'));
+      }
+    }
+
+    await act(async () => { root.unmount(); });
+  } finally {
+    Object.assign(globalThis, saved);
+    dom.window.close();
+  }
+});
+
+test('Contraste WCAG AA das cores de texto e ação nos 3 temas da vitrine', () => {
+  const css = fs.readFileSync('packages/merchant-core/src/styles/store-themes.css', 'utf8');
+  assert.ok(css.includes('--store-action: #1759b5'));
+  assert.ok(css.includes('--store-action: #285a76'));
+  assert.ok(css.includes('--store-action: #8d560d'));
+
+  const palettes = [
+    { name: 'classic', surface: '#f5f9ff', ink: '#10243e', copy: '#415773', action: '#1759b5' },
+    { name: 'workspace', surface: '#f6f8fa', ink: '#1d303e', copy: '#405565', action: '#285a76' },
+    { name: 'editorial', surface: '#fffaf1', ink: '#372a19', copy: '#614d34', action: '#8d560d' }
+  ];
+  for (const p of palettes) {
+    assert.ok(contrastRatio(p.ink, p.surface) >= 4.5, `${p.name}: contraste ink/surface < 4.5`);
+    assert.ok(contrastRatio(p.copy, p.surface) >= 4.5, `${p.name}: contraste copy/surface < 4.5`);
+    assert.ok(contrastRatio('#ffffff', p.action) >= 4.5, `${p.name}: contraste CTA branco/action < 4.5`);
+  }
+});

@@ -44,7 +44,7 @@ export function VehicleCard({ vehicle, onSelect, layout = 'grid', index, isFavor
           </div>
           <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">{vehicle.versao}</p>
 
-          <VehicleCardDetails vehicle={vehicle} />
+          <VehicleCardDetails vehicle={vehicle} themeVariant="editorial" />
         </div>
 
         {/* Preço e Botões */}

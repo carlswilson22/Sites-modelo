@@ -44,7 +44,7 @@ export function VehicleCard({ vehicle, onSelect }) {
             </div>
           </div>
 
-          <VehicleCardDetails vehicle={vehicle} />
+          <VehicleCardDetails vehicle={vehicle} themeVariant="classic" />
         </div>
 
         {/* Bloco de Preços & Ações */}

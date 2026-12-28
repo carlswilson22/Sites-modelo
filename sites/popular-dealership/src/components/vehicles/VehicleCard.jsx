@@ -49,7 +49,7 @@ export function VehicleCard({
             </h3>
           </div>
           <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">{vehicle.versao}</p>
-          <VehicleCardDetails vehicle={vehicle} />
+          <VehicleCardDetails vehicle={vehicle} themeVariant="workspace" />
         </div>
 
         {/* Preço e Botões */}
