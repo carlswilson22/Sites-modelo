@@ -24,6 +24,11 @@ export function VehicleCard({ vehicle, onSelect }) {
           loading="lazy"
         />
         </button>
+        {vehicle.destaque && (
+          <span className="pointer-events-none absolute top-3 right-3 z-10 shadow-sm">
+            <FeaturedBadge />
+          </span>
+        )}
       </div>
 
       {/* Corpo do Card */}
@@ -31,12 +36,9 @@ export function VehicleCard({ vehicle, onSelect }) {
         <div>
           {/* Título (no topo) & Versão */}
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
-              <h3 className="min-w-0 font-heading font-bold text-lg leading-snug text-white group-hover:text-blue-400 transition-colors break-words">
-                {vehicle.nome}
-              </h3>
-              {vehicle.destaque && <FeaturedBadge />}
-            </div>
+            <h3 className="min-w-0 font-heading font-bold text-lg leading-snug text-white group-hover:text-blue-400 transition-colors break-words">
+              {vehicle.nome}
+            </h3>
             <p className="mt-0.5 text-xs text-slate-400 break-words">{vehicle.versao}</p>
           </div>
 

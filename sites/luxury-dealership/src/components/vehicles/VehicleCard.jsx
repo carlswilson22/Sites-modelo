@@ -21,7 +21,11 @@ export function VehicleCard({ vehicle, onSelect, layout = 'grid', index, isFavor
           className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
         />
         </button>
-
+        {vehicle.destaque && (
+          <span className="pointer-events-none absolute top-3 right-3 z-10 shadow-sm">
+            <FeaturedBadge />
+          </span>
+        )}
       </div>
 
       {/* Detalhes do Veículo */}
@@ -30,12 +34,9 @@ export function VehicleCard({ vehicle, onSelect, layout = 'grid', index, isFavor
           {editorial && index && <p className="text-3xl font-light text-amber-300/60 mb-2" aria-hidden="true">{String(index).padStart(2, '0')}</p>}
           <div className="flex items-start justify-between gap-2 min-w-0">
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2 min-w-0">
-                <h3 className={`min-w-0 font-heading text-white group-hover:text-amber-300 transition-colors ${editorial ? 'text-2xl font-medium leading-tight' : 'text-lg sm:text-xl font-bold leading-snug'}`}>
-                  <button type="button" onClick={() => onSelect(vehicle)} className="text-left focus-visible:outline focus-visible:outline-amber-300">{vehicle.nome}</button>
-                </h3>
-                {vehicle.destaque && <FeaturedBadge />}
-              </div>
+              <h3 className={`min-w-0 font-heading text-white group-hover:text-amber-300 transition-colors ${editorial ? 'text-2xl font-medium leading-tight' : 'text-lg sm:text-xl font-bold leading-snug'}`}>
+                <button type="button" onClick={() => onSelect(vehicle)} className="text-left focus-visible:outline focus-visible:outline-amber-300">{vehicle.nome}</button>
+              </h3>
               <p className="mt-0.5 text-xs text-slate-400 line-clamp-1">{vehicle.versao}</p>
             </div>
             <div className="flex shrink-0 items-center gap-1">

@@ -207,9 +207,11 @@ for (const [model, scenario] of scenarios) {
     if (scenario === 'normal') {
       await wait(() => document.querySelectorAll('[data-vehicle-id] [data-vehicle-photo]').length === 4);
       const cards = [...document.querySelectorAll('[data-vehicle-id]')];
-      assert.equal(cards.filter(card => card.querySelector('.store-featured-badge')).length, 4, 'A vitrine deve apresentar quatro veículos com selo de destaque');
+      assert.equal(cards.filter(card => card.querySelector('[data-vehicle-photo] .store-featured-badge')).length, 4, 'A vitrine deve apresentar quatro veículos com selo de destaque na foto');
       for (const photo of document.querySelectorAll('[data-vehicle-id] [data-vehicle-photo]')) {
-        assert(photo.querySelector('img') && !photo.textContent.trim(), 'Foto do cartão contém informações sobrepostas');
+        const badgeText = photo.querySelector('.store-featured-badge')?.textContent?.trim() || '';
+        const remainingText = photo.textContent.trim().replace(badgeText, '').trim();
+        assert(photo.querySelector('img') && !remainingText, 'Foto do cartão contém informações sobrepostas além do selo Destaque');
         assert(!photo.querySelector('[aria-pressed]'), 'Ações rápidas devem ficar fora da foto');
       }
     }

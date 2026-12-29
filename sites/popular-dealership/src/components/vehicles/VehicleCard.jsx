@@ -18,31 +18,34 @@ export function VehicleCard({
   return (
     <div data-vehicle-id={vehicle.id} className="group rounded-3xl bg-[#090d16] border border-slate-800 hover:border-cyan-500/40 transition-all duration-300 flex flex-col overflow-hidden shadow-lg hover:shadow-2xl hover:shadow-cyan-950/20 relative">
       {/* Imagem com Overlay */}
-      <button type="button" data-vehicle-photo data-preserve-dark aria-label={`Visualizar anúncio de ${vehicle.nome}`} className="relative aspect-[16/10] overflow-hidden bg-slate-950 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300 focus-visible:-outline-offset-4" onClick={() => onSelect(vehicle)}>
-        <VehicleImage
-          src={vehicle.imagemPrincipal}
-          alt={vehicle.nome}
-          loading="lazy"
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-        />
-
-      </button>
+      <div data-vehicle-photo data-preserve-dark className="relative aspect-[16/10] overflow-hidden bg-slate-950">
+        <button type="button" aria-label={`Visualizar anúncio de ${vehicle.nome}`} className="block w-full h-full cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300 focus-visible:-outline-offset-4" onClick={() => onSelect(vehicle)}>
+          <VehicleImage
+            src={vehicle.imagemPrincipal}
+            alt={vehicle.nome}
+            loading="lazy"
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+        </button>
+        {vehicle.destaque && (
+          <span className="pointer-events-none absolute top-3 right-3 z-10 shadow-sm">
+            <FeaturedBadge />
+          </span>
+        )}
+      </div>
 
       {/* Conteúdo do Card */}
       <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
         <div>
           <div className="flex items-start justify-between gap-2 min-w-0">
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2 min-w-0">
-                <h3
-                  onClick={() => onSelect(vehicle)}
-                  title={vehicle.nome}
-                  className="min-w-0 break-words font-heading text-lg font-bold leading-snug text-white group-hover:text-cyan-300 transition-colors cursor-pointer"
-                >
-                  {vehicle.nome}
-                </h3>
-                {vehicle.destaque && <FeaturedBadge />}
-              </div>
+              <h3
+                onClick={() => onSelect(vehicle)}
+                title={vehicle.nome}
+                className="min-w-0 break-words font-heading text-lg font-bold leading-snug text-white group-hover:text-cyan-300 transition-colors cursor-pointer"
+              >
+                {vehicle.nome}
+              </h3>
               <p className="mt-0.5 text-xs text-slate-400 line-clamp-1">{vehicle.versao}</p>
             </div>
             <div className="flex shrink-0 items-center gap-1">

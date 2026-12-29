@@ -18,17 +18,16 @@ export function FeaturedSection({ vehicle, onSelect }) {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           {/* Coluna Visual (Imagem do Carro) */}
-          <div className="lg:col-span-7 space-y-4">
-            <div className="flex items-center gap-2">
-              <FeaturedBadge />
-            </div>
-
+          <div className="lg:col-span-7">
             <div className="relative aspect-[16/10] rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 shadow-xl group cursor-pointer" onClick={() => onSelect(vehicle)}>
               <VehicleImage
                 src={vehicle.imagemPrincipal}
                 alt={vehicle.nome}
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
               />
+              <span className="pointer-events-none absolute top-3 right-3 z-10 shadow-sm">
+                <FeaturedBadge />
+              </span>
             </div>
           </div>
 
