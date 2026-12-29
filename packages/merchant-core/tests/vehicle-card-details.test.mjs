@@ -13,6 +13,7 @@ const SAMPLE_VEHICLE = {
   categoria: 'suv',
   ano: '2023/2023',
   km: 22400,
+  cambio: 'Automático',
   cor: 'Azul',
   combustivel: 'Flex',
   motor: '1.2 Turbo 3 cil.',
@@ -97,25 +98,22 @@ test('VehicleCardDetails remove pílulas/fundos coloridos, evita quebras e respe
       const details = container.querySelector('[data-card-details]');
       assert.ok(details, `Card deve renderizar data-card-details em ${themeVariant}`);
 
-      // 1. Nenhuma pílula nem fundo colorido nas camadas
+      // 1. Nenhuma pílula nem fundo cinza/colorido e sem ícones nas informações do veículo
       const html = details.innerHTML;
-      assert.equal(/rounded-full|var\(--store-muted\)|var\(--store-feature\)|bg-slate-800|bg-blue-|bg-amber-/.test(html), false, `${themeVariant}: não deve conter pílulas nem fundos coloridos`);
+      assert.equal(/rounded-full|var\(--store-muted\)|var\(--store-feature\)|bg-slate-|bg-gray-|bg-zinc-|bg-blue-|bg-amber-/.test(html), false, `${themeVariant}: não deve conter pílulas nem fundos cinza/coloridos`);
+      assert.equal(details.querySelector('svg'), null, `${themeVariant}: informações e opcionais no card não devem exibir ícones`);
 
-      // 2. Camada 1 — dados essenciais em faixa única horizontal com whitespace-nowrap
+      // 2. Bloco principal 2x2: Ano, Quilometragem, Câmbio e Combustível
       const essential = details.querySelector('[data-card-layer="essential"]');
+      assert.ok(essential.className.includes('grid-cols-2'), `${themeVariant}: bloco principal deve usar grid-cols-2`);
       assert.ok(essential.textContent.includes('2023/2023'));
       assert.ok(essential.textContent.includes('22.400 km'));
-      assert.ok(essential.textContent.includes('Azul'));
+      assert.ok(essential.textContent.includes('Automático'));
+      assert.ok(essential.textContent.includes('Flex'));
       const nowrapItems = [...essential.children].filter(node => node.className.includes('whitespace-nowrap'));
-      assert.equal(nowrapItems.length, 3, `${themeVariant}: ano, km e cor devem usar whitespace-nowrap`);
+      assert.equal(nowrapItems.length, 2, `${themeVariant}: ano e km devem usar whitespace-nowrap`);
 
-      // 3. Camada 2 — resumo técnico em linha única
-      const technical = details.querySelector('[data-card-layer="technical"]');
-      assert.ok(technical.textContent.includes('Flex'));
-      assert.ok(technical.textContent.includes('1.2 Turbo 3 cil.'));
-      assert.ok(technical.textContent.includes('133 cv'));
-
-      // 4. Camada 3 — lista vertical compacta sem pílula, sem ícones de verificado, até 4 itens e sem "+N itens no anúncio"
+      // 3. Lista vertical compacta sem pílula, sem ícones, até 4 itens e sem "+N itens no anúncio"
       const optionsList = details.querySelector('ul[aria-label="Opcionais em destaque"]');
       const items = [...optionsList.querySelectorAll('li')];
       assert.equal(items.length, themeVariant === 'editorial' ? 3 : 4);

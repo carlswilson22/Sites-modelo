@@ -1,23 +1,20 @@
 import React from 'react';
-import { CalendarDays, Gauge, Palette } from 'lucide-react';
-import { vehicleCardFacts } from '../../utils/storeExperience';
 
 export const MAX_CARD_OPTIONS = 4;
 
 /**
  * Corpo compartilhado de especificações dos cards de vitrine (classic, workspace e editorial).
- * Organiza os dados em 3 camadas limpas sobre o fundo padrão do card, sem pílulas ou caixas coloridas.
+ * Exibe os 4 dados principais (Ano, Quilometragem, Câmbio e Combustível) em grade 2x2 limpa,
+ * sem fundo cinza/pílulas nem ícones, seguido dos opcionais em destaque.
  */
 export function VehicleCardDetails({ vehicle, themeVariant = '', maxOptions = MAX_CARD_OPTIONS }) {
   const mileage = vehicle.km == null ? 'Não informado' : `${Number(vehicle.km).toLocaleString('pt-BR')} km`;
   const essentialFacts = [
-    { label: 'Ano', value: vehicle.ano || vehicle.year || 'Não informado', Icon: CalendarDays },
-    { label: 'Quilometragem', value: mileage, Icon: Gauge },
-    { label: 'Cor', value: vehicle.cor || vehicle.color || 'Não informada', Icon: Palette },
+    { label: 'Ano', value: vehicle.ano || vehicle.year || 'Não informado', nowrap: true },
+    { label: 'Quilometragem', value: mileage, nowrap: true },
+    { label: 'Câmbio', value: vehicle.cambio || vehicle.transmission || 'Não informado', nowrap: false },
+    { label: 'Combustível', value: vehicle.combustivel || vehicle.fuel || 'Não informado', nowrap: false },
   ];
-
-  const techFacts = vehicleCardFacts(vehicle);
-  const visibleTechFacts = techFacts.filter(fact => fact.value !== 'Não informado');
 
   const rawFeatures = Array.isArray(vehicle.opcionais)
     ? vehicle.opcionais
@@ -41,53 +38,28 @@ export function VehicleCardDetails({ vehicle, themeVariant = '', maxOptions = MA
   return (
     <div
       data-card-details
-      className="mt-2 space-y-1.5 border-t pt-2"
+      className="mt-2 space-y-2 border-t pt-2"
       style={{ borderColor: 'var(--store-border)', color: 'var(--store-copy)' }}
     >
-      {/* Camada 1 — Dados essenciais em faixa única horizontal sem fundo ou caixas */}
+      {/* Bloco principal 2x2 sem fundo cinza e sem ícones */}
       <dl
         data-card-layer="essential"
-        className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs leading-snug"
+        className="grid w-fit max-w-full grid-cols-2 gap-x-5 gap-y-1 text-xs leading-snug"
         style={{ color: 'var(--store-ink)' }}
       >
-        {essentialFacts.map(({ label, value, Icon }, index) => (
-          <div key={label} className="inline-flex max-w-full items-center gap-1.5 whitespace-nowrap">
-            {index > 0 && (
-              <span aria-hidden="true" className="mr-0.5 text-[10px]" style={{ color: 'var(--store-copy)' }}>
-                •
-              </span>
-            )}
-            <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--store-copy)' }} />
+        {essentialFacts.map(({ label, value, nowrap }) => (
+          <div key={label} className={`min-w-0 ${nowrap ? 'whitespace-nowrap' : 'break-words'}`}>
             <dt className="sr-only">{label}</dt>
-            <dd title={String(value)} className="truncate font-semibold">
+            <dd title={String(value)} className="font-medium">
               {value}
             </dd>
           </div>
         ))}
       </dl>
 
-      {/* Camada 2 — Resumo técnico em linha contínua simples */}
-      <dl
-        data-card-layer="technical"
-        className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs leading-relaxed"
-        style={{ color: 'var(--store-copy)' }}
-      >
-        {techFacts.map(fact => {
-          const isMissing = fact.value === 'Não informado';
-          const visibleIndex = visibleTechFacts.findIndex(item => item.label === fact.label);
-          return (
-            <div key={fact.label} className={isMissing ? 'sr-only' : 'inline-flex items-center gap-1.5 whitespace-nowrap'}>
-              {!isMissing && visibleIndex > 0 && <span aria-hidden="true">·</span>}
-              <dt className="sr-only">{fact.label}</dt>
-              <dd className="font-medium">{fact.value}</dd>
-            </div>
-          );
-        })}
-      </dl>
-
-      {/* Camada 3 — Opcionais em lista vertical compacta sem pílulas nem ícones de verificado */}
+      {/* Opcionais em lista vertical compacta sem pílulas nem ícones de verificado */}
       {visibleOptions.length > 0 && (
-        <div data-card-layer="options" className="pt-0.5">
+        <div data-card-layer="options" className="border-t pt-1.5" style={{ borderColor: 'var(--store-border)' }}>
           <ul
             aria-label="Opcionais em destaque"
             className="space-y-0.5 text-xs leading-snug"
