@@ -115,10 +115,11 @@ test('VehicleCardDetails remove pílulas/fundos coloridos, evita quebras e respe
       assert.ok(technical.textContent.includes('1.2 Turbo 3 cil.'));
       assert.ok(technical.textContent.includes('133 cv'));
 
-      // 4. Camada 3 — lista vertical compacta sem pílula, até 2 itens e sem indicador "+N itens no anúncio"
+      // 4. Camada 3 — lista vertical compacta sem pílula, sem ícones de verificado, até 4 itens e sem "+N itens no anúncio"
       const optionsList = details.querySelector('ul[aria-label="Opcionais em destaque"]');
       const items = [...optionsList.querySelectorAll('li')];
-      assert.equal(items.length, 2);
+      assert.equal(items.length, themeVariant === 'editorial' ? 3 : 4);
+      assert.equal(optionsList.querySelector('svg'), null, `${themeVariant}: opcionais no card não devem exibir ícone de verificado`);
       assert.ok(items.every(li => li.className.includes('text-left') && !li.className.includes('rounded-full')));
       assert.ok(items[1].textContent.includes('Alerta de Colisão Frontal com Frenagem Autônoma'));
       assert.equal(/item no anúncio|itens no anúncio/i.test(details.textContent), false, `${themeVariant}: não deve exibir +N itens no anúncio`);

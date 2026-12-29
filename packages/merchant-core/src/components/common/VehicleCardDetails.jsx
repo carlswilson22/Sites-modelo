@@ -1,8 +1,8 @@
 import React from 'react';
-import { CalendarDays, Check, Gauge, Palette } from 'lucide-react';
+import { CalendarDays, Gauge, Palette } from 'lucide-react';
 import { vehicleCardFacts } from '../../utils/storeExperience';
 
-export const MAX_CARD_OPTIONS = 2;
+export const MAX_CARD_OPTIONS = 4;
 
 /**
  * Corpo compartilhado de especificações dos cards de vitrine (classic, workspace e editorial).
@@ -41,7 +41,7 @@ export function VehicleCardDetails({ vehicle, themeVariant = '', maxOptions = MA
   return (
     <div
       data-card-details
-      className="mt-3 space-y-2.5 border-t pt-3"
+      className="mt-2 space-y-1.5 border-t pt-2"
       style={{ borderColor: 'var(--store-border)', color: 'var(--store-copy)' }}
     >
       {/* Camada 1 — Dados essenciais em faixa única horizontal sem fundo ou caixas */}
@@ -85,18 +85,17 @@ export function VehicleCardDetails({ vehicle, themeVariant = '', maxOptions = MA
         })}
       </dl>
 
-      {/* Camada 3 — Opcionais em lista vertical compacta sem pílulas */}
+      {/* Camada 3 — Opcionais em lista vertical compacta sem pílulas nem ícones de verificado */}
       {visibleOptions.length > 0 && (
         <div data-card-layer="options" className="pt-0.5">
           <ul
             aria-label="Opcionais em destaque"
-            className="space-y-1 text-xs leading-snug"
+            className="space-y-0.5 text-xs leading-snug"
             style={{ color: 'var(--store-copy)' }}
           >
             {visibleOptions.map(option => (
-              <li key={option} className="flex items-start gap-2 text-left">
-                <Check aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: 'var(--store-copy)' }} />
-                <span className="min-w-0 break-words">{option}</span>
+              <li key={option} className="text-left break-words">
+                {option}
               </li>
             ))}
           </ul>

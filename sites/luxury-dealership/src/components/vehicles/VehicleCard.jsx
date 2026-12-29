@@ -25,24 +25,24 @@ export function VehicleCard({ vehicle, onSelect, layout = 'grid', index, isFavor
       </div>
 
       {/* Detalhes do Veículo */}
-      <div className={`${editorial ? 'p-5 sm:p-7 lg:p-8' : 'p-5'} min-w-0 flex-1 flex flex-col justify-between space-y-6`}>
+      <div className={`${editorial ? 'p-5 sm:p-7 lg:p-8' : 'p-5'} min-w-0 flex-1 flex flex-col justify-between space-y-4`}>
         <div>
-          {editorial && index && <p className="text-3xl font-light text-amber-300/60 mb-5" aria-hidden="true">{String(index).padStart(2, '0')}</p>}
-          <div className="flex items-center justify-between gap-2 mb-1">
-            <div className="flex flex-wrap items-center gap-1.5 text-xs text-amber-400/90 uppercase tracking-widest font-semibold">
-              <span>{vehicle.marca}</span><span className="text-slate-600">•</span><span>{vehicle.categoria}</span>
-              {vehicle.destaque && <FeaturedBadge />}
+          {editorial && index && <p className="text-3xl font-light text-amber-300/60 mb-2" aria-hidden="true">{String(index).padStart(2, '0')}</p>}
+          <div className="flex items-start justify-between gap-2 min-w-0">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <h3 className={`min-w-0 font-heading text-white group-hover:text-amber-300 transition-colors ${editorial ? 'text-2xl font-medium leading-tight' : 'text-lg sm:text-xl font-bold leading-snug'}`}>
+                  <button type="button" onClick={() => onSelect(vehicle)} className="text-left focus-visible:outline focus-visible:outline-amber-300">{vehicle.nome}</button>
+                </h3>
+                {vehicle.destaque && <FeaturedBadge />}
+              </div>
+              <p className="mt-0.5 text-xs text-slate-400 line-clamp-1">{vehicle.versao}</p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
               {onToggleCompare && <CompareVehicleButton selected={isComparing} onClick={() => onToggleCompare(vehicle.id)} />}
               {onToggleFavorite && <button type="button" onClick={() => onToggleFavorite(vehicle.id)} aria-pressed={isFavorite} aria-label={isFavorite ? 'Remover dos favoritos' : 'Salvar nos favoritos'} className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-full border border-amber-500/40 text-amber-400"><Heart aria-hidden="true" className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} /></button>}
             </div>
           </div>
-
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
-            <h3 className={`min-w-[9rem] flex-1 font-heading text-white group-hover:text-amber-300 transition-colors ${editorial ? 'text-2xl font-medium leading-tight' : 'text-xl font-bold'}`}><button type="button" onClick={() => onSelect(vehicle)} className="text-left focus-visible:outline focus-visible:outline-amber-300">{vehicle.nome}</button></h3>
-          </div>
-          <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">{vehicle.versao}</p>
 
           <VehicleCardDetails vehicle={vehicle} themeVariant="editorial" />
         </div>

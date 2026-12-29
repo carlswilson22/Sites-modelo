@@ -47,18 +47,13 @@ export function FeaturedSection({ vehicle, onSelect }) {
               <VehicleCardDetails vehicle={vehicle} />
             </div>
 
-            {/* Preço e Parcelas */}
+            {/* Preço */}
             <div className="pt-2">
               <span className="text-xs text-slate-400 uppercase tracking-wider block">Preço Especial</span>
               <div className="flex items-baseline gap-3">
                 <span className="font-heading text-3xl sm:text-4xl font-black text-white">
                   {formatCurrency(vehicle.preco)}
                 </span>
-                {vehicle.parcela && (
-                  <span className="text-xs text-blue-400 font-semibold">
-                    ou entrada + 48x de {formatCurrency(vehicle.parcela.valor)}
-                  </span>
-                )}
               </div>
             </div>
 

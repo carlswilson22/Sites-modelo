@@ -27,21 +27,17 @@ export function VehicleCard({ vehicle, onSelect }) {
       </div>
 
       {/* Corpo do Card */}
-      <div className="p-5 flex-1 flex flex-col justify-between">
+      <div className="p-5 flex-1 flex flex-col justify-between gap-3">
         <div>
-          {/* Título & Versão */}
-          <div className="mb-3 min-w-0">
-            <div className="flex h-6 items-start">
+          {/* Título (no topo) & Versão */}
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+              <h3 className="min-w-0 font-heading font-bold text-lg leading-snug text-white group-hover:text-blue-400 transition-colors break-words">
+                {vehicle.nome}
+              </h3>
               {vehicle.destaque && <FeaturedBadge />}
             </div>
-            <div className="flex min-h-[3rem] flex-wrap items-baseline justify-between gap-x-3 gap-y-2 min-w-0">
-              <div className="min-w-0 flex-[1_1_10rem]">
-                <h3 className="font-heading font-bold text-lg text-white group-hover:text-blue-400 transition-colors break-words">
-                  {vehicle.nome}
-                </h3>
-                <p className="text-xs text-slate-400 break-words">{vehicle.versao}</p>
-              </div>
-            </div>
+            <p className="mt-0.5 text-xs text-slate-400 break-words">{vehicle.versao}</p>
           </div>
 
           <VehicleCardDetails vehicle={vehicle} themeVariant="classic" />
@@ -49,26 +45,13 @@ export function VehicleCard({ vehicle, onSelect }) {
 
         {/* Bloco de Preços & Ações */}
         <div className="pt-3 border-t border-slate-800/80">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2 mb-3">
-            <div>
-              <span className="text-[11px] uppercase tracking-wider text-slate-400 font-medium block">
-                Valor à Vista
-              </span>
-              <span className="font-heading text-xl font-extrabold text-blue-400">
-                {formatCurrency(vehicle.preco)}
-              </span>
-            </div>
-
-            {vehicle.parcela && (
-              <div className="text-right">
-                <span className="text-[10px] text-slate-400 block">
-                  Ou entrada +
-                </span>
-                <span className="text-xs font-semibold text-blue-400">
-                  {vehicle.parcela.vezes}x de {formatCurrency(vehicle.parcela.valor)}
-                </span>
-              </div>
-            )}
+          <div className="mb-3">
+            <span className="text-[11px] uppercase tracking-wider text-slate-400 font-medium block">
+              Valor à Vista
+            </span>
+            <span className="font-heading text-xl font-extrabold text-blue-400">
+              {formatCurrency(vehicle.preco)}
+            </span>
           </div>
 
           {/* Botões de Ação */}
