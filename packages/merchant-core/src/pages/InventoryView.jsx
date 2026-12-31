@@ -786,7 +786,7 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
 
                     <div data-inventory-price-mileage className="flex flex-wrap items-baseline justify-between gap-2 pt-0.5">
                       <div>
-                        <span className="text-lg font-black tracking-tight tabular-nums text-[#4a3413]">{brl(car.price)}</span>
+                        <span className="store-vehicle-price text-lg font-bold tracking-tight tabular-nums text-[#4a3413]">{brl(car.price)}</span>
                         {h.fipe && (
                           <span className="ml-2 inline-block rounded bg-[#fdf3df] border border-[#e8d5a8] px-1.5 py-0.5 text-[10px] font-semibold text-[#6b4310]">
                             {h.fipe.diffPct >= 0 ? `+${h.fipe.diffPct}%` : `${h.fipe.diffPct}%`} FIPE

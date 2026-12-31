@@ -154,9 +154,11 @@ for (const [name, Component, props] of [
       if (whatsappLinks.length || html.includes('Enviar proposta')) throw new Error('Card mantém ação de proposta ou contato externo duplicada');
       if (!html.includes('Visualizar anúncio') || !['Ano', 'Quilometragem', 'Câmbio', 'Combustível'].every(label => html.includes(label))) throw new Error('Informações ou CTA do card incorretos');
       if (!html.includes('data-card-details=') || !html.includes(renderToString(React.createElement(React.Fragment, null, props.vehicle.cambio)))) throw new Error('Card sem informações organizadas do veículo');
+      if (!html.includes('store-vehicle-price')) throw new Error('Card sem classe de tipografia dedicada para o preço');
       if (props.vehicle.opcionais?.length && !html.includes('Opcionais em destaque')) throw new Error('Card não apresenta os opcionais cadastrados');
     }
     if (name.startsWith('anuncio-')) {
+      if (!html.includes('store-vehicle-price')) throw new Error('Anúncio sem classe de tipografia dedicada para o preço');
       if (whatsappLinks.length || html.includes('Tirar dúvidas')) throw new Error('Contato externo permanece no anúncio');
       if (html.includes('data-ad-tool="laudo"') || html.includes('data-ad-tool="galeria"')) throw new Error('Laudo ou galeria duplicada ainda aparecem no anúncio');
       const count = getVehicleGallery(props.vehicle).length;

@@ -52,7 +52,7 @@ export function VehicleCard({ vehicle, onSelect, layout = 'grid', index, isFavor
         <div className="pt-4 border-t border-white/10 flex flex-col gap-3">
           <div className={`flex gap-1 ${editorial ? 'flex-col' : 'items-baseline justify-between'}`}>
             <span className="text-[11px] text-slate-400 uppercase tracking-wider">Valor Especial</span>
-            <span className="font-heading text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-400 to-amber-500">
+            <span className="store-vehicle-price text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-400 to-amber-500">
               {formatCurrency(vehicle.preco)}
             </span>
           </div>

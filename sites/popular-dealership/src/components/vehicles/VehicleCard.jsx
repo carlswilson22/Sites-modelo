@@ -65,7 +65,7 @@ export function VehicleCard({
                 {formatCurrency(vehicle.precoOriginal)}
               </span>
             )}
-            <span className="font-heading text-2xl font-black text-cyan-400">
+            <span className="store-vehicle-price text-2xl font-bold text-cyan-400">
               {formatCurrency(vehicle.preco)}
             </span>
           </div>

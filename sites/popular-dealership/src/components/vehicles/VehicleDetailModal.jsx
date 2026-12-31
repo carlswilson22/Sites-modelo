@@ -133,7 +133,7 @@ export function VehicleDetailModal({
 
             <div className="text-left">
               <span className="text-xs text-slate-400 block">Preço à vista</span>
-              <span className="font-heading text-xl sm:text-2xl font-black text-white">
+              <span className="store-vehicle-price text-xl sm:text-2xl font-bold text-white">
                 {formatCurrency(vehicle.preco)}
               </span>
               {vehicle.parcela && (
@@ -180,7 +180,7 @@ export function VehicleDetailModal({
 
         {/* Preço sempre acessível */}
         <div data-ad-contact className="shrink-0 border-t border-slate-700 bg-slate-950 px-3 py-2 sm:px-4 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-base font-bold tabular-nums text-white">{formatCurrency(vehicle.preco)}</span>
+          <span className="store-vehicle-price text-base font-bold tabular-nums text-white">{formatCurrency(vehicle.preco)}</span>
         </div>
       </div>
     </div>

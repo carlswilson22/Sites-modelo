@@ -51,7 +51,7 @@ export function VehicleCard({ vehicle, onSelect }) {
             <span className="text-[11px] uppercase tracking-wider text-slate-400 font-medium block">
               Valor à Vista
             </span>
-            <span className="font-heading text-xl font-extrabold text-blue-400">
+            <span className="store-vehicle-price text-xl font-bold text-blue-400">
               {formatCurrency(vehicle.preco)}
             </span>
           </div>
