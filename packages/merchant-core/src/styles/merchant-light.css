@@ -7,8 +7,11 @@
   --panel-muted: var(--store-muted, #d7e8ff);
   --panel-accent: var(--store-accent, #124eaa);
   --panel-action: var(--store-action, #1759b5);
-  background: var(--store-page, #e1edfc);
   color: var(--panel-ink);
+}
+
+[data-merchant-panel]:not([data-portal-modal-backdrop]) {
+  background: var(--store-page, #e1edfc);
 }
 
 [data-merchant-panel] > header.bg-white { background-color: var(--store-header, #c1dbff); border-color: var(--panel-border); }
@@ -156,15 +159,15 @@
   color: #fff;
 }
 
-[data-merchant-panel] :is(.text-\[\#b3261e\], .text-rose-500, .text-rose-600, .text-rose-700, .text-rose-800, .text-rose-900):not([data-story-template], [data-story-template] *) {
+[data-merchant-panel] :is(.text-\[\#b3261e\], .text-\[\#8a3a1a\], .text-rose-500, .text-rose-600, .text-rose-700, .text-rose-800, .text-rose-900):not([data-story-template], [data-story-template] *) {
   color: #b3261e;
 }
 
-[data-merchant-panel] :is(.border-rose-200, .border-rose-300, .border-rose-500, .border-rose-600):not([aria-invalid="true"], [data-story-template], [data-story-template] *) {
+[data-merchant-panel] :is(.border-\[\#b3261e\], .border-\[\#e0b4a0\], .border-rose-200, .border-rose-300, .border-rose-500, .border-rose-600):not([aria-invalid="true"], [data-story-template], [data-story-template] *) {
   border-color: #b3261e;
 }
 
-[data-merchant-panel] :is(.bg-rose-50, .bg-rose-100, .bg-rose-500\/10, .bg-rose-900\/50):not([data-story-template], [data-story-template] *) {
+[data-merchant-panel] :is(.bg-\[\#fdeee6\], .bg-rose-50, .bg-rose-100, .bg-rose-500\/10, .bg-rose-900\/50):not([data-story-template], [data-story-template] *) {
   background-color: #fdeceb;
 }
 
@@ -178,10 +181,13 @@
   background-color: var(--panel-chart-alt);
 }
 
-[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) [data-inventory-status].bg-blue-700 { background-color: var(--panel-action); }
-[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) [data-inventory-status].bg-amber-600 { background-color: var(--panel-copy); }
-[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) [data-inventory-status].bg-purple-700 { background-color: var(--panel-ink); }
-[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) [data-inventory-status].bg-emerald-700 { background-color: var(--panel-badge-alt); }
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) [data-inventory-status]:is(.bg-blue-700, .bg-\[\#4a3413\]) { background-color: var(--panel-action); }
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) [data-inventory-status]:is(.bg-amber-600, .bg-\[\#8a6a3a\], .bg-\[\#7a5a2e\]) { background-color: var(--panel-copy); }
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) [data-inventory-status]:is(.bg-purple-700, .bg-\[\#2f2416\], .bg-\[\#5b3a12\]) { background-color: var(--panel-ink); }
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) [data-inventory-status]:is(.bg-emerald-700, .bg-\[\#6b4310\]) { background-color: var(--panel-badge-alt); }
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.bg-orange-50, .bg-orange-100):not([data-story-template], [data-story-template] *) { background-color: var(--panel-muted); }
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.border-orange-300, .border-orange-500):not([aria-invalid="true"], [data-story-template], [data-story-template] *) { border-color: var(--panel-border); }
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) .text-orange-900:not([data-story-template], [data-story-template] *) { color: var(--panel-ink); }
 
 [data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) .hover\:bg-\[\#fffaf0\]:hover:not([data-story-template], [data-story-template] *) {
   background-color: var(--panel-surface);
@@ -200,7 +206,7 @@
   border-color: var(--panel-border);
 }
 
-[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.border-\[\#7a4a12\], .border-\[\#c9a227\], .border-\[\#a9702a\]):not([aria-invalid="true"], [data-story-template], [data-story-template] *) {
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.border-\[\#4a3413\], .border-\[\#7a4a12\], .border-\[\#c9a227\], .border-\[\#a9702a\]):not([aria-invalid="true"], [data-story-template], [data-story-template] *) {
   border-color: var(--panel-action);
 }
 
@@ -233,7 +239,7 @@
   color: var(--panel-copy);
 }
 
-[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.text-\[\#7a4a12\], .text-\[\#6b4310\], .text-\[\#a9702a\], .text-\[\#a86a12\], .text-\[\#c9a227\], .text-\[\#8a6a1a\], .text-\[\#0f7a52\], .text-\[\#1f7a3d\], .text-\[\#2f6b3a\], .text-\[\#b3261e\], .text-\[\#4a3a8a\], .text-\[\#1f4e7a\], .text-emerald-200, .text-emerald-200\/80, .text-emerald-300, .text-emerald-400, .text-emerald-700, .text-emerald-800, .text-emerald-900, .text-amber-200, .text-amber-200\/90, .text-amber-300, .text-amber-400, .text-amber-400\/90, .text-amber-700, .text-amber-800, .text-amber-900, .text-amber-950, .text-cyan-200, .text-cyan-300, .text-cyan-400, .text-pink-200, .text-pink-300):not([data-story-template], [data-story-template] *) {
+[data-merchant-panel]:is([data-merchant-theme="classic"], [data-merchant-theme="workspace"]) :is(.text-\[\#7a4a12\], .text-\[\#6b4310\], .text-\[\#8d560d\], .text-\[\#a9702a\], .text-\[\#a86a12\], .text-\[\#c9a227\], .text-\[\#8a6a1a\], .text-\[\#0f7a52\], .text-\[\#1f7a3d\], .text-\[\#2f6b3a\], .text-\[\#4a3a8a\], .text-\[\#1f4e7a\], .text-emerald-200, .text-emerald-200\/80, .text-emerald-300, .text-emerald-400, .text-emerald-700, .text-emerald-800, .text-emerald-900, .text-amber-200, .text-amber-200\/90, .text-amber-300, .text-amber-400, .text-amber-400\/90, .text-amber-700, .text-amber-800, .text-amber-900, .text-amber-950, .text-cyan-200, .text-cyan-300, .text-cyan-400, .text-pink-200, .text-pink-300):not([data-story-template], [data-story-template] *) {
   color: var(--panel-accent);
 }
 

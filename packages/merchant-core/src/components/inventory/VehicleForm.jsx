@@ -710,15 +710,34 @@ export function VehicleForm({
                   <input id="vehicle-fipe-month" name="fipe_reference_month" type="text" maxLength={30} value={formData.fipe_reference_month} onChange={(e) => setFormData({ ...formData, fipe_reference_month: e.target.value })} className={fieldCls} placeholder="Dezembro/2026" />
                 </div>
               </div>
-              <div className="flex flex-wrap gap-6 rounded-xl border border-[#e2cfa4] bg-white p-4">
-                <label className="inline-flex items-center gap-2 text-sm font-medium text-[#4a3413] cursor-pointer">
-                  <input type="checkbox" checked={Boolean(formData.is_published)} onChange={e => setFormData({ ...formData, is_published: e.target.checked ? 1 : 0 })} />
-                  Publicar na vitrine digital
-                </label>
-                <label className="inline-flex items-center gap-2 text-sm font-medium text-[#4a3413] cursor-pointer">
-                  <input type="checkbox" checked={Boolean(formData.highlight)} onChange={e => setFormData({ ...formData, highlight: e.target.checked })} />
-                  Destacar veículo na página inicial
-                </label>
+              <div className="rounded-xl border border-[#e2cfa4] bg-white p-4 space-y-2">
+                {(() => {
+                  const canPublishStatus = ['disponivel', 'reservado'].includes(formData.status || 'disponivel');
+                  return (
+                    <>
+                      <div className="flex flex-wrap gap-6">
+                        <label className={`inline-flex items-center gap-2 text-sm font-medium text-[#4a3413] ${canPublishStatus ? 'cursor-pointer' : 'opacity-65 cursor-not-allowed'}`}>
+                          <input
+                            type="checkbox"
+                            disabled={!canPublishStatus}
+                            checked={canPublishStatus && Boolean(formData.is_published)}
+                            onChange={e => setFormData({ ...formData, is_published: e.target.checked ? 1 : 0 })}
+                          />
+                          Publicar na vitrine digital
+                        </label>
+                        <label className="inline-flex items-center gap-2 text-sm font-medium text-[#4a3413] cursor-pointer">
+                          <input type="checkbox" checked={Boolean(formData.highlight)} onChange={e => setFormData({ ...formData, highlight: e.target.checked })} />
+                          Destacar veículo na página inicial
+                        </label>
+                      </div>
+                      {!canPublishStatus && (
+                        <p className="text-xs text-[#b3261e] font-medium">
+                          Veículos fora de Disponível/Reservado ficam ocultos na vitrine pública. Para publicar, selecione o status Disponível na aba 2.
+                        </p>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
             </div>
 

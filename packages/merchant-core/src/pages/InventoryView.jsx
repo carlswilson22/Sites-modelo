@@ -7,7 +7,7 @@ import {
   Car, Plus, Search, Eye, EyeOff, Image as ImageIcon, Edit2, Clock,
   Download, Layers, LayoutGrid, List, Shield, MoreVertical, ChevronDown,
   AlertTriangle, CheckCircle2, Trash2, Archive, RotateCcw, Copy, ExternalLink, Wallet, Calculator,
-  QrCode, FileText, ShieldCheck, FileCheck2
+  QrCode, FileText, ShieldCheck, FileCheck2, Lock
 } from 'lucide-react';
 import { storeSync } from '../services/storeSync';
 import { isRemote } from '../services/remote';
@@ -384,6 +384,7 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
     setVehicles(next);
     refreshLinkedSources();
     const msg = {
+      disponibilizar: 'Veículo marcado como Disponível no estoque.',
       reservar: 'Veículo marcado como Reservado e lembrete criado na Agenda.',
       vender: 'Venda registrada! Estoque, DRE e Central OLX atualizados.',
       devolver: 'Devolução registrada e anúncio pausado na Central OLX.',
@@ -579,12 +580,12 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
         <button type="button" onClick={() => toggleKpiFilter('parados')} className={`rounded-2xl border bg-white p-3.5 text-left transition hover:bg-[#fffaf0] ${filterPill === 'parados' ? 'border-[#7a4a12] ring-2 ring-[#f3e2b8]' : 'border-[#e8d5a8]'}`}>
           <span className="text-[11px] font-bold uppercase tracking-wider text-[#8a6a3a]">Tempo médio real</span>
           <div className="mt-1 text-xl font-black tabular-nums text-[#4a3413]">{kpis.avgDays} dias</div>
-          <div className="mt-0.5 text-[11px] font-semibold" style={{ color: kpis.staleCount > 0 ? URGENCY_COLOR : '#7a5a2e' }}>{kpis.staleCount} parados &gt; {staleDays}d</div>
+          <div className={`mt-0.5 text-[11px] font-semibold ${kpis.staleCount > 0 ? 'text-[#b3261e]' : 'text-[#7a5a2e]'}`}>{kpis.staleCount} parados &gt; {staleDays}d</div>
         </button>
 
         <button type="button" onClick={() => toggleKpiFilter('pendencias')} className={`rounded-2xl border bg-white p-3.5 text-left transition hover:bg-[#fffaf0] ${filterPill === 'pendencias' ? 'border-[#7a4a12] ring-2 ring-[#f3e2b8]' : 'border-[#e8d5a8]'}`}>
           <span className="text-[11px] font-bold uppercase tracking-wider text-[#8a6a3a]">Pendências de anúncio</span>
-          <div className="mt-1 text-xl font-black tabular-nums" style={{ color: kpis.pendingCount > 0 ? URGENCY_COLOR : '#4a3413' }}>{kpis.pendingCount}</div>
+          <div className={`mt-1 text-xl font-black tabular-nums ${kpis.pendingCount > 0 ? 'text-[#b3261e]' : 'text-[#4a3413]'}`}>{kpis.pendingCount}</div>
           <div className="mt-0.5 text-[11px] text-[#7a5a2e]">Custo, fotos{olxEnabled ? ' ou OLX' : ''}</div>
         </button>
       </div>
@@ -745,20 +746,28 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
                     </div>
 
                     {/* Toggle Rotulado de Visibilidade na Vitrine */}
-                    <button
-                      type="button"
-                      onClick={() => handleTogglePublish(car.id)}
-                      className={`absolute top-3 right-3 inline-flex min-h-8 items-center gap-1.5 rounded-xl bg-white/95 px-2.5 py-1 text-[11px] font-bold shadow-md border transition-colors ${
-                        published
-                          ? 'border-[#4a3413] text-[#4a3413] hover:bg-[#fdf3df]'
-                          : 'border-[#b3261e] text-[#b3261e] hover:bg-[#fdf3df]'
-                      }`}
-                      aria-label={published ? 'Ocultar veículo da vitrine' : 'Publicar veículo na vitrine'}
-                      aria-pressed={Boolean(published)}
-                      title={published ? 'Publicado na Vitrine (clique para ocultar)' : 'Oculto na Vitrine (clique para publicar)'}
-                    >
-                      {published ? <><Eye className="w-3.5 h-3.5" /> Na vitrine</> : <><EyeOff className="w-3.5 h-3.5" /> Oculto</>}
-                    </button>
+                    {(() => {
+                      const canPublish = ['disponivel', 'reservado'].includes(status);
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => handleTogglePublish(car.id)}
+                          data-publish-toggle={canPublish ? 'enabled' : 'locked'}
+                          className={`absolute top-3 right-3 inline-flex min-h-8 items-center gap-1.5 rounded-xl bg-white/95 px-2.5 py-1 text-[11px] font-bold shadow-md border transition-colors ${
+                            !canPublish
+                              ? 'border-[#b3261e] text-[#b3261e] bg-[#fdeceb] hover:bg-[#fdeceb]'
+                              : published
+                                ? 'border-[#4a3413] text-[#4a3413] hover:bg-[#fdf3df]'
+                                : 'border-[#b3261e] text-[#b3261e] hover:bg-[#fdf3df]'
+                          }`}
+                          aria-label={!canPublish ? `Oculto na vitrine (${statusMeta.label})` : (published ? 'Ocultar veículo da vitrine' : 'Publicar veículo na vitrine')}
+                          aria-pressed={Boolean(published)}
+                          title={!canPublish ? `Veículo ${statusMeta.label} fica oculto na vitrine. Altere o status para Disponível em Status / Ações para publicar.` : (published ? 'Publicado na Vitrine (clique para ocultar)' : 'Oculto na Vitrine (clique para publicar)')}
+                        >
+                          {!canPublish ? <><Lock className="w-3.5 h-3.5" /> Oculto ({statusMeta.label})</> : published ? <><Eye className="w-3.5 h-3.5" /> Na vitrine</> : <><EyeOff className="w-3.5 h-3.5" /> Oculto</>}
+                        </button>
+                      );
+                    })()}
                   </div>
 
                   {/* Corpo do Card */}
@@ -903,6 +912,11 @@ export function InventoryView({ storeKey = 'autoelite', defaultVehicles = [], de
 
                     {openMenuId === car.id && (
                       <div role="menu" className="absolute right-0 bottom-11 z-30 w-56 rounded-xl border border-[#d8bd85] bg-white p-1.5 shadow-xl text-xs text-[#4a3413]">
+                        {status !== 'disponivel' && caps.canTransitionStatus && (
+                          <button type="button" onClick={() => { setOpenMenuId(null); handleConfirmTransition(car, { action: 'disponibilizar' }); }} className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#fdf3df] flex items-center gap-2 font-semibold text-[#4a3413]">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#7a4a12]" /> Marcar como Disponível
+                          </button>
+                        )}
                         {status === 'reservado' && caps.canTransitionStatus && (
                           <button type="button" onClick={() => handleToggleDepositReceipt(car)} className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#fdf3df] flex items-center gap-2 font-semibold text-[#4a3413]">
                             <FileCheck2 className="w-3.5 h-3.5 text-[#7a4a12]" />

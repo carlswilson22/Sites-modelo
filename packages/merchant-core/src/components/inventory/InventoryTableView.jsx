@@ -1,5 +1,5 @@
 import React from 'react';
-import { Edit2, Image as ImageIcon, Eye, EyeOff, FileCheck2, AlertTriangle } from 'lucide-react';
+import { Edit2, Image as ImageIcon, Eye, EyeOff, FileCheck2, AlertTriangle, Lock } from 'lucide-react';
 import { VehicleImage } from '../common/VehicleImage';
 import {
   LIFECYCLE_STATUS_META,
@@ -65,7 +65,7 @@ export function InventoryTableView({
                   </td>
                   <td className="px-3 py-3 font-semibold">{OWNERSHIP_LABELS[ownership]}</td>
                   <td className="px-3 py-3">
-                    <span className={`inline-block rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${statusMeta.badgeClass}`}>
+                    <span data-inventory-status={status} className={`inline-block rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${statusMeta.badgeClass}`}>
                       {statusMeta.label}
                     </span>
                     {status === 'reservado' && (() => {
@@ -127,7 +127,7 @@ export function InventoryTableView({
                         <div className="text-[11px] font-semibold text-[#4a3413]">+{brl(projectedMargin)}</div>
                       </>
                     ) : (
-                      <span className="font-semibold" style={{ color: ownership === 'proprio' ? '#b3261e' : '#7a5a2e' }}>{ownership === 'proprio' ? 'Custo pendente' : 'Terceiros'}</span>
+                      <span className={`font-semibold ${ownership === 'proprio' ? 'text-[#b3261e]' : 'text-[#7a5a2e]'}`}>{ownership === 'proprio' ? 'Custo pendente' : 'Terceiros'}</span>
                     )}
                   </td>
                   <td className="px-3 py-3">
@@ -136,9 +136,24 @@ export function InventoryTableView({
                     </button>
                   </td>
                   <td className="px-3 py-3">
-                    <button type="button" onClick={() => onTogglePublish(car.id)} className="inline-flex items-center gap-1 rounded-lg border border-[#d8bd85] bg-white px-2 py-1 text-[11px] font-semibold text-[#5b3a12]">
-                      {car.is_published ? <><Eye className="w-3 h-3 text-[#4a3413]" /> Na vitrine</> : <><EyeOff className="w-3 h-3 text-[#b3261e]" /> Oculto</>}
-                    </button>
+                    {(() => {
+                      const canPublish = ['disponivel', 'reservado'].includes(status);
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => onTogglePublish(car.id)}
+                          data-publish-toggle={canPublish ? 'enabled' : 'locked'}
+                          title={!canPublish ? `Veículo ${statusMeta.label} fica oculto na vitrine. Altere o status para Disponível para publicar.` : (car.is_published ? 'Publicado na Vitrine (clique para ocultar)' : 'Oculto na Vitrine (clique para publicar)')}
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold ${
+                            !canPublish
+                              ? 'border-[#b3261e] bg-[#fdeceb] text-[#b3261e]'
+                              : 'border-[#d8bd85] bg-white text-[#5b3a12]'
+                          }`}
+                        >
+                          {!canPublish ? <><Lock className="w-3 h-3 text-[#b3261e]" /> Oculto ({statusMeta.label})</> : car.is_published ? <><Eye className="w-3 h-3 text-[#4a3413]" /> Na vitrine</> : <><EyeOff className="w-3 h-3 text-[#b3261e]" /> Oculto</>}
+                        </button>
+                      );
+                    })()}
                   </td>
                   <td className="px-3 py-3">
                     <span className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${

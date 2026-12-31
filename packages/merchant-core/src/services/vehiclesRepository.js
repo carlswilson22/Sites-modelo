@@ -10,8 +10,8 @@
 import { storeSync } from './storeSync.js';
 import { isRemote } from './remote.js';
 import { syncVehicleChangeToOlx } from './olxHub.js';
-import { normalizeVehicle, toStoreIsoDate } from '../utils/vehicles.js';
-import { checkVehicleHistoryLinks, realPhotoCount, warrantyWindow } from '../utils/inventoryLifecycle.js';
+import { normalizeVehicle, toStoreIsoDate, vehicleLifecycleStatus } from '../utils/vehicles.js';
+import { LIFECYCLE_STATUS_META, checkVehicleHistoryLinks, realPhotoCount, warrantyWindow } from '../utils/inventoryLifecycle.js';
 
 export const vehiclesRepository = {
   getAll(storeKey, defaultVehicles = []) {
@@ -53,6 +53,11 @@ export const vehiclesRepository = {
   async togglePublished(storeKey, vehicleId, defaultVehicles = []) {
     const current = this.getAll(storeKey, defaultVehicles).find(v => String(v.id) === String(vehicleId));
     if (!current) return this.getAll(storeKey, defaultVehicles);
+    const status = vehicleLifecycleStatus(current);
+    if (!['disponivel', 'reservado'].includes(status)) {
+      const label = LIFECYCLE_STATUS_META[status]?.label || status;
+      throw new Error(`Veículo com status "${label}" fica oculto na vitrine pública. Para publicá-lo, altere a situação para Disponível.`);
+    }
     const nextPublished = current.is_published ? 0 : 1;
     return this.saveVehicle(storeKey, { ...current, is_published: nextPublished }, defaultVehicles);
   },

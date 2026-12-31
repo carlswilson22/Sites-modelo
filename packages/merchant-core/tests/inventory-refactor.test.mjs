@@ -291,3 +291,124 @@ test('veículo vendido exibe selo de garantia de 90 dias no card', async () => {
   assert.ok(text.includes('Garantia:'), 'selo de garantia ausente no card de vendido');
   assert.ok(!text.includes('Garantia: encerrada'), 'garantia recente não pode aparecer encerrada');
 });
+
+test('merchant-light.css mapeia todos os status e mantém backdrop do PortalModal translúcido', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const css = await readFile('packages/merchant-core/src/styles/merchant-light.css', 'utf8');
+  assert.ok(
+    css.includes('[data-merchant-panel]:not([data-portal-modal-backdrop])'),
+    'fundo de página deve excluir backdrop do PortalModal'
+  );
+  for (const hex of ['#4a3413', '#8a6a3a', '#2f2416', '#6b4310', '#7a5a2e', '#5b3a12']) {
+    const escaped = hex.replace('#', '\\#');
+    assert.ok(
+      css.includes(`[data-inventory-status]`) && css.includes(`.bg-\\[${escaped}\\]`),
+      `status ${hex} precisa estar mapeado em merchant-light.css`
+    );
+  }
+  assert.ok(css.includes('.border-\\[\\#4a3413\\]'), 'border-[#4a3413] deve seguir --panel-action');
+  assert.ok(css.includes('.text-\\[\\#8d560d\\]'), 'text-[#8d560d] deve seguir --panel-accent');
+  const accentRule = css.split('\n').find(line => line.includes('.text-\\[\\#8d560d\\]')) || '';
+  assert.ok(!accentRule.includes('.text-\\[\\#b3261e\\]'), 'vermelho de urgência P6 não pode ser sobrescrito para --panel-accent');
+});
+
+test('PortalModal herda o tema do painel ativo (workspace e classic) ao abrir fora da árvore', async () => {
+  for (const theme of ['workspace', 'classic']) {
+    const { dom, restore } = setupDom();
+    const panelHost = dom.window.document.createElement('div');
+    panelHost.setAttribute('data-merchant-panel', '');
+    panelHost.setAttribute('data-merchant-theme', theme);
+    const rootEl = dom.window.document.getElementById('root');
+    panelHost.appendChild(rootEl);
+    dom.window.document.body.appendChild(panelHost);
+
+    const require = createRequire(import.meta.url);
+    const React = require('react');
+    const { act } = require('react');
+    const { createRoot } = require('react-dom/client');
+    const compiled = buildSync({
+      stdin: {
+        contents: `export { PortalModal } from './packages/merchant-core/src/components/common/PortalModal.jsx';`,
+        resolveDir: process.cwd(),
+        loader: 'jsx'
+      },
+      bundle: true,
+      platform: 'node',
+      format: 'cjs',
+      write: false,
+      logLevel: 'silent',
+      loader: { '.css': 'empty' },
+      external: ['react', 'react-dom']
+    });
+    const mod = { exports: {} };
+    new Function('require', 'module', 'exports', compiled.outputFiles[0].text)(require, mod, mod.exports);
+
+    const root = createRoot(rootEl);
+    await act(async () => {
+      root.render(React.createElement(mod.exports.PortalModal, { open: true, ariaLabel: 'Modal teste' }, React.createElement('p', null, 'Conteúdo')));
+    });
+
+    const backdrop = dom.window.document.querySelector('[data-portal-modal-backdrop]');
+    assert.ok(backdrop, `backdrop ausente no tema ${theme}`);
+    assert.equal(backdrop.getAttribute('data-merchant-panel'), '', 'backdrop deve carregar data-merchant-panel');
+    assert.equal(backdrop.getAttribute('data-merchant-theme'), theme, `modal deve herdar tema ${theme}`);
+    await act(async () => { root.unmount(); });
+    restore();
+  }
+});
+
+test('veículo vendido orienta bloqueio de vitrine ao clicar em Oculto e permite Marcar como Disponível', async () => {
+  const sold = {
+    id: 902,
+    title: 'Pulse Audace',
+    marca: 'Fiat',
+    version: '1.0 Turbo 200',
+    year: '2023/2023',
+    color: 'Azul',
+    transmission: 'Automático',
+    fuel: 'Flex',
+    engine: '1.0',
+    power: '130 cv',
+    doors: 4,
+    km: 26500,
+    price: 87900,
+    category: 'suv',
+    status: 'vendido',
+    lifecycle_status: 'vendido',
+    ownership_type: 'proprio',
+    entry_date: '2026-11-01',
+    sold_at: '2026-12-04T12:00:00Z',
+    is_published: 0,
+    photos: ['/images/placeholder-carro.jpg']
+  };
+  const inspected = await renderInventory(2, 'proprietario', async (container, { act, dom }) => {
+    const click = async element => {
+      await act(async () => {
+        element.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+      });
+    };
+    const lockedBtn = container.querySelector('[data-inventory-vehicle-id="902"] button[data-publish-toggle="locked"]');
+    assert.ok(lockedBtn, 'botão bloqueado deve estar sinalizado em veículo vendido');
+    assert.ok(lockedBtn.textContent.includes('Oculto (Vendido)'));
+
+    await click(lockedBtn);
+    assert.ok(
+      container.textContent.includes('Veículo com status "Vendido" fica oculto na vitrine pública'),
+      'clicar em Oculto no vendido deve explicar por que não publica'
+    );
+
+    const menuButton = container.querySelector('[data-inventory-vehicle-id="902"] button[aria-label^="Ações para"]');
+    await click(menuButton);
+    const makeAvailable = Array.from(container.querySelectorAll('[role="menu"] button'))
+      .find(button => button.textContent.includes('Marcar como Disponível'));
+    assert.ok(makeAvailable, 'menu Status / Ações deve oferecer Marcar como Disponível');
+    await click(makeAvailable);
+
+    const unlockedBtn = container.querySelector('[data-inventory-vehicle-id="902"] button[data-publish-toggle="enabled"]');
+    assert.ok(unlockedBtn, 'após marcar como Disponível, toggle da vitrine deve destravar');
+    await click(unlockedBtn);
+    return container.textContent;
+  }, [sold]);
+
+  assert.ok(inspected.inspected.includes('Na vitrine'), 'após tornar disponível, veículo pode ser publicado na vitrine');
+});
